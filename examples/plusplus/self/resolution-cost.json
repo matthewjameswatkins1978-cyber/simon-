@@ -1,0 +1,99 @@
+{
+  "format": "pi-simon-008-resolution-cost-v1",
+  "acceptedBase": "1b6b45d9dcfa364ee61f56e400f92d1a79d6b3d6",
+  "node": "v24.22.3",
+  "cases": [
+    {
+      "id": "score",
+      "bytes": 2368,
+      "runs": 2,
+      "timeMs": 4725.4,
+      "declarations": 34,
+      "references": 251,
+      "errors": 0,
+      "serializedBytes": 50239,
+      "fuel": 8079856,
+      "allocations": 194488,
+      "totals": {
+        "references": 251,
+        "resolved": 86,
+        "deferred": 4,
+        "error": 0,
+        "builtin": 19,
+        "constructor": 0,
+        "typeRefs": 36,
+        "fieldLabels": 106,
+        "namedArgLabels": 0
+      }
+    },
+    {
+      "id": "branches",
+      "bytes": 995,
+      "runs": 2,
+      "timeMs": 771,
+      "declarations": 19,
+      "references": 83,
+      "errors": 0,
+      "serializedBytes": 18085,
+      "fuel": 2454702,
+      "allocations": 68906,
+      "totals": {
+        "references": 83,
+        "resolved": 23,
+        "deferred": 3,
+        "error": 0,
+        "builtin": 4,
+        "constructor": 2,
+        "typeRefs": 22,
+        "fieldLabels": 29,
+        "namedArgLabels": 0
+      }
+    },
+    {
+      "id": "self-subset",
+      "bytes": 1217,
+      "runs": 2,
+      "timeMs": 667.5,
+      "declarations": 21,
+      "references": 94,
+      "errors": 0,
+      "serializedBytes": 20967,
+      "fuel": 2170205,
+      "allocations": 64765,
+      "totals": {
+        "references": 94,
+        "resolved": 22,
+        "deferred": 5,
+        "error": 0,
+        "builtin": 5,
+        "constructor": 0,
+        "typeRefs": 37,
+        "fieldLabels": 25,
+        "namedArgLabels": 0
+      }
+    },
+    {
+      "id": "self",
+      "bytes": 40198,
+      "runs": 1,
+      "timeMs": 35826.28,
+      "declarations": 345,
+      "references": 3128,
+      "errors": 0,
+      "serializedBytes": 677104,
+      "fuel": 131329511,
+      "allocations": 3528798,
+      "totals": {
+        "references": 3128,
+        "resolved": 1500,
+        "deferred": 43,
+        "error": 0,
+        "builtin": 131,
+        "constructor": 0,
+        "typeRefs": 365,
+        "fieldLabels": 1089,
+        "namedArgLabels": 0
+      }
+    }
+  ]
+}

@@ -8,7 +8,9 @@ import { fileURLToPath } from "node:url";
 import { DEFAULT_LIMITS, checkPure, plan } from "../../../dist/src/runtime.js";
 import { parse } from "../../../dist/src/core/parser.js";
 import { lex } from "../../../dist/src/core/lexer.js";
-import { formatDiagnostic, formatLookup, formatOutline, limits, lookup, offsetPosition, outline, parseSource, read, source } from "./engine.mjs";
+import { STD_TEXT } from "../../../dist/src/stdlib/text.js";
+import { STD_COLLECTIONS } from "../../../dist/src/stdlib/collections.js";
+import { definitionAt, formatDiagnostic, formatLookup, formatOutline, limits, lookup, offsetPosition, outline, parseSource, read, resolveSource, resolverSource, source } from "./engine.mjs";
 import { verifyIndex } from "./index-check.mjs";
 import { acceptedBase as mutationBase, buildMutations, mutationFormat, runMutations } from "./mutations.mjs";
 import { acceptedBase as comparisonBase, buildComparison, comparisonFormat } from "./compare.mjs";
@@ -1254,8 +1256,10 @@ console.log(
   "negative fixtures rejected",
 );
 const sourceBytes = Buffer.byteLength(source, "utf8");
+const combinedBootstrapBytes = Buffer.byteLength(source + "\n" + resolverSource, "utf8");
 assert.ok(sourceBytes <= limits.maxSourceBytes, "bootstrap source fits maxSourceBytes");
-console.log("bootstrap source", JSON.stringify({ bytes: sourceBytes, limit: limits.maxSourceBytes, headroom: limits.maxSourceBytes - sourceBytes }));
+assert.ok(combinedBootstrapBytes <= limits.maxSourceBytes, "combined bootstrap source fits maxSourceBytes");
+console.log("bootstrap source", JSON.stringify({ bytes: sourceBytes, limit: limits.maxSourceBytes, headroom: limits.maxSourceBytes - sourceBytes, combinedBytes: combinedBootstrapBytes, combinedHeadroom: limits.maxSourceBytes - combinedBootstrapBytes }));
 
 // Diagnostics: stable category/code/span/message contract, original-source rendering and refusal categories.
 const diagnosticFormat = "pi-simon-006-diagnostics-v1";
@@ -1669,14 +1673,14 @@ assert.equal(comparison.acceptedBase, comparisonBase, "comparison accepted base"
 assert.deepEqual(comparison.counts, {
   "missed-valid": 0,
   "accepted-invalid": 0,
-  agreement: 132,
+  agreement: 133,
   "execution-error": 0,
-  "both-accept": 88,
+  "both-accept": 89,
   "both-reject": 44,
-  total: 132,
+  total: 133,
 }, "comparison counts");
 assert.equal(comparison.nonStandaloneCount, 44, "non-standalone count");
-assert.equal(comparison.paths.length, 132, "comparison paths");
+assert.equal(comparison.paths.length, 133, "comparison paths");
 assert.ok(comparison.paths.every((row) => row.role && row.path && row.verdict && row.detail), "comparison rows");
 assert.ok(comparison.nonStandalone.every((row) => row.path && row.role && row.reason), "non-standalone details");
 assert.ok(!comparison.nonStandalone.some((row) => row.path === "examples/generative/loom.simon"), "loom remains standalone");
@@ -1807,6 +1811,407 @@ assert.ok(Math.max(...fuelPerDeclaration) / Math.min(...fuelPerDeclaration) < 1.
 const allocationPerDeclaration = scalingIndexCases.map((row) => row.allocations / row.count);
 assert.ok(Math.max(...allocationPerDeclaration) / Math.min(...allocationPerDeclaration) < 1.05, "scaling allocations per declaration flat");
 
+const bindingLibraries = [STD_TEXT, STD_COLLECTIONS];
+const bindingAggregate = { references: 0, resolved: 0, deferred: 0, error: 0, builtin: 0, constructor: 0, typeRefs: 0, fieldLabels: 0, namedArgLabels: 0 };
+function addBindingTotals(totals) {
+  for (const key of Object.keys(bindingAggregate)) bindingAggregate[key] += totals[key] ?? 0;
+}
+function checkBindingCase(name, text, expectedValid, compareChecker = true) {
+  const r = resolveSource(text);
+  assert.equal(r.ok, true, name + " parses");
+  const res = r.resolution;
+  assert.ok(res && typeof res.valid === "boolean", name + " resolution present");
+  assert.equal(res.valid, expectedValid, name + " resolution validity");
+  assert.ok(res.metrics && res.metrics.fuelUsed > 0 && res.metrics.allocationsUsed > 0, name + " resolution cost");
+  assert.equal(res.totals.references, res.references.length, name + " reference total");
+  const categorySum = res.totals.resolved + res.totals.deferred + res.totals.error + res.totals.builtin +
+    res.totals.constructor + res.totals.typeRefs + res.totals.fieldLabels + res.totals.namedArgLabels;
+  assert.equal(categorySum, res.totals.references, name + " reference categories accounted");
+  for (let i = 0; i < res.declarations.length; i++) {
+    const d = res.declarations[i];
+    assert.equal(d.id, i, name + " declaration id " + i);
+    assert.ok(d.name && res.scopes.some((s) => s.id === d.scope), name + " declaration scope " + d.name);
+    assert.ok(d.nameStart >= d.start && d.nameEnd <= d.end && d.nameEnd > d.nameStart, name + " declaration name span " + d.name);
+    assert.equal(text.slice(d.nameStart, d.nameEnd), d.name, name + " declaration name slice " + d.name);
+    if (d.duplicate) {
+      assert.ok(res.errors.some((e) => e.start === d.nameStart && e.code.startsWith("DUPLICATE_")), name + " duplicate declaration error " + d.name);
+    }
+  }
+  for (let i = 0; i < res.scopes.length; i++) {
+    const s = res.scopes[i];
+    assert.equal(s.id, i, name + " scope id " + i);
+    assert.ok(s.parent === -1 || (s.parent >= 0 && s.parent < i), name + " scope parent " + i);
+    assert.ok(s.kind && s.end >= s.start && s.endToken >= s.startToken, name + " scope fields " + i);
+  }
+  for (let i = 0; i < res.references.length; i++) {
+    const ref = res.references[i];
+    assert.equal(ref.id, i, name + " reference id " + i);
+    assert.ok(ref.name && ref.role && ref.category, name + " reference fields " + i);
+    assert.equal(text.slice(ref.start, ref.end), ref.name, name + " reference slice " + ref.name);
+    assert.ok(ref.start >= 0 && ref.end > ref.start && ref.end <= text.length, name + " reference span " + ref.name);
+    assert.ok(ref.target === -1 || res.declarations[ref.target], name + " reference target " + ref.name);
+    if (ref.category === "resolved") {
+      assert.ok(ref.target >= 0 && res.declarations[ref.target].name === ref.name, name + " resolved target " + ref.name);
+    }
+    if (ref.category === "constructor") {
+      assert.ok(ref.target === -1 || res.declarations[ref.target].kind === "Constructor", name + " constructor target " + ref.name);
+    }
+    if (ref.category === "error") {
+      assert.equal(ref.target, -1, name + " error target " + ref.name);
+      assert.ok(res.errors.some((e) => e.code === ref.reason && e.start === ref.start), name + " error record " + ref.name);
+    }
+    if (ref.category === "deferred" || ref.category === "builtin" || ref.category === "field-label" || ref.category === "named-arg-label") {
+      assert.equal(ref.target, -1, name + " non-local target " + ref.name);
+    }
+  }
+  for (const err of res.errors) {
+    assert.ok(err.code && err.message && err.name, name + " error fields");
+    assert.ok(Number.isInteger(err.start) && err.end >= err.start && err.end <= text.length, name + " error span");
+  }
+  if (compareChecker) {
+    const checked = checkPure(text, { libraries: bindingLibraries });
+    assert.equal(checked.status === "valid", expectedValid, name + " checkPure acceptance");
+  }
+  addBindingTotals(res.totals);
+  return { r, res };
+}
+function bindingDecl(res, name, kind, scope = undefined) {
+  return res.declarations.find((d) => d.name === name && (!kind || d.kind === kind) && (scope === undefined || d.scope === scope));
+}
+
+const basicBindingText = "fn add(a:num,b:num)->num { let s = a + b s }";
+const basicBinding = checkBindingCase("binding-basic", basicBindingText, true);
+const addDecl = bindingDecl(basicBinding.res, "add", "Function");
+const aParam = bindingDecl(basicBinding.res, "a", "Parameter");
+const bParam = bindingDecl(basicBinding.res, "b", "Parameter");
+const sLet = bindingDecl(basicBinding.res, "s", "Binding");
+assert.equal(aParam.nameStart, basicBindingText.indexOf("a:num"), "parameter a definition offset");
+assert.equal(bParam.nameStart, basicBindingText.indexOf("b:num"), "parameter b definition offset");
+assert.equal(sLet.nameStart, basicBindingText.indexOf("s ="), "let s definition offset");
+assert.equal(addDecl.nameStart, basicBindingText.indexOf("add"), "function add definition offset");
+const sRefs = basicBinding.res.references.filter((r) => r.name === "s" && r.category === "resolved");
+assert.equal(sRefs.length, 1, "basic s ref count");
+assert.equal(sRefs[0].target, sLet.id, "basic s target");
+assert.equal(definitionAt(basicBinding.r, sRefs[0].start).declaration.nameStart, sLet.nameStart, "basic definition lookup");
+
+const shorthandSource = "fn mapped(x:num)->{x:num} { {x} }";
+const shorthandResult = resolveSource(shorthandSource);
+const shorthandUse = definitionAt(shorthandResult, shorthandSource.lastIndexOf("x"));
+assert.equal(shorthandUse.reference.role, "value");
+assert.equal(shorthandUse.declaration.nameStart, shorthandSource.indexOf("x:num"));
+assert.equal(definitionAt(shorthandResult, shorthandSource.indexOf("{x:num}") + 1).declaration, null);
+
+const shadowText = "fn f(x:num)->num { let x = x + 1 x }";
+const shadow = checkBindingCase("binding-shadow-param-let", shadowText, true);
+const shadowParam = bindingDecl(shadow.res, "x", "Parameter");
+const shadowLet = bindingDecl(shadow.res, "x", "Binding");
+assert.ok(shadowParam.id !== shadowLet.id, "shadow separate declarations");
+assert.equal(shadowParam.nameStart, shadowText.indexOf("x:num"), "shadow param offset");
+assert.equal(shadowLet.nameStart, shadowText.indexOf("x ="), "shadow let offset");
+const shadowRefs = shadow.res.references.filter((r) => r.name === "x" && r.category === "resolved");
+assert.equal(shadowRefs.length, 2, "shadow ref count");
+assert.equal(shadowRefs[0].target, shadowParam.id, "RHS resolves pre-shadow parameter");
+assert.equal(shadowRefs[1].target, shadowLet.id, "body resolves shadowing let");
+
+const letShadowText = "fn f()->num { let x = 1 let x = x + 1 x }";
+const letShadow = checkBindingCase("binding-let-shadow-let", letShadowText, true);
+const letDecls = letShadow.res.declarations.filter((d) => d.name === "x" && d.kind === "Binding");
+assert.equal(letDecls.length, 2, "two let x declarations");
+assert.equal(letDecls[0].nameStart, letShadowText.indexOf("x ="), "first let offset");
+assert.equal(letDecls[1].nameStart, letShadowText.indexOf("x = x") , "second let offset");
+const letShadowRefs = letShadow.res.references.filter((r) => r.name === "x" && r.category === "resolved");
+assert.equal(letShadowRefs[0].target, letDecls[0].id, "second RHS sees first let");
+assert.equal(letShadowRefs[1].target, letDecls[1].id, "result sees second let");
+
+const destructText = "fn f(p:{a:num,b:num})->num { let {a, b:y}=p a + y }";
+const destruct = checkBindingCase("binding-destructured-renamed", destructText, true);
+const destructA = bindingDecl(destruct.res, "a", "PatternBinding");
+const destructY = bindingDecl(destruct.res, "y", "PatternBinding");
+assert.equal(destructA.nameStart, destructText.indexOf("a,"), "shorthand binding a offset");
+assert.equal(destructY.nameStart, destructText.indexOf("y}"), "renamed binding y offset");
+assert.equal(bindingDecl(destruct.res, "b", "PatternBinding"), undefined, "field b not a binding");
+assert.ok(destruct.res.references.some((r) => r.name === "b" && r.category === "field-label" && r.start === destructText.indexOf("b:y")), "renamed field b label");
+assert.equal(destruct.res.references.find((r) => r.name === "a" && r.category === "resolved").target, destructA.id, "a target");
+assert.equal(destruct.res.references.find((r) => r.name === "y" && r.category === "resolved").target, destructY.id, "y target");
+
+const armText = "type C= | A {v:num} | B\nfn f(c:C)->num { match c { A {v} => v, B => 0 } }";
+const arm = checkBindingCase("binding-match-arm", armText, true);
+const armV = bindingDecl(arm.res, "v", "PatternBinding");
+assert.equal(armV.nameStart, armText.indexOf("{v}") + 1, "arm binding offset");
+assert.equal(arm.res.references.find((r) => r.name === "v" && r.category === "resolved").target, armV.id, "arm body target");
+assert.ok(arm.res.scopes.some((s) => s.kind === "arm"), "arm scope recorded");
+
+const armUnionMissingText = "type C= | A {x:num} | B\nfn f(c:C)->num { match c { A {x} | B => x } }";
+const armUnionMissing = checkBindingCase("binding-match-alternative-missing-binder", armUnionMissingText, false);
+const armUnionMissingChecker = checkPure(armUnionMissingText, { libraries: bindingLibraries });
+assert.equal(armUnionMissingChecker.status, "invalid", "alternative missing binder checker invalid");
+assert.ok(armUnionMissingChecker.diagnostics.some((d) => d.code === "UNDEFINED_IDENTIFIER" && d.message.includes("x")), "alternative missing binder checker UNDEFINED_IDENTIFIER");
+const armUnionMissingPos = armUnionMissingText.lastIndexOf("x");
+const armUnionMissingRef = armUnionMissing.res.references.find((r) => r.start === armUnionMissingPos);
+assert.equal(armUnionMissingRef.role, "value", "alternative missing binder role");
+assert.equal(armUnionMissingRef.category, "error", "alternative missing binder category");
+assert.equal(armUnionMissingRef.reason, "UNBOUND_NAME", "alternative missing binder reason");
+assert.equal(armUnionMissingRef.target, -1, "alternative missing binder target");
+assert.ok(armUnionMissing.res.errors.some((e) => e.code === "UNBOUND_NAME" && e.start === armUnionMissingPos), "alternative missing binder error span");
+assert.equal(armUnionMissing.res.references.some((r) => r.category === "resolved" && r.start === armUnionMissingPos), false, "alternative missing binder not resolved");
+
+const armUnionDistinctText = "type C= | A {x:num} | B {y:num}\nfn f(c:C)->num { match c { A {x} | B {y} => x } }";
+const armUnionDistinct = checkBindingCase("binding-match-alternative-distinct-binders", armUnionDistinctText, false);
+const armUnionDistinctPos = armUnionDistinctText.lastIndexOf("x");
+const armUnionDistinctRef = armUnionDistinct.res.references.find((r) => r.start === armUnionDistinctPos);
+assert.equal(armUnionDistinctRef.category, "error", "distinct alternative binder category");
+assert.equal(armUnionDistinctRef.reason, "UNBOUND_NAME", "distinct alternative binder reason");
+assert.equal(armUnionDistinct.res.references.some((r) => r.category === "resolved" && r.start === armUnionDistinctPos), false, "distinct alternative binder not resolved");
+
+const armUnionSharedText = "type C= | A {x:num} | B {x:num}\nfn f(c:C)->num { match c { A {x} | B {x} => x } }";
+const armUnionShared = checkBindingCase("binding-match-alternative-shared-binder", armUnionSharedText, false, false);
+assert.equal(checkPure(armUnionSharedText, { libraries: bindingLibraries }).status, "valid", "shared binder checker valid while resolver reports unsupported ambiguity");
+const sharedBinders = armUnionShared.res.declarations.filter((d) => d.name === "x" && d.kind === "PatternBinding");
+assert.equal(sharedBinders.length, 2, "shared binder declarations kept per alternative");
+assert.notEqual(sharedBinders[0].id, sharedBinders[1].id, "shared binder declarations distinct");
+const armUnionSharedPos = armUnionSharedText.lastIndexOf("x");
+const armUnionSharedRef = armUnionShared.res.references.find((r) => r.start === armUnionSharedPos);
+assert.equal(armUnionSharedRef.category, "error", "shared alternative binder category");
+assert.equal(armUnionSharedRef.reason, "AMBIGUOUS_PATTERN_BINDING", "shared alternative binder reason");
+assert.equal(armUnionSharedRef.target, -1, "shared alternative binder target");
+assert.ok(armUnionShared.res.errors.some((e) => e.code === "AMBIGUOUS_PATTERN_BINDING" && e.start === armUnionSharedPos), "shared alternative binder explicit ambiguity error");
+assert.equal(armUnionShared.res.references.some((r) => r.category === "resolved" && r.start === armUnionSharedPos), false, "shared alternative binder not silently resolved");
+
+const armUnionOuterText = "type C= | A {x:num} | B\nfn f(c:C,x:num)->num { match c { A {x} | B => x } }";
+const armUnionOuter = checkBindingCase("binding-match-alternative-outer-fallback", armUnionOuterText, false, false);
+assert.equal(checkPure(armUnionOuterText, { libraries: bindingLibraries }).status, "valid", "outer fallback checker valid while resolver reports multiple targets");
+const armUnionOuterPos = armUnionOuterText.lastIndexOf("x");
+const armUnionOuterRef = armUnionOuter.res.references.find((r) => r.start === armUnionOuterPos);
+assert.equal(armUnionOuterRef.reason, "AMBIGUOUS_PATTERN_BINDING", "outer fallback alternative ambiguity reason");
+assert.equal(armUnionOuterRef.category, "error", "outer fallback alternative ambiguity category");
+assert.equal(armUnionOuterRef.target, -1, "outer fallback alternative ambiguity target");
+
+const nestedArmText = "type C=A {x:num} | B {y:num}\nfn f(c:C,d:C,x:num)->num {match c {A {x} | B {y} => match d {A {x:p} | B {y:q} => x}}}";
+const nestedArm = checkBindingCase("nested-alternative-fallback", nestedArmText, false, false);
+assert.equal(checkPure(nestedArmText, { libraries: bindingLibraries }).status, "valid");
+const nestedUse = nestedArm.res.references.find((r) => r.start === nestedArmText.lastIndexOf("x"));
+assert.equal(nestedUse.reason, "AMBIGUOUS_PATTERN_BINDING");
+assert.equal(nestedUse.target, -1);
+const nestedMissing = nestedArmText.replace(",x:num", "");
+checkBindingCase("nested-alternative-missing", nestedMissing, false);
+const nestedOuter = nestedArmText.replace("A {x} |", "A {x:z} |");
+const nestedResolved = checkBindingCase("nested-alternative-same-outer", nestedOuter, true);
+const nestedRef = nestedResolved.res.references.find((r) => r.start === nestedOuter.lastIndexOf("x"));
+assert.equal(nestedResolved.res.declarations.find((d) => d.id === nestedRef.target).nameStart, nestedOuter.indexOf("x:num)->"));
+
+const handlerText = "on go(e:num)->{state:num,actions:list<action>} { {state:e+1,actions:[]} }";
+const handler = checkBindingCase("binding-handler-parameter", handlerText, true);
+const handlerParam = bindingDecl(handler.res, "e", "Parameter");
+assert.equal(handlerParam.nameStart, handlerText.indexOf("e:num"), "handler parameter offset");
+assert.equal(handler.res.references.find((r) => r.name === "e" && r.category === "resolved").target, handlerParam.id, "handler parameter target");
+
+const localFnText = "fn f()->num { g(1) } fn g(x:num)->num {x+1} fn h(xs:list<num>)->list<num> { map(xs, g) }";
+const localFn = checkBindingCase("binding-local-functions-forward", localFnText, true);
+const gDecl = bindingDecl(localFn.res, "g", "Function");
+assert.equal(gDecl.nameStart, localFnText.indexOf("fn g") + 3, "forward function offset");
+assert.equal(localFn.res.references.find((r) => r.name === "g" && r.role === "call").target, gDecl.id, "forward call target");
+assert.equal(localFn.res.references.find((r) => r.name === "g" && r.role === "function-ref").target, gDecl.id, "callback function target");
+assert.equal(localFn.res.references.find((r) => r.name === "map" && r.category === "builtin").target, -1, "builtin map");
+
+const featureText = "type Cue = Off | Flash { level:num }\nfn add(a:num,b:num)->num { a + b }\nfn make(level:num)->Cue { let n = abs(level) + add(a:level, b:1) Flash { level: n } }";
+const feature = checkBindingCase("binding-classification", featureText, true);
+const cueType = bindingDecl(feature.res, "Cue", "Variant");
+const flashCtor = bindingDecl(feature.res, "Flash", "Constructor");
+const levelParam = bindingDecl(feature.res, "level", "Parameter");
+assert.ok(cueType && flashCtor && levelParam, "class declarations exist");
+assert.equal(feature.res.references.find((r) => r.name === "Cue" && r.role === "type").target, cueType.id, "local type target");
+assert.equal(feature.res.references.find((r) => r.name === "Flash" && r.role === "constructor").target, flashCtor.id, "constructor target");
+assert.equal(feature.res.references.find((r) => r.name === "abs" && r.category === "builtin").category, "builtin", "builtin classification");
+assert.deepEqual(feature.res.references.filter((r) => r.category === "named-arg-label").map((r) => r.name), ["a", "b"], "named argument labels");
+assert.ok(feature.res.references.some((r) => r.category === "field-label" && r.name === "level"), "field label classification");
+assert.ok(feature.res.references.some((r) => r.category === "type" && r.name === "num"), "builtin type classification");
+
+const importText = "import local.other as m\nfn f(m:num)->num { let v = m.thing(1) m }";
+const imported = checkBindingCase("binding-import-deferred", importText, true, false);
+assert.equal(imported.res.references.find((r) => r.name === "m.thing" && r.role === "call").category, "deferred", "qualified external call deferred");
+assert.equal(imported.res.references.find((r) => r.name === "m.thing").target, -1, "external call not local");
+const localMRefs = imported.res.references.filter((r) => r.name === "m" && r.category === "resolved");
+assert.equal(localMRefs.length, 1, "local parameter m still resolves locally");
+assert.equal(localMRefs[0].target, bindingDecl(imported.res, "m", "Parameter").id, "local m target");
+assert.ok(imported.res.references.filter((r) => r.role === "import").length >= 1, "import names deferred");
+
+const moduleBareText = "module foo.bar\nfn f()->num {bar}";
+const moduleBare = checkBindingCase("binding-module-name-not-local", moduleBareText, false);
+const moduleBareChecker = checkPure(moduleBareText, { libraries: bindingLibraries });
+assert.equal(moduleBareChecker.status, "invalid", "module name bare checker invalid");
+assert.ok(moduleBareChecker.diagnostics.some((d) => d.code === "UNDEFINED_IDENTIFIER" && d.message.includes("bar")), "module name bare checker UNDEFINED_IDENTIFIER");
+const moduleBarPos = moduleBareText.lastIndexOf("bar");
+const moduleBarRef = moduleBare.res.references.find((r) => r.start === moduleBarPos && r.role === "value");
+assert.equal(moduleBarRef.category, "error", "module path name not deferred as value");
+assert.equal(moduleBarRef.reason, "UNBOUND_NAME", "module path name value error");
+assert.equal(moduleBarRef.target, -1, "module path name value target");
+
+const importAliasBareText = "import a.b as lib\nfn f()->num {b()}";
+const importAliasBare = checkBindingCase("binding-import-alias-not-module-segment", importAliasBareText, false);
+const importAliasBarePos = importAliasBareText.lastIndexOf("b(");
+const importAliasBareRef = importAliasBare.res.references.find((r) => r.start === importAliasBarePos && r.role === "call");
+assert.equal(importAliasBareRef.category, "error", "unaliased module segment call not deferred");
+assert.equal(importAliasBareRef.reason, "UNBOUND_FUNCTION", "unaliased module segment call error");
+
+const importAliasQualifiedText = "import a.b as lib\nfn f()->num {lib.run()}";
+const importAliasQualified = checkBindingCase("binding-import-alias-qualified-visible", importAliasQualifiedText, true, false);
+const aliasQualifiedRef = importAliasQualified.res.references.find((r) => r.name === "lib.run" && r.role === "call");
+assert.equal(aliasQualifiedRef.category, "deferred", "alias qualified call deferred");
+assert.equal(aliasQualifiedRef.target, -1, "alias qualified call target");
+assert.equal(importAliasQualified.res.errors.length, 0, "alias qualified call no errors");
+
+const importAliasSegmentQualifiedText = "import a.b as lib\nfn f()->num {b.run()}";
+const importAliasSegmentQualified = checkBindingCase("binding-import-alias-segment-qualified-rejected", importAliasSegmentQualifiedText, false);
+const aliasSegmentRef = importAliasSegmentQualified.res.references.find((r) => r.name === "b.run" && r.role === "call");
+assert.equal(aliasSegmentRef.category, "error", "unaliased module segment qualified call rejected");
+assert.equal(aliasSegmentRef.reason, "UNBOUND_FUNCTION", "unaliased module segment qualified call error");
+
+const importItemOldText = "import a.b {inc as bump}\nfn f()->num {inc(1)}";
+const importItemOld = checkBindingCase("binding-import-item-old-name-rejected", importItemOldText, false);
+const importItemOldPos = importItemOldText.lastIndexOf("inc(");
+const importItemOldRef = importItemOld.res.references.find((r) => r.start === importItemOldPos && r.role === "call");
+assert.equal(importItemOldRef.category, "error", "unselected original import item not deferred");
+assert.equal(importItemOldRef.reason, "UNBOUND_FUNCTION", "unselected original import item error");
+
+const importItemNewText = "import a.b {inc as bump}\nfn f()->num {bump(1)}";
+const importItemNew = checkBindingCase("binding-import-item-alias-deferred", importItemNewText, true, false);
+const importItemNewRef = importItemNew.res.references.find((r) => r.name === "bump" && r.role === "call");
+assert.equal(importItemNewRef.category, "deferred", "selected import item alias deferred call");
+assert.equal(importItemNewRef.target, -1, "selected import item alias target");
+assert.equal(importItemNew.res.errors.length, 0, "selected import item alias no errors");
+
+const importTypeAliasText = "import a.b {Point as P}\nfn f(p:P)->P {p}";
+const importTypeAlias = checkBindingCase("binding-import-type-alias-deferred", importTypeAliasText, true, false);
+const importTypeRefs = importTypeAlias.res.references.filter((r) => r.name === "P" && r.role === "type");
+assert.equal(importTypeRefs.length, 2, "selected type alias references counted");
+assert.ok(importTypeRefs.every((r) => r.category === "deferred" && r.target === -1), "selected type alias deferred both uses");
+assert.equal(importTypeAlias.res.errors.length, 0, "selected type alias no errors");
+assert.equal(bindingDecl(importTypeAlias.res, "P", "PatternBinding"), undefined, "selected type alias not a value binding");
+
+const importOldTypeText = "import a.b {Point as P}\nfn f(p:Point)->num {p}";
+const importOldType = checkBindingCase("binding-import-type-old-name-rejected", importOldTypeText, false);
+const importOldTypePos = importOldTypeText.indexOf("Point", importOldTypeText.indexOf("fn"));
+const importOldTypeRef = importOldType.res.references.find((r) => r.start === importOldTypePos && r.role === "type");
+assert.equal(importOldTypeRef.category, "error", "unselected original type item rejected");
+assert.equal(importOldTypeRef.reason, "UNBOUND_TYPE", "unselected original type item error");
+
+const siblingText = "type C= | A {v:num} | B\nfn f(c:C)->num { match c { A {v} => v, B => v } }";
+const sibling = checkBindingCase("binding-sibling-arm-leak", siblingText, false);
+assert.equal(sibling.res.errors.length, 1, "sibling arm one error");
+assert.equal(sibling.res.errors[0].code, "SCOPE_LEAK", "sibling arm leak code");
+assert.equal(sibling.res.errors[0].name, "v", "sibling arm leak name");
+assert.equal(sibling.res.errors[0].start, siblingText.lastIndexOf("v"), "sibling arm leak span");
+
+const useBeforeText = "fn f()->num { let x = x x }";
+const useBefore = checkBindingCase("binding-use-before-definition", useBeforeText, false);
+assert.equal(useBefore.res.errors[0].code, "USE_BEFORE_DEFINITION", "use-before-definition code");
+assert.equal(useBefore.res.errors[0].start, useBeforeText.indexOf("x x"), "use-before-definition span");
+
+const otherParamText = "fn f(x:num)->num { x } fn g()->num { x }";
+const otherParam = checkBindingCase("binding-other-function-parameter", otherParamText, false);
+assert.equal(otherParam.res.errors[0].code, "SCOPE_LEAK", "other parameter leak code");
+assert.equal(otherParam.res.errors[0].start, otherParamText.lastIndexOf("x"), "other parameter leak span");
+
+const repeatedFieldText = "fn f()->{a:num} { {a:1, a:2} }";
+const repeatedField = checkBindingCase("binding-repeated-field", repeatedFieldText, false);
+assert.equal(repeatedField.res.errors[0].code, "DUPLICATE_FIELD", "repeated field code");
+assert.equal(repeatedField.res.errors[0].start, repeatedFieldText.lastIndexOf("a:2"), "repeated field span");
+
+const repeatedPatternFieldText = "fn f(p:{a:num})->num { match p { {a, a:x} => a } }";
+const repeatedPatternField = checkBindingCase("binding-repeated-pattern-field", repeatedPatternFieldText, false);
+assert.equal(repeatedPatternField.res.errors[0].code, "DUPLICATE_PATTERN_FIELD", "repeated pattern field code");
+assert.equal(repeatedPatternField.res.errors[0].start, repeatedPatternFieldText.indexOf("a:x"), "repeated pattern field span");
+
+const renamedLeakText = "fn f(p:{a:num,b:num})->num { let {a, b:y}=p b }";
+const renamedLeak = checkBindingCase("binding-renamed-field-leak", renamedLeakText, false);
+assert.equal(renamedLeak.res.errors[0].code, "UNBOUND_NAME", "renamed field label is not a binding");
+assert.equal(renamedLeak.res.errors[0].start, renamedLeakText.lastIndexOf("b"), "renamed field leak span");
+
+const dupParamText = "fn f(x:num, x:num)->num { x }";
+const dupParam = checkBindingCase("binding-duplicate-parameter", dupParamText, false);
+assert.equal(dupParam.res.errors[0].code, "DUPLICATE_PARAMETER", "duplicate parameter code");
+assert.equal(dupParam.res.errors[0].start, dupParamText.lastIndexOf("x:num"), "duplicate parameter span");
+
+const dupBindingText = "fn f(p:{a:num,b:num})->num { let {a: x, b: x}=p x }";
+const dupBinding = checkBindingCase("binding-duplicate-pattern-binding", dupBindingText, false);
+assert.equal(dupBinding.res.errors[0].code, "DUPLICATE_BINDING", "duplicate pattern binding code");
+assert.equal(dupBinding.res.errors[0].start, dupBindingText.lastIndexOf("x}=p"), "duplicate pattern binding span");
+
+const reservedText = "fn f()->num { let f=1 f }";
+const reserved = checkBindingCase("binding-reserved-name", reservedText, false);
+assert.equal(reserved.res.errors[0].code, "RESERVED_NAME", "reserved let binding code");
+assert.equal(reserved.res.errors[0].start, reservedText.indexOf("f=1"), "reserved binding span");
+
+const fnValueText = "fn inc(x:num)->num { x + 1 } fn f()->num { let g = inc 1 }";
+const fnValue = checkBindingCase("binding-function-value", fnValueText, false);
+assert.equal(fnValue.res.errors[0].code, "UNBOUND_NAME", "function name as value rejected");
+assert.equal(fnValue.res.errors[0].start, fnValueText.indexOf("inc 1"), "function value span");
+
+const lazyBasics = parseSource(basicBindingText);
+assert.equal(lazyBasics.resolution.valid, true, "parseSource exposes lazy resolution");
+assert.equal(lazyBasics.resolution.totals.references, basicBinding.res.totals.references, "lazy resolution matches eager resolution");
+
+const qualifiedText = "type C= Off | Flash { level:num }\nfn f(c:C)->num { match c { C.Flash { level } => level, C.Off => 0 } }";
+const qualified = checkBindingCase("binding-qualified-constructors", qualifiedText, true);
+const qualifiedCtorRefs = qualified.res.references.filter((r) => r.role === "constructor");
+assert.deepEqual(qualifiedCtorRefs.map((r) => r.name), ["C.Flash", "C.Off"], "qualified constructor names");
+assert.ok(qualifiedCtorRefs.every((r) => r.category === "constructor" && r.target >= 0), "qualified constructor targets");
+const scoreResolve = resolveSource(scoreText);
+assert.equal(scoreResolve.ok, true, "score resolve parse");
+const scoreBindings = scoreResolve.resolution;
+assert.equal(scoreBindings.valid, true, "score bindings valid");
+assert.equal(scoreBindings.errors.length, 0, "score binding errors");
+assert.equal(scoreBindings.totals.error, 0, "score error category");
+assert.equal(scoreBindings.totals.references, scoreBindings.references.length, "score references counted");
+const readLineDecl = bindingDecl(scoreBindings, "readLine", "Function");
+const partsDecl = bindingDecl(scoreBindings, "parts", "Binding");
+const rParam = scoreBindings.declarations.filter((d) => d.name === "r" && d.kind === "Parameter").find((d) => d.start > readLineDecl.start && d.end < readLineDecl.end);
+const sParam = scoreBindings.declarations.filter((d) => d.name === "s" && d.kind === "Parameter").find((d) => d.start > readLineDecl.start && d.end < readLineDecl.end);
+assert.equal(readLineDecl.nameStart, scoreText.indexOf("fn readLine") + 3, "score readLine offset");
+assert.equal(partsDecl.nameStart, scoreText.indexOf("parts="), "score parts offset");
+assert.equal(rParam.nameStart, scoreText.indexOf("r:Report", readLineDecl.start), "score r parameter offset");
+assert.equal(sParam.nameStart, scoreText.indexOf("s:text", readLineDecl.start), "score s parameter offset");
+const partsRef = scoreBindings.references.find((r) => r.name === "parts" && r.category === "resolved");
+const sRef = scoreBindings.references.find((r) => r.name === "s" && r.category === "resolved");
+assert.equal(partsRef.target, partsDecl.id, "score parts target");
+assert.equal(definitionAt(scoreResolve, partsRef.start).declaration.nameStart, partsDecl.nameStart, "score definition lookup parts");
+assert.equal(sRef.target, sParam.id, "score s target");
+assert.equal(definitionAt(scoreResolve, sRef.start).declaration.nameStart, sParam.nameStart, "score definition lookup s");
+const stepFn = bindingDecl(scoreBindings, "step", "Function");
+assert.equal(scoreBindings.references.find((r) => r.name === "step" && r.role === "function-ref").target, stepFn.id, "score callback target");
+assert.equal(scoreBindings.references.find((r) => r.name === "text.fields").category, "deferred", "score external stdlib deferred");
+assert.equal(scoreBindings.totals.resolved + scoreBindings.totals.deferred + scoreBindings.totals.error + scoreBindings.totals.builtin + scoreBindings.totals.constructor + scoreBindings.totals.typeRefs + scoreBindings.totals.fieldLabels + scoreBindings.totals.namedArgLabels, scoreBindings.totals.references, "score all references accounted");
+addBindingTotals(scoreBindings.totals);
+
+const selfSubsetEnd = source.indexOf("type ArgScan=");
+const selfSubset = source.slice(0, selfSubsetEnd);
+const selfSubsetResolve = resolveSource(selfSubset);
+assert.equal(selfSubsetResolve.ok, true, "self subset parse");
+const selfSubsetBindings = selfSubsetResolve.resolution;
+assert.equal(selfSubsetBindings.valid, true, "self subset bindings valid");
+assert.equal(selfSubsetBindings.errors.length, 0, "self subset no errors");
+assert.equal(checkPure(selfSubset, { libraries: bindingLibraries }).status, "valid", "self subset checkPure valid");
+const letterDecl = bindingDecl(selfSubsetBindings, "letter", "Function");
+const cParam = selfSubsetBindings.declarations.filter((d) => d.name === "c" && d.kind === "Parameter").find((d) => d.start > letterDecl.start && d.end < letterDecl.end);
+assert.equal(letterDecl.nameStart, selfSubset.indexOf("fn letter") + 3, "self letter offset");
+assert.equal(cParam.nameStart, selfSubset.indexOf("c:text", letterDecl.start), "self c parameter offset");
+const cRef = selfSubsetBindings.references.find((r) => r.name === "c" && r.category === "resolved");
+assert.equal(cRef.target, cParam.id, "self c target");
+assert.equal(definitionAt(selfSubsetResolve, cRef.start).declaration.nameStart, cParam.nameStart, "self definition lookup c");
+const tokenTypeDecl = bindingDecl(selfSubsetBindings, "Token", "Alias");
+assert.ok(selfSubsetBindings.references.some((r) => r.name === "Token" && r.role === "type" && r.target === tokenTypeDecl.id), "self type reference target");
+assert.ok(selfSubsetBindings.references.some((r) => r.name === "text.contains" && r.category === "deferred"), "self external stdlib deferred");
+assert.equal(selfSubsetBindings.totals.references, selfSubsetBindings.references.length, "self subset references counted");
+assert.equal(selfSubsetBindings.totals.resolved + selfSubsetBindings.totals.deferred + selfSubsetBindings.totals.error + selfSubsetBindings.totals.builtin + selfSubsetBindings.totals.constructor + selfSubsetBindings.totals.typeRefs + selfSubsetBindings.totals.fieldLabels + selfSubsetBindings.totals.namedArgLabels, selfSubsetBindings.totals.references, "self subset all references accounted");
+addBindingTotals(selfSubsetBindings.totals);
+
+console.log("bindings", JSON.stringify({
+  format: "pi-simon-008-bindings-v1",
+  acceptedBase: "1b6b45d9dcfa364ee61f56e400f92d1a79d6b3d6",
+  score: scoreBindings.totals,
+  selfSubset: selfSubsetBindings.totals,
+  fixtureAggregate: bindingAggregate,
+}));
 console.log("diagnostics", JSON.stringify({
   format: diagnosticFormat,
   acceptedBase: mutationBase,
