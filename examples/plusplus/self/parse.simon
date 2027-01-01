@@ -1,6 +1,6 @@
 // Source spans are half-open UTF-16 offsets. Retain the original spelling.
-type Token={kind:text,raw:text,value:text,start:num,end:num}
-type Scan={src:text,i:num,first:num,mode:text,value:text,pending:num}
+type Token={kind:text,raw:text,value:text,start:num,end:num,line:num}
+type Scan={src:text,i:num,first:num,mode:text,value:text,pending:num,line:num}
 type Step={done:bool,value:Scan,emit:list<Token>}
 
 fn letter(c:text)->bool {
@@ -8,6 +8,9 @@ fn letter(c:text)->bool {
 }
 fn digit(c:text)->bool { c!="" && text.contains("0123456789",c) }
 fn is_hex(c:text)->bool { c!="" && text.contains("0123456789abcdefABCDEF",c) }
+fn forbidden(raw:text)->bool {
+ contains(["__proto__","constructor","prototype","__simon"],raw)
+}
 fn word(raw:text)->text {
  match raw {
   "type" | "fn" | "on" | "let" | "if" | "else" | "match" => raw,
@@ -23,6 +26,23 @@ fn type_rule(tokens:list<Token>,i:num)->text {
  let first=at_or(tokens,i+3,eof)
  let second=at_or(tokens,i+4,eof)
  if first.kind=="|" || (first.kind=="id" && (second.kind=="|" || second.kind=="{")) {"Variant"} else {"Alias"}
+}
+fn contextual_rule(rule:text,tokens:list<Token>,i:num)->text {
+ let eof=at(tokens,len(tokens)-1)
+ let t=at_or(tokens,i,eof)
+ let same=i>0 && at_or(tokens,i-1,eof).line==t.line
+ match rule {
+  "TypeDeclaration" => type_rule(tokens,i),
+  "Type" => if t.kind=="id" && at_or(tokens,i+1,eof).kind=="." {"QualifiedType"} else {"Type"},
+  "ModuleVersion" => if same && t.kind=="id" && t.raw=="version" {"Version"} else {"NoVersion"},
+  "VersionString" => if same && t.kind=="str" {"VersionString"} else {"InvalidVersion"},
+  "ImportPinOpt" => if same && t.kind=="@" {"Pin"} else {"NoPin"},
+  "PinString" => if same && t.kind=="str" {"PinString"} else {"InvalidPin"},
+  "ImportAliasOpt" => if same && t.kind=="id" && t.raw=="as" {"ImportAlias"} else {"NoImportAlias"},
+  "ItemAliasOpt" => if same && t.kind=="id" && t.raw=="as" {"ItemAlias"} else {"NoItemAlias"},
+  "ImportItemsOpt" => if same && t.kind=="{" {"ImportItems"} else {"NoImportItems"},
+  _ => rule
+ }
 }
 fn qualified_construction(tokens:list<Token>,i:num)->bool {
  let eof=at(tokens,len(tokens)-1)
@@ -166,14 +186,14 @@ fn move(s:Scan,i:num,mode:text)->Step {
 }
 fn emit_token(s:Scan,j:num,k:text,v:text)->Step {
  let raw=text.slice(s.src,s.first,j)
- let token={kind:k,raw:raw,value:v,start:s.first,end:j}
+ let token={kind:k,raw:raw,value:v,start:s.first,end:j,line:s.line}
  {done:k=="eof" || k=="invalid",value:{..s,i:j,first:j,mode:"",value:"",pending:0},emit:[token]}
 }
 fn send(s:Scan,j:num,k:text)->Step {
  let raw=text.slice(s.src,s.first,j)
  let kind=if k=="num" && !text.decimal(raw).ok {"invalid"} else {k}
  let value=if kind=="str" || kind=="hole" {s.value} else {raw}
- let token={kind:kind,raw:raw,value:value,start:s.first,end:j}
+ let token={kind:kind,raw:raw,value:value,start:s.first,end:j,line:s.line}
  {done:kind=="eof" || kind=="invalid",value:{..s,i:j,first:j,mode:"",value:"",pending:0},emit:[token]}
 }
 fn unicode_escape(s:Scan)->Step {
@@ -224,7 +244,7 @@ fn rational_step(s:Scan,denStart:num)->Step {
 }
 fn start(s:Scan,c:text,j:num)->Step {
  if c=="" {send(s,j,"eof")} else {
- if text.contains(" \r\n\t",c) {move({..s,first:j},j,"")} else {
+ if text.contains(" \r\n\t",c) {move({..s,line:if c=="\n" {s.line+1} else {s.line},first:j},j,"")} else {
  if letter(c) {move(s,j,"word")} else {
  if digit(c) {move(s,j,"integer")} else {
  if c=="\"" {move({..s,value:"",pending:0},j,"string")} else {
@@ -282,12 +302,14 @@ fn advance(s:Scan)->Step {
   } else {
    if c=="u" {unicode_escape(s)} else {send(s,j,"invalid")}
   },
-  "comment" => if c=="" || c=="\n" {move({..s,first:j},j,"")} else {move(s,j,"comment")},
+  "comment" => if c=="" {move({..s,first:j},j,"")} else {
+   if c=="\n" {move({..s,line:s.line+1,first:j},j,"")} else {move(s,j,"comment")}
+  },
   _ => start(s,c,j)
  }
 }
 fn tokenize(source:text)->list<Token> {
- let initial={src:source,i:0,first:0,mode:"",value:"",pending:0}
+ let initial={src:source,i:0,first:0,mode:"",value:"",pending:0,line:1}
  let scanResult=collect_steps(2*str_len(source)+2,initial,advance)
  scanResult.items
 }
@@ -300,13 +322,12 @@ type ParseStep={done:bool,value:Parse,emit:list<Event>}
 
 fn skip()->list<text> { [] }
 fn fail()->list<text> { ["valid syntax"] }
-fn declaration(k:text)->list<text> {
+fn declaration(k:text,raw:text)->list<text> {
  match k {
-  "type" => ["TypeDeclaration","Program"],
-  "fn" => ["Function","Program"],
-  "on" => ["Handler","Program"],
-  "eof" => ["eof"],
-  _ => fail()
+  "type" => ["TypeDeclaration"],
+  "fn" => ["Function"],
+  "on" => ["Handler"],
+  _ => if k=="id" && raw=="export" {["Export"]} else {fail()}
  }
 }
 fn types(r:text,k:text)->list<text> {
@@ -364,6 +385,39 @@ fn blocks(r:text,k:text,raw:text,next:text)->list<text> {
   _ => fail()
  }
 }
+fn modules(r:text,k:text,raw:text)->list<text> {
+ match r {
+  "Module" => ["id","ModuleName","ModuleVersion"],
+  "ModuleName" => ["ModuleSegment","ModuleDots"],
+  "ModuleSegment" => if forbidden(raw) {fail()} else {["id"]},
+  "ModuleDots" => if k=="." {[".","ModuleSegment","ModuleDots"]} else {skip()},
+  "NoVersion" => skip(),
+  "Version" => ["id","VersionString"],
+  "VersionString" => if k=="str" {["str"]} else {fail()},
+  "InvalidVersion" => fail(),
+  "Import" => ["id","ImportId","ImportPinOpt","ImportAliasOpt","ImportItemsOpt"],
+  "ImportId" => ["ModuleSegment","ModuleDots"],
+  "NoPin" => skip(),
+  "Pin" => ["@","PinString"],
+  "PinString" => if k=="str" {["str"]} else {fail()},
+  "InvalidPin" => fail(),
+  "NoImportAlias" => skip(),
+  "ImportAlias" => ["id","ImportAliasName"],
+  "ImportAliasName" => if forbidden(raw) {fail()} else {["id"]},
+  "NoItemAlias" => skip(),
+  "ItemAlias" => ["id","id"],
+  "NoImportItems" => skip(),
+  "ImportItems" => ["{","ImportItemList","}"],
+  "ImportItemList" => if k=="}" {skip()} else {["ImportItem","MoreImportItems"]},
+  "ImportItem" => ["id","ItemAliasOpt"],
+  "MoreImportItems" => if k=="," {[",","NextImportItem"]} else {skip()},
+  "NextImportItem" => if k=="}" {skip()} else {["ImportItem","MoreImportItems"]},
+  "Export" => ["id","ExportedDecl"],
+  "ExportedDecl" => if k=="type" {["TypeDeclaration"]} else {if k=="fn" {["Function"]} else {fail()}},
+  "QualifiedType" => ["id",".","id"],
+  _ => fail()
+ }
+}
 fn atom(k:text,raw:text,next:text,ctor:bool)->list<text> {
  match k {
   "id" => if ctor && upper(raw) && next=="{" {["VariantConstruction"]} else {["id"]},
@@ -406,7 +460,11 @@ fn data(r:text,k:text,raw:text,next:text)->list<text> {
 // A head and a sequence of tails give left-associative operators at each level.
 fn grammar(r:text,k:text,raw:text,next:text)->list<text> {
  match r {
-  "Program" => declaration(k),
+  "Program" => ["ModuleHeader","Imports","Declarations","eof"],
+  "ModuleHeader" => if k=="id" && raw=="module" {["Module"]} else {skip()},
+  "Imports" => if k=="id" && raw=="import" {["Import","Imports"]} else {skip()},
+  "Declarations" => if k=="eof" {skip()} else {["Declaration","Declarations"]},
+  "Declaration" => declaration(k,raw),
   "Alias" | "Variant" | "Constructors" | "MoreConstructors" | "Constructor" | "ConstructorPayload" | "Function" | "Handler" | "Signature" | "Parameters" | "Parameter" | "Default" | "MoreParams" | "Type" | "Generic" | "Fields" | "Field" | "MoreFields" => types(r,k),
   "Body" | "Block" | "Bindings" | "Binding" | "If" | "Match" | "Arm" | "Alternatives" | "ArmBody" | "MoreArms" | "NextArm" | "Pattern" | "LiteralPattern" | "IdentifierPattern" | "WildcardPattern" | "VariantPattern" | "QualifiedTag" | "Payload" | "RecordPattern" | "PatternFields" | "PatternField" | "PatternFieldValue" | "MorePatternFields" => blocks(r,k,raw,next),
   "Expr" => ["Or","PipeTail"],
@@ -448,18 +506,19 @@ fn grammar(r:text,k:text,raw:text,next:text)->list<text> {
   "NoCtorProduct" => ["NoCtorUnary","NoCtorProductTail"],
   "NoCtorProductTail" => if contains(["*","/","%"],k) {[k,"NoCtorUnary","NoCtorProductTail"]} else {skip()},
   "NoCtorUnary" => if k=="!" || k=="-" {[k,"NoCtorUnary"]} else {["NoCtorAtom","Suffix"]},
+  "Module" | "ModuleName" | "ModuleSegment" | "ModuleDots" | "NoVersion" | "Version" | "VersionString" | "InvalidVersion" | "Import" | "ImportId" | "NoPin" | "Pin" | "PinString" | "InvalidPin" | "NoImportAlias" | "ImportAlias" | "ImportAliasName" | "NoItemAlias" | "ItemAlias" | "NoImportItems" | "ImportItems" | "ImportItemList" | "ImportItem" | "MoreImportItems" | "NextImportItem" | "Export" | "ExportedDecl" | "QualifiedType" => modules(r,k,raw),
   _ => data(r,k,raw,next)
  }
 }
 fn node(r:text)->bool {
- contains(["Alias","Variant","Constructor","Field","Function","Handler","Parameter","Binding","Block","If","Match","Arm","LiteralPattern","IdentifierPattern","WildcardPattern","VariantPattern","RecordPattern","PatternField","Expr","Call","Record","VariantConstruction","Member","Or","And","Equality","Compare","Sum","Product","Unary","Atom"],r)
+ contains(["Alias","Variant","Constructor","Field","Function","Handler","Parameter","Binding","Block","If","Match","Arm","LiteralPattern","IdentifierPattern","WildcardPattern","VariantPattern","RecordPattern","PatternField","Expr","Call","Record","VariantConstruction","Member","Module","ModuleName","Version","Import","ImportId","Pin","ImportAlias","ImportItems","ImportItem","ItemAlias","Export","QualifiedType","Or","And","Equality","Compare","Sum","Product","Unary","Atom"],r)
 }
 fn step(p:Parse)->ParseStep {
  let t=at(p.tokens,p.i)
  let pendingRule=at(p.pending,0)
- let r=if pendingRule=="TypeDeclaration" {type_rule(p.tokens,p.i)} else {
-  if (pendingRule=="Unary" || pendingRule=="NoCtorUnary") && t.kind=="-" && neg_rational(p.tokens,p.i) {"InvalidUnary"} else {
-  if pendingRule=="Atom" && qualified_construction(p.tokens,p.i) {"VariantConstruction"} else {pendingRule}}}
+ let rule=contextual_rule(pendingRule,p.tokens,p.i)
+ let r=if (rule=="Unary" || rule=="NoCtorUnary") && t.kind=="-" && neg_rational(p.tokens,p.i) {"InvalidUnary"} else {
+  if rule=="Atom" && qualified_construction(p.tokens,p.i) {"VariantConstruction"} else {rule}}
  let rest=slice(p.pending,1,len(p.pending))
  let next=at_or(p.tokens,p.i+1,at(p.tokens,len(p.tokens)-1))
  let event={name:r,index:p.i}

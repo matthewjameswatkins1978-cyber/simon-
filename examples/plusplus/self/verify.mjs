@@ -39,16 +39,16 @@ function verify(name, text) {
         tokens[i].kind,
         tokens[i].raw,
         tokens[i].value,
+        tokens[i].line,
         tokens[i].start,
         tokens[i].end,
       ],
-      [kinds[t.kind] ?? raw, raw, t.value, start, end],
+      [kinds[t.kind] ?? raw, raw, t.value, t.span.line, start, end],
       name + " token " + i,
     );
   }
   const actual = new Set(),
     stack = [],
-    decls = [],
     roots = [];
   let pos = 0;
   for (const { name: kind, index } of events) {
@@ -80,31 +80,31 @@ function verify(name, text) {
         end: tokens[pos - 1].end,
         children: open.children,
       };
-      if (!stack.length) {
-        decls.push(span + " " + tokens[open.index + 1].raw);
-        roots.push(node);
-      } else stack.at(-1).children.push(node);
+      if (!stack.length) roots.push(node);
+      else stack.at(-1).children.push(node);
     } else stack.push({ kind, index, children: [] });
   }
   assert.equal(pos, tokens.length);
   assert.equal(stack.length, 0);
   const { ast, diagnostics } = parse(text, referenceLimits);
   assert.deepEqual(diagnostics, []);
-  const want = [
+  const actualDecls = topDeclarations(roots).map(normalizeSelfDeclaration);
+  const expectedDecls = [
     ["Alias", ast.typeAliases],
     ["Variant", ast.variants ?? []],
     ["Function", ast.functions],
     ["Handler", ast.handlers],
   ]
     .flatMap(([kind, items]) =>
-      items.map((d) => [
-        d.span.start,
-        key(kind, d.span.start, d.span.end) + " " + (d.name ?? d.event),
-      ]),
+      items.map((decl) => ({
+        kind,
+        name: decl.name ?? decl.event,
+        exported: Boolean(decl.exported),
+        span: refSpan(decl),
+      })),
     )
-    .sort((a, b) => a[0] - b[0])
-    .map((p) => p[1]);
-  assert.deepEqual(decls, want, name + " declarations");
+    .sort((a, b) => a.span[0] - b.span[0]);
+  assert.deepEqual(actualDecls, expectedDecls, name + " declarations");
   const nodes = new Set();
   function visit(x) {
     if (!x || typeof x !== "object") return;
@@ -133,7 +133,7 @@ function verify(name, text) {
     name,
     JSON.stringify({
       tokens: tokens.length - 1,
-      declarations: decls.length,
+      declarations: actualDecls.length,
       checkedSpans: nodes.size,
       events: events.length,
       fuel: metrics.fuelUsed,
@@ -144,6 +144,26 @@ function verify(name, text) {
 }
 const selfSpan = (node) => [node.start, node.end];
 const refSpan = (node) => [node.span.start, node.span.end];
+const declarationKinds = new Set(["Alias", "Variant", "Function", "Handler"]);
+function topDeclarations(roots) {
+  const out = [];
+  for (const root of roots) {
+    if (declarationKinds.has(root.kind)) out.push({ node: root, exported: false });
+    else if (root.kind === "Export") {
+      const child = root.children.find((item) => declarationKinds.has(item.kind));
+      if (child) out.push({ node: child, exported: true });
+    }
+  }
+  return out;
+}
+function normalizeSelfDeclaration(item) {
+  return {
+    kind: item.node.kind,
+    name: item.node.children[1].raw,
+    exported: item.exported,
+    span: selfSpan(item.node),
+  };
+}
 const direct = (node, kind) => node.children.filter((child) => child.kind === kind);
 const patternKinds = new Set([
   "LiteralPattern",
@@ -362,9 +382,105 @@ function primaryAtoms(roots, tokenKind) {
       node.children[0].tokenKind === tokenKind,
   );
 }
+const tokensIn = (node) =>
+  node.children.filter((child) => child.kind === "token");
+function normalizeSelfModule(node) {
+  const nameNode = direct(node, "ModuleName")[0];
+  const versionNode = direct(node, "Version")[0];
+  const versionToken = versionNode
+    ? tokensIn(versionNode).find((token) => token.tokenKind === "str")
+    : null;
+  return {
+    moduleId: tokensIn(nameNode).map((token) => token.raw).join(""),
+    version: versionToken ? versionToken.value : null,
+    span: selfSpan(node),
+  };
+}
+function normalizeRefModule(module) {
+  return module
+    ? {
+        moduleId: module.moduleId,
+        version: module.version ?? null,
+        span: refSpan(module),
+      }
+    : null;
+}
+function normalizeSelfImport(node) {
+  const idNode = direct(node, "ImportId")[0];
+  const pinNode = direct(node, "Pin")[0];
+  const pinToken = pinNode
+    ? tokensIn(pinNode).find((token) => token.tokenKind === "str")
+    : null;
+  const aliasNode = direct(node, "ImportAlias")[0];
+  const aliasTokens = aliasNode
+    ? tokensIn(aliasNode).filter((token) => token.tokenKind === "id")
+    : [];
+  const itemsNode = direct(node, "ImportItems")[0];
+  const items = itemsNode
+    ? direct(itemsNode, "ImportItem").map((item) => {
+        const nameToken = tokensIn(item).find(
+          (token) => token.tokenKind === "id",
+        );
+        const itemAliasNode = direct(item, "ItemAlias")[0];
+        const itemAliasTokens = itemAliasNode
+          ? tokensIn(itemAliasNode).filter((token) => token.tokenKind === "id")
+          : [];
+        return {
+          name: nameToken.raw,
+          alias: itemAliasTokens[1]?.raw ?? null,
+          span: selfSpan(item),
+        };
+      })
+    : null;
+  return {
+    moduleId: tokensIn(idNode).map((token) => token.raw).join(""),
+    hashPin: pinToken ? pinToken.value : null,
+    alias: aliasTokens[1]?.raw ?? null,
+    items,
+    span: selfSpan(node),
+  };
+}
+function normalizeRefImport(module) {
+  return {
+    moduleId: module.moduleId,
+    hashPin: module.hashPin ?? null,
+    alias: module.alias ?? null,
+    items: module.items
+      ? module.items.map((item) => ({
+          name: item.name,
+          alias: item.alias ?? null,
+          span: refSpan(item),
+        }))
+      : null,
+    span: refSpan(module),
+  };
+}
 function verifyDeep(name, ast, roots) {
+  const actualModule = roots.find((node) => node.kind === "Module");
   assert.deepEqual(
-    roots.filter((node) => node.kind === "Variant").map(normalizeSelfVariant),
+    actualModule ? normalizeSelfModule(actualModule) : null,
+    normalizeRefModule(ast.moduleDecl ?? null),
+    name + " module declaration",
+  );
+  assert.deepEqual(
+    roots.filter((node) => node.kind === "Import").map(normalizeSelfImport),
+    (ast.imports ?? []).map(normalizeRefImport),
+    name + " imports",
+  );
+  assert.deepEqual(
+    syntaxNodes(roots, "QualifiedType").map((node) => ({
+      name: tokensIn(node).map((token) => token.raw).join(""),
+      span: selfSpan(node),
+    })),
+    astNodes(ast, "NamedType")
+      .filter((type) => type.name.includes("."))
+      .map((type) => ({ name: type.name, span: refSpan(type) })),
+    name + " qualified type references",
+  );
+  assert.deepEqual(
+    topDeclarations(roots)
+      .filter((item) => item.node.kind === "Variant")
+      .map((item) => normalizeSelfVariant(item.node)),
     (ast.variants ?? []).map(normalizeRefVariant),
     name + " variant declarations",
   );
@@ -416,6 +532,34 @@ for (const f of ["score", "expression", "lexer", "branches"])
 
 for (const f of ["cue", "record-let", "alias", "construction", "patterns"])
   verify(f, read("fixtures/" + f + ".simon"));
+
+const moduleCases = [
+  [
+    "module-exports",
+    'module a.b.c version "1.2.3-beta"\nexport type Point = {x:num,y:num}\nexport type Shape = | Square {side:num} | Circle {r:num}\nexport fn make()->Point {{x:1,y:2}}',
+  ],
+  [
+    "module-context",
+    "type module=num\nfn import(version:num)->num {let as=version as}\nfn export(module:num)->num {module}",
+  ],
+  [
+    "module-version-name",
+    "module version.version\nfn f()->num{1}",
+  ],
+  [
+    "module-imports",
+    'import local.none as m\nimport local.other @ "sha256:AbC_123-unchanged" as h\nimport local.items {\n  Point,\n  translate as move,\n  And as __proto__,\n}\nimport empty.mod {}\nfn f(x:m.T)->m.T {h.run(m.make(x))}',
+  ],
+  [
+    "import-without-module",
+    "import standalone.pkg as p\nfn g(x:p.T)->p.T {p.identity(x)}",
+  ],
+  [
+    "module-version-escapes",
+    'module escaped version "a\\nA"\nfn f()->num{1}',
+  ],
+];
+for (const [name, text] of moduleCases) verify(name, text);
 
 const literalCases = [
   ["rational", "fn pulse()->num = 1/4r"],
@@ -487,6 +631,42 @@ const math = "fn calc()->num {2+3*4}";
 const { actual } = verify("precedence", math);
 assert.ok(actual.has(key("Product", math.indexOf("3"), math.indexOf("4") + 1)));
 verify("unicode", '// a comment\r\nfn note()->text {"🎵\\n\\"x\\""}');
+const moduleInvalid = [
+  ["module a\nmodule b", "DUPLICATE_MODULE_DECL"],
+  ["import a\nmodule b", "MODULE_DECL_ORDER"],
+  ["fn f()->num{1}\nmodule a", "MODULE_DECL_ORDER"],
+  ["fn f()->num{1}\nimport a", "IMPORT_AFTER_DECL"],
+  ["export on go()->list<action>{[]}", "EXPORT_HANDLER_FORBIDDEN"],
+  ['import "https://example.invalid/x"', "REMOTE_IMPORT_FORBIDDEN"],
+  ["import http://example.invalid/x", "REMOTE_IMPORT_FORBIDDEN"],
+  ["import /abs/path", "REMOTE_IMPORT_FORBIDDEN"],
+  ["import ../music", "UNEXPECTED_TOKEN"],
+  ["module __proto__.x", "FORBIDDEN_KEY"],
+  ["import constructor.x as h", "FORBIDDEN_KEY"],
+  ["import a.b as __proto__", "FORBIDDEN_KEY"],
+  ["import a.b { X Y }", "UNEXPECTED_TOKEN"],
+  ["import a.b { X,, Y }", "UNEXPECTED_TOKEN"],
+  ["import a.b { X as }", "UNEXPECTED_TOKEN"],
+  ["import a.b\n{ Point }", "EXPECTED_DECL"],
+  ["import a.b\nas b", "EXPECTED_DECL"],
+  ['import a.b\n@ "hash"', "EXPECTED_DECL"],
+  ["import a.b { Point\nas P }", "UNEXPECTED_TOKEN"],
+  ['module foo version\n"x"', "UNEXPECTED_TOKEN"],
+  ['module foo\nversion "x"\nfn f()->num{1}', "EXPECTED_DECL"],
+  ["export 1", "EXPECTED_DECL"],
+];
+for (const [text, code] of moduleInvalid) {
+  assert.ok(
+    parse(text, referenceLimits).diagnostics.some(
+      (diagnostic) => diagnostic.code === code,
+    ),
+    "reference did not reject module case " + text,
+  );
+  const r = parseSource(text);
+  assert.equal(r.ok, false, text);
+  assert.ok(r.problem && r.offset >= 0 && r.offset <= text.length);
+}
+
 const invalid = [
   "fn bad(x:num -> num {x}",
   "type T={a:num b:text}",
@@ -535,4 +715,7 @@ for (const text of invalid) {
   assert.equal(r.ok, false, text);
   assert.ok(r.problem && r.offset >= 0 && r.offset <= text.length);
 }
-console.log(invalid.length, "negative fixtures rejected");
+console.log(
+  invalid.length + moduleInvalid.length,
+  "negative fixtures rejected",
+);
