@@ -8,11 +8,15 @@ type B={scopes:list<S>,decls:list<D>,refs:list<R>,errs:list<E>,to:T,va:bool}
 type Seen={g:num,a:num,n:text}
 type SB={id:num,nm:text}
 type SC={dl:num,nm:text,at:num}
-type SF={id:num,no:num,ki:text,al:num,bi:list<SB>,sc:list<SC>,pe:list<SB>}
-type RS={tk:list<Token>,nd:list<IndexNode>,sr:text,gl:list<D>,ni:num,ti:num,st:list<num>,sk:list<text>,fr:list<SF>,nsc:num,ndc:num,nrf:num,ner:num,sn:list<Seen>,xa:num}
+type AB={a:num,id:num,nm:text}
+type SF={id:num,no:num,ki:text,al:num,bi:list<SB>,sc:list<SC>,pe:list<SB>,ab:list<AB>,bd:bool}
+type RS={tk:list<Token>,nd:list<IndexNode>,sr:text,gl:list<D>,ni:num,ti:num,st:list<num>,sk:list<text>,fr:list<SF>,nsc:num,ndc:num,nrf:num,ner:num,sn:list<Seen>,xa:num,ns:list<text>,im:list<text>,md:list<text>}
+type CFG={ns:list<text>,im:list<text>,md:list<text>}
 type RStep={done:bool,value:RS,emit:list<F>}
 type RO={st:RS,em:list<F>}
 fn no_seen()->list<Seen> { [] }
+fn no_ab()->list<AB> { [] }
+fn no_txt()->list<text> { [] }
 fn no_bind()->list<SB> { [] }
 fn no_sched()->list<SC> { [] }
 fn no_sf()->list<SF> { [] }
@@ -133,15 +137,72 @@ fn bfs(v:BFS)->BFStep {
  }
 }
 fn findbind(l:list<SB>,nm:text)->num {run_steps(len(l)+1,{l:l,nm:nm,j:len(l)-1,f:-1},bfs).value.f}
-type LFS={fr:list<SF>,nm:text,j:num,f:num}
-type LFStep={done:bool,value:LFS}
-fn lfs(v:LFS)->LFStep {
- if v.f>=0 || v.j<0 {{done:true,value:v}} else {
+
+type LK={f:num,st:num}
+type FBRS={fr:list<SF>,nm:text,j:num,low:num,f:num}
+type FBRStep={done:bool,value:FBRS}
+fn fbrs(v:FBRS)->FBRStep {
+ if v.f>=0 || v.j<v.low {{done:true,value:v}} else {
   let id=findbind(at(v.fr,v.j).bi,v.nm)
   if id>=0 {{done:true,value:{..v,f:id}}} else {{done:false,value:{..v,j:v.j-1}}}
  }
 }
-fn findlocal(fr:list<SF>,nm:text)->num {run_steps(len(fr)+1,{fr:fr,nm:nm,j:len(fr)-1,f:-1},lfs).value.f}
+fn find_range(fr:list<SF>,nm:text,top:num,low:num)->num {
+ run_steps(len(fr)+2,{fr:fr,nm:nm,j:top,low:low,f:-1},fbrs).value.f
+}
+type MAA={fr:list<SF>,j:num,f:num}
+type MAAStep={done:bool,value:MAA}
+fn maas(v:MAA)->MAAStep {
+ if v.f>=0 || v.j<0 {{done:true,value:v}} else {
+  let x=at(v.fr,v.j)
+  if x.ki=="arm" && x.al>0 && len(x.ab)>0 {{done:true,value:{..v,f:v.j}}} else {{done:false,value:{..v,j:v.j-1}}}
+ }
+}
+fn find_multi_arm(fr:list<SF>)->num {run_steps(len(fr)+1,{fr:fr,j:len(fr)-1,f:-1},maas).value.f}
+type FAB={l:list<AB>,a:num,nm:text,i:num,f:num}
+type FABStep={done:bool,value:FAB}
+fn fab(v:FAB)->FABStep {
+ if v.f>=0 || v.i>=len(v.l) {{done:true,value:v}} else {
+  let x=at(v.l,v.i)
+  if x.a==v.a && x.nm==v.nm {{done:true,value:{..v,f:x.id}}} else {{done:false,value:{..v,i:v.i+1}}}
+ }
+}
+fn find_ab(l:list<AB>,a:num,nm:text)->num {run_steps(len(l)+1,{l:l,a:a,nm:nm,i:0,f:-1},fab).value.f}
+type EVA={fr:list<SF>,arm:SF,nm:text,i:num,end:num,j:num,first:num,any:bool,multi:bool,miss:bool}
+type EVAStep={done:bool,value:EVA}
+fn evas(v:EVA)->EVAStep {
+ if v.i>v.end {{done:true,value:v}} else {
+  let t=find_ab(v.arm.ab,v.i,v.nm)
+  let tg=if t>=0 {t} else {find_range(v.fr,v.nm,v.j-1,0)}
+  if tg<0 {{done:false,value:{..v,i:v.i+1,miss:true}}} else {
+   if !v.any {{done:false,value:{..v,i:v.i+1,any:true,first:tg}}} else {
+    if v.first!=tg {{done:false,value:{..v,i:v.i+1,multi:true}}} else {{done:false,value:{..v,i:v.i+1}}}
+   }
+  }
+ }
+}
+fn lookup_local(fr:list<SF>,nm:text)->LK {
+ let j=find_multi_arm(fr)
+ if j<0 {
+  let id=find_range(fr,nm,len(fr)-1,0)
+  {f:id,st:if id>=0 {1} else {0}}
+ } else {
+  let above=find_range(fr,nm,len(fr)-1,j+1)
+  if above>=0 {{f:above,st:1}} else {
+   let arm=at(fr,j)
+   let ev=run_steps(arm.al+2,{fr:fr,arm:arm,nm:nm,i:0,end:arm.al,j:j,first:-1,any:false,multi:false,miss:false},evas).value
+   if ev.miss {{f:-1,st:3}} else {
+    if ev.multi {{f:-1,st:2}} else {
+     if ev.any {{f:ev.first,st:1}} else {{f:-1,st:0}}
+    }
+   }
+  }
+ }
+}
+fn findlocal(fr:list<SF>,nm:text)->num {
+ let r=lookup_local(fr,nm)
+ if r.st==1 {r.f} else {-1}
+}
 type FWS={fr:list<SF>,nm:text,i:num,f:bool}
 type FWStep={done:bool,value:FWS}
 fn fws(v:FWS)->FWStep {
@@ -163,6 +224,9 @@ fn actdue(fr:list<SF>,at:num)->list<SF> {
  }
 }
 fn actpend(f:SF)->SF {if len(f.pe)==0 {f} else {{..f,bi:concat(f.bi,f.pe),pe:no_bind()}}}
+fn armdone(f:SF)->SF {
+ if f.ki=="arm" && f.al>0 {{..f,bd:true,pe:no_bind()}} else {actpend({..f,bd:true})}
+}
 type FNS={st:list<num>,nd:list<IndexNode>,k:text,i:num,f:num,d:bool}
 type FNStep={done:bool,value:FNS}
 fn fns(v:FNS)->FNStep {
@@ -183,28 +247,105 @@ fn kns(v:KNS)->KNStep {
 }
 fn known(nm:text,sr:text,nd:list<IndexNode>)->bool {run_steps(len(nd)+1,{nd:nd,sr:sr,nm:nm,i:0,f:false},kns).value.f}
 fn isimp(s:RS,nm:text)->bool {
- run_steps(len(s.nd)+1,{nd:s.nd,tk:s.tk,nm:nm,i:0,f:false},impstep).value.f
+ has_txt(s.im,nm)
 }
-type IMPS={nd:list<IndexNode>,tk:list<Token>,nm:text,i:num,f:bool}
-type IMPStep={done:bool,value:IMPS}
-fn impstep(v:IMPS)->IMPStep {
- if v.f || v.i>=len(v.nd) {{done:true,value:v}} else {
+
+type HTS={l:list<text>,nm:text,i:num,f:bool}
+type HTStep={done:bool,value:HTS}
+fn hts(v:HTS)->HTStep {
+ if v.f || v.i>=len(v.l) {{done:true,value:v}} else {
+  if at(v.l,v.i)==v.nm {{done:true,value:{..v,f:true}}} else {{done:false,value:{..v,i:v.i+1}}}
+ }
+}
+fn has_txt(l:list<text>,nm:text)->bool {run_steps(len(l)+1,{l:l,nm:nm,i:0,f:false},hts).value.f}
+type NKS={nd:list<IndexNode>,k:text,i:num}
+type NKStep={done:bool,value:NKS,emit:list<num>}
+fn nks(v:NKS)->NKStep {
+ if v.i>=len(v.nd) {{done:true,value:v,emit:[]}} else {
   let x=at(v.nd,v.i)
-  let h=if x.kind=="Import" || x.kind=="Module" {
-   run_steps(x.endToken-x.startToken+1,{tk:v.tk,nm:v.nm,i:x.startToken,end:x.endToken,f:false},tokhas).value.f
-  } else {false}
-  if h {{done:true,value:{..v,f:true}}} else {{done:false,value:{..v,i:v.i+1}}}
+  if x.kind==v.k {{done:false,value:{..v,i:v.i+1},emit:[x.id]}} else {{done:false,value:{..v,i:v.i+1},emit:[]}}
  }
 }
-type THS={tk:list<Token>,nm:text,i:num,end:num,f:bool}
-type THStep={done:bool,value:THS}
-fn ths(v:THS)->THStep {
- if v.f || v.i>=v.end {{done:true,value:v}} else {
+fn collect_kind(nd:list<IndexNode>,k:text)->list<num> {collect_steps(len(nd)+1,{nd:nd,k:k,i:0},nks).items}
+type CHS={nd:list<IndexNode>,pa:num,k:text,i:num}
+type CHStep={done:bool,value:CHS,emit:list<num>}
+fn chs(v:CHS)->CHStep {
+ if v.i>=len(v.nd) {{done:true,value:v,emit:[]}} else {
+  let x=at(v.nd,v.i)
+  if x.parent==v.pa && x.kind==v.k {{done:false,value:{..v,i:v.i+1},emit:[x.id]}} else {{done:false,value:{..v,i:v.i+1},emit:[]}}
+ }
+}
+fn child_nodes(nd:list<IndexNode>,pa:num,k:text)->list<num> {collect_steps(len(nd)+1,{nd:nd,pa:pa,k:k,i:0},chs).items}
+fn child_node(nd:list<IndexNode>,pa:num,k:text)->num {
+ let xs=child_nodes(nd,pa,k)
+ if len(xs)==0 {-1} else {at(xs,0)}
+}
+type IDS={tk:list<Token>,i:num,e:num}
+type IDStep={done:bool,value:IDS,emit:list<text>}
+fn idss(v:IDS)->IDStep {
+ if v.i>=v.e {{done:true,value:v,emit:[]}} else {
   let t=at(v.tk,v.i)
-  if t.kind=="id" && t.raw==v.nm && t.raw!="import" && t.raw!="module" && t.raw!="as" && t.raw!="version" {{done:true,value:{..v,f:true}}} else {{done:false,value:{..v,i:v.i+1}}}
+  if t.kind=="id" {{done:false,value:{..v,i:v.i+1},emit:[t.raw]}} else {{done:false,value:{..v,i:v.i+1},emit:[]}}
  }
 }
-fn tokhas(v:THS)->THStep {ths(v)}
+fn id_tokens(tk:list<Token>,s:num,e:num)->list<text> {collect_steps(e+1,{tk:tk,i:s,e:e},idss).items}
+fn alias_local(nd:list<IndexNode>,tk:list<Token>,aid:num)->text {
+ if aid<0 {""} else {
+  let xs=id_tokens(tk,at(nd,aid).startToken,at(nd,aid).endToken)
+  if len(xs)==0 {""} else {at(xs,len(xs)-1)}
+ }
+}
+fn item_local(nd:list<IndexNode>,tk:list<Token>,it:num)->text {
+ let al=child_node(nd,it,"ItemAlias")
+ let xs=if al>=0 {id_tokens(tk,at(nd,al).startToken,at(nd,al).endToken)} else {id_tokens(tk,at(nd,it).startToken,at(nd,it).endToken)}
+ if len(xs)==0 {""} else {if al>=0 {at(xs,len(xs)-1)} else {at(xs,0)}}
+}
+type ITL={nd:list<IndexNode>,tk:list<Token>,ids:list<num>,i:num,acc:list<text>}
+type ITLStep={done:bool,value:ITL}
+fn itls(v:ITL)->ITLStep {
+ if v.i>=len(v.ids) {{done:true,value:v}} else {
+  let nm=item_local(v.nd,v.tk,at(v.ids,v.i))
+  let acc=if nm=="" {v.acc} else {concat(v.acc,[nm])}
+  {done:false,value:{..v,i:v.i+1,acc:acc}}
+ }
+}
+fn item_locals(nd:list<IndexNode>,tk:list<Token>,iid:num)->list<text> {
+ let ids=child_nodes(nd,iid,"ImportItem")
+ run_steps(len(ids)+1,{nd:nd,tk:tk,ids:ids,i:0,acc:no_txt()},itls).value.acc
+}
+fn add_imp(cfg:CFG,nd:list<IndexNode>,tk:list<Token>,id:num)->CFG {
+ let iid=child_node(nd,id,"ImportId")
+ let path=if iid>=0 {id_tokens(tk,at(nd,iid).startToken,at(nd,iid).endToken)} else {no_txt()}
+ let last=if len(path)==0 {""} else {at(path,len(path)-1)}
+ let aid=child_node(nd,id,"ImportAlias")
+ let al=alias_local(nd,tk,aid)
+ let iis=child_node(nd,id,"ImportItems")
+ let ims=if iis>=0 {item_locals(nd,tk,iis)} else {no_txt()}
+ let ns1=if al!="" {concat(cfg.ns,[al])} else {if iis<0 && last!="" {concat(cfg.ns,[last])} else {cfg.ns}}
+ {ns:ns1,im:concat(cfg.im,ims),md:concat(cfg.md,path)}
+}
+fn add_mod(cfg:CFG,nd:list<IndexNode>,tk:list<Token>,id:num)->CFG {
+ let mid=child_node(nd,id,"ModuleName")
+ if mid<0 {cfg} else {
+  let path=id_tokens(tk,at(nd,mid).startToken,at(nd,mid).endToken)
+  {..cfg,md:concat(cfg.md,path)}
+ }
+}
+type ICF={nd:list<IndexNode>,tk:list<Token>,ids:list<num>,i:num,cfg:CFG,mod:bool}
+type ICFStep={done:bool,value:ICF}
+fn icfs(v:ICF)->ICFStep {
+ if v.i>=len(v.ids) {{done:true,value:v}} else {
+  let cfg=if v.mod {add_mod(v.cfg,v.nd,v.tk,at(v.ids,v.i))} else {add_imp(v.cfg,v.nd,v.tk,at(v.ids,v.i))}
+  {done:false,value:{..v,i:v.i+1,cfg:cfg}}
+ }
+}
+fn import_cfg(nd:list<IndexNode>,tk:list<Token>)->CFG {
+ let impids=collect_kind(nd,"Import")
+ let modids=collect_kind(nd,"Module")
+ let base={ns:no_txt(),im:no_txt(),md:no_txt()}
+ let c1=run_steps(len(impids)+1,{nd:nd,tk:tk,ids:impids,i:0,cfg:base,mod:false},icfs).value.cfg
+ run_steps(len(modids)+1,{nd:nd,tk:tk,ids:modids,i:0,cfg:c1,mod:true},icfs).value.cfg
+}
 fn mksc(id:num,pa:num,ki:text,ow:num,s:num,e:num,ts:num,te:num)->F {{k:"s",id:id,sc:0,pa:pa,ta:ow,no:ow,nm:"",ro:ki,ca:"",cd:"",ms:"",rs:"",s:s,e:e,ts:ts,te:te,ns:0,ne:0}}
 fn mkd(id:num,nm:text,ki:text,sc:num,no:num,s:num,e:num,ts:num,te:num,ns:num,ne:num)->F {{k:"d",id:id,sc:sc,pa:-1,ta:-1,no:no,nm:nm,ro:ki,ca:"",cd:"",ms:"",rs:"",s:s,e:e,ts:ts,te:te,ns:ns,ne:ne}}
 fn mkr(id:num,nm:text,ro:text,ca:text,sc:num,ta:num,s:num,e:num,ts:num,te:num,rs:text)->F {{k:"r",id:id,sc:sc,pa:-1,ta:ta,no:-1,nm:nm,ro:ro,ca:ca,cd:"",ms:"",rs:rs,s:s,e:e,ts:ts,te:te,ns:0,ne:0}}
@@ -229,12 +370,14 @@ fn eerrf(q:RS,nm:text,ro:text,cd:text,ms:text,s:num,e:num,ts:num,te:num)->RO {
 }
 fn rfield(s:RS,t:Token,ti:num)->RO {eref(s,t.raw,"field-label","field-label",-1,t.start,t.end,ti,ti+1,"")}
 fn rnamed(s:RS,t:Token,ti:num)->RO {eref(s,t.raw,"named-arg-label","named-arg-label",-1,t.start,t.end,ti,ti+1,"")}
+fn isns(s:RS,nm:text)->bool {has_txt(s.ns,nm)}
+fn ismd(s:RS,nm:text)->bool {has_txt(s.md,nm)}
 fn rext(q:RS,nm:text,ro:text,rs:text,s:num,e:num,ts:num,te:num)->RO {eref(q,nm,ro,"deferred",-1,s,e,ts,te,rs)}
 fn rtype(s:RS,t:Token,ti:num)->RO {
  let tid=findtype(s.gl,t.raw)
  if tid>=0 {eref(s,t.raw,"type","type",tid,t.start,t.end,ti,ti+1,"")} else {
   if is_ty(t.raw) {eref(s,t.raw,"type","type",-1,t.start,t.end,ti,ti+1,"builtin type")} else {
-   eerrf(s,t.raw,"type","UNBOUND_TYPE","Unknown type '"++t.raw++"'",t.start,t.end,ti,ti+1)
+   if isimp(s,t.raw) {rext(s,t.raw,"type","imported external type deferred",t.start,t.end,ti,ti+1)} else {eerrf(s,t.raw,"type","UNBOUND_TYPE","Unknown type '"++t.raw++"'",t.start,t.end,ti,ti+1)}
   }
  }
 }
@@ -242,7 +385,7 @@ fn rctor(q:RS,nm:text,ro:text,s:num,e:num,ts:num,te:num)->RO {
  let cid=findctor(q.gl,nm)
  if cid>=0 {eref(q,nm,ro,"constructor",cid,s,e,ts,te,"")} else {
   if is_cctor(nm) {eref(q,nm,ro,"constructor",-1,s,e,ts,te,"builtin constructor")} else {
-   eerrf(q,nm,ro,"UNBOUND_CONSTRUCTOR","Unknown constructor '"++nm++"'",s,e,ts,te)
+   if isimp(q,nm) {rext(q,nm,ro,"imported external constructor deferred",s,e,ts,te)} else {eerrf(q,nm,ro,"UNBOUND_CONSTRUCTOR","Unknown constructor '"++nm++"'",s,e,ts,te)}
   }
  }
 }fn rcall(s:RS,t:Token,ti:num)->RO {
@@ -272,6 +415,14 @@ fn rvmiss(s:RS,t:Token,ti:num)->RO {
  }
 }
 fn rvplain(s:RS,t:Token,ti:num)->RO {
+ let lr=lookup_local(s.fr,t.raw)
+ if lr.st==1 {eref(s,t.raw,"value","resolved",lr.f,t.start,t.end,ti,ti+1,"")} else {
+  if lr.st==2 {eerrf(s,t.raw,"value","AMBIGUOUS_PATTERN_BINDING","Pattern alternatives bind '"++t.raw++"' to different targets",t.start,t.end,ti,ti+1)} else {
+   if lr.st==3 {eerrf(s,t.raw,"value","UNBOUND_NAME","Unbound name '"++t.raw++"' in one or more match alternatives",t.start,t.end,ti,ti+1)} else {rvplain_old(s,t,ti)}
+  }
+ }
+}
+fn rvplain_old(s:RS,t:Token,ti:num)->RO {
  let lid=findlocal(s.fr,t.raw)
  if lid>=0 {eref(s,t.raw,"value","resolved",lid,t.start,t.end,ti,ti+1,"")} else {
   if upper(t.raw) {
@@ -342,7 +493,7 @@ fn addpat(s:RS,t:Token,ti:num)->RO {
   } else {
    if len(od.st.fr)>0 {
     let f=at(od.st.fr,len(od.st.fr)-1)
-    settop(od.st.fr,{..f,pe:concat(f.pe,[{id:did,nm:t.raw}])})
+    settop(od.st.fr,{..f,pe:concat(f.pe,[{id:did,nm:t.raw}]),ab:concat(f.ab,[{a:pc.a,id:did,nm:t.raw}])})
    } else {od.st.fr}
   }
  } else {od.st.fr}
@@ -367,7 +518,7 @@ fn rctorq(q:RS,qual:text,tg:Token,st:num,ts:num,xi:num)->RO {
  let nm=qual++"."++tg.raw
  let cid=findvctor(q.gl,q.nd,qual,tg.raw)
  if cid>=0 {eref(q,nm,"constructor","constructor",cid,st,tg.end,ts,xi+1,"")} else {
-  if isimp(q,qual) {eref(q,nm,"constructor","deferred",-1,st,tg.end,ts,xi+1,"imported external constructor deferred")} else {
+  if isns(q,qual) || isimp(q,qual) {eref(q,nm,"constructor","deferred",-1,st,tg.end,ts,xi+1,"imported external constructor deferred")} else {
    eerrf(q,nm,"constructor","UNBOUND_CONSTRUCTOR","Unknown constructor '"++nm++"'",st,tg.end,ts,xi+1)
   }
  }
@@ -386,12 +537,12 @@ fn pctor(s:RS,top:IndexNode,tg:Token,xi:num)->RO {
  if t.raw=="=>" {
   if len(s.fr)>0 && at(s.fr,len(s.fr)-1).ki=="arm" {
    let f=at(s.fr,len(s.fr)-1)
-   {st:{..s,fr:settop(s.fr,actpend(f))},em:[]}
+   {st:{..s,fr:settop(s.fr,armdone(f))},em:[]}
   } else {{st:s,em:[]}}
  } else {
   if t.raw=="|" && tk=="Arm" {
    let f=at(s.fr,len(s.fr)-1)
-   {st:{..s,fr:settop(s.fr,{..f,al:f.al+1})},em:[]}
+   if f.bd {{st:s,em:[]}} else {{st:{..s,fr:settop(s.fr,{..f,al:f.al+1})},em:[]}}
   } else {
    if t.kind!="id" {{st:s,em:[]}} else {
     if s.xa==ti {{st:{..s,xa:-1},em:[]}} else {
@@ -411,14 +562,14 @@ fn pctor(s:RS,top:IndexNode,tg:Token,xi:num)->RO {
         if ti==top.startToken {
          let t2=at_or(s.tk,top.startToken+2,t)
          let nm=at(s.tk,top.startToken).raw++"."++t2.raw
-         rext(s,nm,"type","external or imported type deferred",top.start,top.end,top.startToken,top.endToken)
+         if isns(s,t.raw) {rext(s,nm,"type","external or imported type deferred",top.start,top.end,top.startToken,top.endToken)} else {eerrf(s,nm,"type","UNBOUND_TYPE","Unknown type '"++nm++"'",top.start,top.end,top.startToken,top.endToken)}
         } else {{st:s,em:[]}}
        } else {
         if tk=="QualifiedCall" {
          if ti==top.startToken {
           let t2=at_or(s.tk,top.startToken+2,t)
           let nm=at(s.tk,top.startToken).raw++"."++t2.raw
-          rext(s,nm,"call","qualified call or external capability deferred",top.start,t2.end,top.startToken,top.startToken+3)
+          if ismd(s,t.raw) && !isns(s,t.raw) {eerrf(s,nm,"call","UNBOUND_FUNCTION","Unknown qualified function '"++nm++"'",top.start,t2.end,top.startToken,top.startToken+3)} else {rext(s,nm,"call","qualified call or external capability deferred",top.start,t2.end,top.startToken,top.startToken+3)}
          } else {{st:s,em:[]}}
         } else {
          if tk=="SimpleCall" && ti==top.startToken {rcall(s,t,ti)} else {
@@ -534,7 +685,7 @@ fn pctor(s:RS,top:IndexNode,tg:Token,xi:num)->RO {
                            let ost=o.st
  {st:{..ost,xa:ti+2},em:o.em}
                           } else {
-                           if isimp(s,t.raw) {
+                           if isns(s,t.raw) || isimp(s,t.raw) {
                             let o=rext(s,t.raw++"."++n2.raw,"constructor","imported external constructor deferred",t.start,n2.end,ti,ti+3)
                             let ost=o.st
  {st:{..ost,xa:ti+2},em:o.em}
@@ -593,7 +744,7 @@ fn rscan(s:RS)->RStep {
     let sid=if cs {s.nsc} else {-1}
     let pa=if len(fr1)>0 {at(fr1,len(fr1)-1).id} else {-1}
     let kk=skname(nd.kind)
-    let fr2=if cs {concat(fr1,[{id:sid,no:nd.id,ki:kk,al:0,bi:no_bind(),sc:no_sched(),pe:no_bind()}])} else {fr1}
+    let fr2=if cs {concat(fr1,[{id:sid,no:nd.id,ki:kk,al:0,bi:no_bind(),sc:no_sched(),pe:no_bind(),ab:no_ab(),bd:false}])} else {fr1}
     let em=if cs {[mksc(sid,pa,kk,nd.id,nd.start,nd.end,nd.startToken,nd.endToken)]} else {[]}
     {done:false,value:{..s,ni:s.ni+1,st:concat([nd.id],s.st),sk:concat([nd.kind],s.sk),fr:fr2,nsc:if cs {s.nsc+1} else {s.nsc}},emit:em}
    } else {
@@ -630,8 +781,9 @@ fn emptyres()->B {{scopes:no_srec(),decls:no_drec(),refs:no_rrec(),errs:no_erec(
 fn buildres(tk:list<Token>,ix:Index,sr:text)->B {
  let nd=ix.nodes
  let gl=globals(nd,sr)
- let mf={id:0,no:-1,ki:"module",al:0,bi:no_bind(),sc:no_sched(),pe:no_bind()}
- let init={tk:tk,nd:nd,sr:sr,gl:gl,ni:0,ti:0,st:no_nums(),sk:skip(),fr:[mf],nsc:1,ndc:len(gl),nrf:0,ner:0,sn:no_seen(),xa:-1}
+ let mf={id:0,no:-1,ki:"module",al:0,bi:no_bind(),sc:no_sched(),pe:no_bind(),ab:no_ab(),bd:false}
+ let cfg=import_cfg(nd,tk)
+ let init={tk:tk,nd:nd,sr:sr,gl:gl,ni:0,ti:0,st:no_nums(),sk:skip(),fr:[mf],nsc:1,ndc:len(gl),nrf:0,ner:0,sn:no_seen(),xa:-1,ns:cfg.ns,im:cfg.im,md:cfg.md}
  let sc=collect_steps(len(tk)+2*len(nd)+4,init,rscan)
  let fs=sc.items
  let ss=map(filter(fs,ks),toS)

@@ -10,7 +10,7 @@ import { parse } from "../../../dist/src/core/parser.js";
 import { lex } from "../../../dist/src/core/lexer.js";
 import { STD_TEXT } from "../../../dist/src/stdlib/text.js";
 import { STD_COLLECTIONS } from "../../../dist/src/stdlib/collections.js";
-import { definitionAt, formatDiagnostic, formatLookup, formatOutline, limits, lookup, offsetPosition, outline, parseSource, read, resolveSource, source } from "./engine.mjs";
+import { definitionAt, formatDiagnostic, formatLookup, formatOutline, limits, lookup, offsetPosition, outline, parseSource, read, resolveSource, resolverSource, source } from "./engine.mjs";
 import { verifyIndex } from "./index-check.mjs";
 import { acceptedBase as mutationBase, buildMutations, mutationFormat, runMutations } from "./mutations.mjs";
 import { acceptedBase as comparisonBase, buildComparison, comparisonFormat } from "./compare.mjs";
@@ -1256,8 +1256,10 @@ console.log(
   "negative fixtures rejected",
 );
 const sourceBytes = Buffer.byteLength(source, "utf8");
+const combinedBootstrapBytes = Buffer.byteLength(source + "\n" + resolverSource, "utf8");
 assert.ok(sourceBytes <= limits.maxSourceBytes, "bootstrap source fits maxSourceBytes");
-console.log("bootstrap source", JSON.stringify({ bytes: sourceBytes, limit: limits.maxSourceBytes, headroom: limits.maxSourceBytes - sourceBytes }));
+assert.ok(combinedBootstrapBytes <= limits.maxSourceBytes, "combined bootstrap source fits maxSourceBytes");
+console.log("bootstrap source", JSON.stringify({ bytes: sourceBytes, limit: limits.maxSourceBytes, headroom: limits.maxSourceBytes - sourceBytes, combinedBytes: combinedBootstrapBytes, combinedHeadroom: limits.maxSourceBytes - combinedBootstrapBytes }));
 
 // Diagnostics: stable category/code/span/message contract, original-source rendering and refusal categories.
 const diagnosticFormat = "pi-simon-006-diagnostics-v1";
@@ -1939,6 +1941,51 @@ assert.equal(armV.nameStart, armText.indexOf("{v}") + 1, "arm binding offset");
 assert.equal(arm.res.references.find((r) => r.name === "v" && r.category === "resolved").target, armV.id, "arm body target");
 assert.ok(arm.res.scopes.some((s) => s.kind === "arm"), "arm scope recorded");
 
+const armUnionMissingText = "type C= | A {x:num} | B\nfn f(c:C)->num { match c { A {x} | B => x } }";
+const armUnionMissing = checkBindingCase("binding-match-alternative-missing-binder", armUnionMissingText, false);
+const armUnionMissingChecker = checkPure(armUnionMissingText, { libraries: bindingLibraries });
+assert.equal(armUnionMissingChecker.status, "invalid", "alternative missing binder checker invalid");
+assert.ok(armUnionMissingChecker.diagnostics.some((d) => d.code === "UNDEFINED_IDENTIFIER" && d.message.includes("x")), "alternative missing binder checker UNDEFINED_IDENTIFIER");
+const armUnionMissingPos = armUnionMissingText.lastIndexOf("x");
+const armUnionMissingRef = armUnionMissing.res.references.find((r) => r.start === armUnionMissingPos);
+assert.equal(armUnionMissingRef.role, "value", "alternative missing binder role");
+assert.equal(armUnionMissingRef.category, "error", "alternative missing binder category");
+assert.equal(armUnionMissingRef.reason, "UNBOUND_NAME", "alternative missing binder reason");
+assert.equal(armUnionMissingRef.target, -1, "alternative missing binder target");
+assert.ok(armUnionMissing.res.errors.some((e) => e.code === "UNBOUND_NAME" && e.start === armUnionMissingPos), "alternative missing binder error span");
+assert.equal(armUnionMissing.res.references.some((r) => r.category === "resolved" && r.start === armUnionMissingPos), false, "alternative missing binder not resolved");
+
+const armUnionDistinctText = "type C= | A {x:num} | B {y:num}\nfn f(c:C)->num { match c { A {x} | B {y} => x } }";
+const armUnionDistinct = checkBindingCase("binding-match-alternative-distinct-binders", armUnionDistinctText, false);
+const armUnionDistinctPos = armUnionDistinctText.lastIndexOf("x");
+const armUnionDistinctRef = armUnionDistinct.res.references.find((r) => r.start === armUnionDistinctPos);
+assert.equal(armUnionDistinctRef.category, "error", "distinct alternative binder category");
+assert.equal(armUnionDistinctRef.reason, "UNBOUND_NAME", "distinct alternative binder reason");
+assert.equal(armUnionDistinct.res.references.some((r) => r.category === "resolved" && r.start === armUnionDistinctPos), false, "distinct alternative binder not resolved");
+
+const armUnionSharedText = "type C= | A {x:num} | B {x:num}\nfn f(c:C)->num { match c { A {x} | B {x} => x } }";
+const armUnionShared = checkBindingCase("binding-match-alternative-shared-binder", armUnionSharedText, false, false);
+assert.equal(checkPure(armUnionSharedText, { libraries: bindingLibraries }).status, "valid", "shared binder checker valid while resolver reports unsupported ambiguity");
+const sharedBinders = armUnionShared.res.declarations.filter((d) => d.name === "x" && d.kind === "PatternBinding");
+assert.equal(sharedBinders.length, 2, "shared binder declarations kept per alternative");
+assert.notEqual(sharedBinders[0].id, sharedBinders[1].id, "shared binder declarations distinct");
+const armUnionSharedPos = armUnionSharedText.lastIndexOf("x");
+const armUnionSharedRef = armUnionShared.res.references.find((r) => r.start === armUnionSharedPos);
+assert.equal(armUnionSharedRef.category, "error", "shared alternative binder category");
+assert.equal(armUnionSharedRef.reason, "AMBIGUOUS_PATTERN_BINDING", "shared alternative binder reason");
+assert.equal(armUnionSharedRef.target, -1, "shared alternative binder target");
+assert.ok(armUnionShared.res.errors.some((e) => e.code === "AMBIGUOUS_PATTERN_BINDING" && e.start === armUnionSharedPos), "shared alternative binder explicit ambiguity error");
+assert.equal(armUnionShared.res.references.some((r) => r.category === "resolved" && r.start === armUnionSharedPos), false, "shared alternative binder not silently resolved");
+
+const armUnionOuterText = "type C= | A {x:num} | B\nfn f(c:C,x:num)->num { match c { A {x} | B => x } }";
+const armUnionOuter = checkBindingCase("binding-match-alternative-outer-fallback", armUnionOuterText, false, false);
+assert.equal(checkPure(armUnionOuterText, { libraries: bindingLibraries }).status, "valid", "outer fallback checker valid while resolver reports multiple targets");
+const armUnionOuterPos = armUnionOuterText.lastIndexOf("x");
+const armUnionOuterRef = armUnionOuter.res.references.find((r) => r.start === armUnionOuterPos);
+assert.equal(armUnionOuterRef.reason, "AMBIGUOUS_PATTERN_BINDING", "outer fallback alternative ambiguity reason");
+assert.equal(armUnionOuterRef.category, "error", "outer fallback alternative ambiguity category");
+assert.equal(armUnionOuterRef.target, -1, "outer fallback alternative ambiguity target");
+
 const handlerText = "on go(e:num)->{state:num,actions:list<action>} { {state:e+1,actions:[]} }";
 const handler = checkBindingCase("binding-handler-parameter", handlerText, true);
 const handlerParam = bindingDecl(handler.res, "e", "Parameter");
@@ -1974,6 +2021,66 @@ const localMRefs = imported.res.references.filter((r) => r.name === "m" && r.cat
 assert.equal(localMRefs.length, 1, "local parameter m still resolves locally");
 assert.equal(localMRefs[0].target, bindingDecl(imported.res, "m", "Parameter").id, "local m target");
 assert.ok(imported.res.references.filter((r) => r.role === "import").length >= 1, "import names deferred");
+
+const moduleBareText = "module foo.bar\nfn f()->num {bar}";
+const moduleBare = checkBindingCase("binding-module-name-not-local", moduleBareText, false);
+const moduleBareChecker = checkPure(moduleBareText, { libraries: bindingLibraries });
+assert.equal(moduleBareChecker.status, "invalid", "module name bare checker invalid");
+assert.ok(moduleBareChecker.diagnostics.some((d) => d.code === "UNDEFINED_IDENTIFIER" && d.message.includes("bar")), "module name bare checker UNDEFINED_IDENTIFIER");
+const moduleBarPos = moduleBareText.lastIndexOf("bar");
+const moduleBarRef = moduleBare.res.references.find((r) => r.start === moduleBarPos && r.role === "value");
+assert.equal(moduleBarRef.category, "error", "module path name not deferred as value");
+assert.equal(moduleBarRef.reason, "UNBOUND_NAME", "module path name value error");
+assert.equal(moduleBarRef.target, -1, "module path name value target");
+
+const importAliasBareText = "import a.b as lib\nfn f()->num {b()}";
+const importAliasBare = checkBindingCase("binding-import-alias-not-module-segment", importAliasBareText, false);
+const importAliasBarePos = importAliasBareText.lastIndexOf("b(");
+const importAliasBareRef = importAliasBare.res.references.find((r) => r.start === importAliasBarePos && r.role === "call");
+assert.equal(importAliasBareRef.category, "error", "unaliased module segment call not deferred");
+assert.equal(importAliasBareRef.reason, "UNBOUND_FUNCTION", "unaliased module segment call error");
+
+const importAliasQualifiedText = "import a.b as lib\nfn f()->num {lib.run()}";
+const importAliasQualified = checkBindingCase("binding-import-alias-qualified-visible", importAliasQualifiedText, true, false);
+const aliasQualifiedRef = importAliasQualified.res.references.find((r) => r.name === "lib.run" && r.role === "call");
+assert.equal(aliasQualifiedRef.category, "deferred", "alias qualified call deferred");
+assert.equal(aliasQualifiedRef.target, -1, "alias qualified call target");
+assert.equal(importAliasQualified.res.errors.length, 0, "alias qualified call no errors");
+
+const importAliasSegmentQualifiedText = "import a.b as lib\nfn f()->num {b.run()}";
+const importAliasSegmentQualified = checkBindingCase("binding-import-alias-segment-qualified-rejected", importAliasSegmentQualifiedText, false);
+const aliasSegmentRef = importAliasSegmentQualified.res.references.find((r) => r.name === "b.run" && r.role === "call");
+assert.equal(aliasSegmentRef.category, "error", "unaliased module segment qualified call rejected");
+assert.equal(aliasSegmentRef.reason, "UNBOUND_FUNCTION", "unaliased module segment qualified call error");
+
+const importItemOldText = "import a.b {inc as bump}\nfn f()->num {inc(1)}";
+const importItemOld = checkBindingCase("binding-import-item-old-name-rejected", importItemOldText, false);
+const importItemOldPos = importItemOldText.lastIndexOf("inc(");
+const importItemOldRef = importItemOld.res.references.find((r) => r.start === importItemOldPos && r.role === "call");
+assert.equal(importItemOldRef.category, "error", "unselected original import item not deferred");
+assert.equal(importItemOldRef.reason, "UNBOUND_FUNCTION", "unselected original import item error");
+
+const importItemNewText = "import a.b {inc as bump}\nfn f()->num {bump(1)}";
+const importItemNew = checkBindingCase("binding-import-item-alias-deferred", importItemNewText, true, false);
+const importItemNewRef = importItemNew.res.references.find((r) => r.name === "bump" && r.role === "call");
+assert.equal(importItemNewRef.category, "deferred", "selected import item alias deferred call");
+assert.equal(importItemNewRef.target, -1, "selected import item alias target");
+assert.equal(importItemNew.res.errors.length, 0, "selected import item alias no errors");
+
+const importTypeAliasText = "import a.b {Point as P}\nfn f(p:P)->P {p}";
+const importTypeAlias = checkBindingCase("binding-import-type-alias-deferred", importTypeAliasText, true, false);
+const importTypeRefs = importTypeAlias.res.references.filter((r) => r.name === "P" && r.role === "type");
+assert.equal(importTypeRefs.length, 2, "selected type alias references counted");
+assert.ok(importTypeRefs.every((r) => r.category === "deferred" && r.target === -1), "selected type alias deferred both uses");
+assert.equal(importTypeAlias.res.errors.length, 0, "selected type alias no errors");
+assert.equal(bindingDecl(importTypeAlias.res, "P", "PatternBinding"), undefined, "selected type alias not a value binding");
+
+const importOldTypeText = "import a.b {Point as P}\nfn f(p:Point)->num {p}";
+const importOldType = checkBindingCase("binding-import-type-old-name-rejected", importOldTypeText, false);
+const importOldTypePos = importOldTypeText.indexOf("Point", importOldTypeText.indexOf("fn"));
+const importOldTypeRef = importOldType.res.references.find((r) => r.start === importOldTypePos && r.role === "type");
+assert.equal(importOldTypeRef.category, "error", "unselected original type item rejected");
+assert.equal(importOldTypeRef.reason, "UNBOUND_TYPE", "unselected original type item error");
 
 const siblingText = "type C= | A {v:num} | B\nfn f(c:C)->num { match c { A {v} => v, B => v } }";
 const sibling = checkBindingCase("binding-sibling-arm-leak", siblingText, false);
