@@ -51,6 +51,40 @@ on t() -> {
   if (!pBad.ok) assert.equal(pBad.error.code, "INVALID_UNICODE_BOUNDARY");
 });
 
+test("std.text: from_codepoint constructs scalars and rejects invalid values", () => {
+  const src = `
+on t() -> {
+  state: { music: text, max: text, nul: text },
+  actions: list<action>
+} {
+  {
+    state: {
+      music: text.from_codepoint(127925),
+      max: text.from_codepoint(1114111),
+      nul: text.from_codepoint(0)
+    },
+    actions: []
+  }
+}
+`;
+  const c = check(src, ctx);
+  assert.equal(c.status, "valid", JSON.stringify(c.diagnostics));
+  const p = plan(c, "t", null, null);
+  assert.equal(p.ok, true);
+  if (p.ok) assert.deepEqual(p.state, { music: "🎵", max: "\u{10ffff}", nul: "\u0000" });
+
+  for (const cp of [-1, 0xd800, 0xdfff, 0x110000, 1.5]) {
+    const bad = check(
+      `on t()->{state:text,actions:list<action>}{{state:text.from_codepoint(${cp}),actions:[]}}`,
+      ctx
+    );
+    assert.equal(bad.status, "valid", JSON.stringify(bad.diagnostics));
+    const out = plan(bad, "t", null, null);
+    assert.equal(out.ok, false);
+    if (!out.ok) assert.equal(out.error.code, "INVALID_UNICODE_SCALAR");
+  }
+});
+
 test("std.time: exact rational 1/3+1/3+1/3, 3:4 coincidence, pickup window, overflow & inexact tick rejection", () => {
   const src = `
 on t() -> {

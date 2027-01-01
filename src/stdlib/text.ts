@@ -54,6 +54,20 @@ export const STD_TEXT: PureLibrary = {
       }
     },
     {
+      name:"text.from_codepoint",library:"std.text",version:"1",
+      params:[{name:"codepoint",type:TYPE_NUM}],
+      returnType:TYPE_TEXT,
+      summary:"Return one Unicode scalar as text; reject non-integers, surrogates and values above U+10FFFF.",
+      impl:([raw],ctx)=>{
+        const cp=raw as number;
+        ctx.burnFuel(1);ctx.alloc(1);
+        if(!Number.isInteger(cp)||cp<0||cp>0x10ffff||(cp>=0xd800&&cp<=0xdfff)){
+          throw new DataBoundaryError("INVALID_UNICODE_SCALAR",`Invalid Unicode scalar value ${cp}`);
+        }
+        return String.fromCodePoint(cp);
+      }
+    },
+    {
       name:"text.decimal",library:"std.text",version:"1",
       params:[{name:"s",type:TYPE_TEXT}],
       returnType:typeRecord({ok:TYPE_BOOL,value:TYPE_NUM,start:TYPE_NUM,end:TYPE_NUM}),

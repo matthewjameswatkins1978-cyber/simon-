@@ -1,12 +1,13 @@
 // Source spans are half-open UTF-16 offsets. Retain the original spelling.
-type Token={kind:text,raw:text,start:num,end:num}
-type Scan={src:text,i:num,first:num,mode:text}
+type Token={kind:text,raw:text,value:text,start:num,end:num}
+type Scan={src:text,i:num,first:num,mode:text,value:text,pending:num}
 type Step={done:bool,value:Scan,emit:list<Token>}
 
 fn letter(c:text)->bool {
  c!="" && text.contains("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_",c)
 }
 fn digit(c:text)->bool { c!="" && text.contains("0123456789",c) }
+fn is_hex(c:text)->bool { c!="" && text.contains("0123456789abcdefABCDEF",c) }
 fn word(raw:text)->text {
  match raw {
   "type" | "fn" | "on" | "let" | "if" | "else" | "match" => raw,
@@ -30,21 +31,202 @@ fn qualified_construction(tokens:list<Token>,i:num)->bool {
  let brace=at_or(tokens,i+3,eof)
  dot.kind=="." && tag.kind=="id" && upper(tag.raw) && brace.kind=="{"
 }
+type NegScan={tokens:list<Token>,i:num,depth:num,mode:text,ok:bool}
+type NegStep={done:bool,value:NegScan}
+fn neg_step(n:NegScan)->NegStep {
+ let eof=at(n.tokens,len(n.tokens)-1)
+ let t=at_or(n.tokens,n.i,eof)
+ if n.mode=="open" {
+  if t.kind=="(" {{done:false,value:{..n,i:n.i+1,depth:n.depth+1}}}
+  else {{done:true,value:{..n,i:n.i+1,ok:t.kind=="rat"}}}
+ } else {
+  if n.depth>0 {
+   if t.kind==")" {{done:false,value:{..n,i:n.i+1,depth:n.depth-1}}}
+   else {{done:true,value:{..n,ok:false}}}
+  } else {{done:true,value:n}}
+ }
+}
+fn neg_rational(tokens:list<Token>,i:num)->bool {
+ let eof=at(tokens,len(tokens)-1)
+ let open=run_steps(len(tokens)+1,{tokens:tokens,i:i+1,depth:0,mode:"open",ok:false},neg_step).value
+ if !open.ok {false} else {
+  let closed=run_steps(len(tokens)+1,{..open,mode:"close"},neg_step).value
+  if !closed.ok {false} else {at_or(tokens,closed.i,eof).kind!="." }
+ }
+}
+fn nibble(c:text)->num {
+ match c {
+  "0" => 0, "1" => 1, "2" => 2, "3" => 3, "4" => 4,
+  "5" => 5, "6" => 6, "7" => 7, "8" => 8, "9" => 9,
+  "a" | "A" => 10, "b" | "B" => 11, "c" | "C" => 12,
+  "d" | "D" => 13, "e" | "E" => 14, "f" | "F" => 15,
+  _ => -1
+ }
+}
+type HexAcc={raw:text,i:num,value:num,ok:bool}
+type HexAccStep={done:bool,value:HexAcc}
+fn hex_acc_step(h:HexAcc)->HexAccStep {
+ let cur=text.cursor(h.raw,h.i)
+ if cur.end || !h.ok {{done:true,value:h}} else {
+  let n=nibble(cur.char)
+  if n<0 {{done:true,value:{..h,ok:false}}}
+  else {{done:false,value:{..h,i:cur.next,value:h.value*16+n}}}
+ }
+}
+fn hex_value(raw:text)->num {
+ let h=run_steps(str_len(raw)+1,{raw:raw,i:0,value:0,ok:true},hex_acc_step).value
+ if h.ok {h.value} else {-1}
+}
+fn hex4(src:text,start:num)->text {
+ if str_len(src)-start<4 {""} else {
+  let raw=text.slice(src,start,start+4)
+  if hex_value(raw)<0 {""} else {raw}
+ }
+}
+type Braced={src:text,i:num,hex:text,count:num,closed:bool,bad:bool}
+type BracedStep={done:bool,value:Braced}
+fn braced_step(b:Braced)->BracedStep {
+ let cur=text.cursor(b.src,b.i)
+ if cur.end || b.closed || b.bad {{done:true,value:b}} else {
+  if cur.char=="}" {{done:true,value:{..b,closed:true}}} else {
+   if is_hex(cur.char) && b.count<6 {
+    {done:false,value:{..b,i:cur.next,hex:b.hex++cur.char,count:b.count+1}}
+   } else {{done:true,value:{..b,bad:true}}}
+  }
+ }
+}
+type DenState={src:text,i:num,mode:text}
+type DenStep={done:bool,value:DenState}
+fn den_step(d:DenState)->DenStep {
+ let cur=text.cursor(d.src,d.i)
+ if cur.end {{done:true,value:d}} else {
+  if d.mode=="den" {
+   if digit(cur.char) {{done:false,value:{..d,i:cur.next}}}
+   else {
+    if cur.char=="." && digit(text.cursor(d.src,cur.next).char) {
+     {done:false,value:{..d,i:cur.next,mode:"frac"}}
+    } else {{done:true,value:d}}
+   }
+  } else {
+   if digit(cur.char) {{done:false,value:{..d,i:cur.next}}}
+   else {{done:true,value:d}}
+  }
+ }
+}
+type RRun={src:text,i:num}
+type RRunStep={done:bool,value:RRun}
+fn rrun_step(r:RRun)->RRunStep {
+ let cur=text.cursor(r.src,r.i)
+ if cur.char=="r" {{done:false,value:{..r,i:cur.next}}}
+ else {{done:true,value:r}}
+}
+fn rrun_end(src:text,start:num)->num {
+ run_steps(str_len(src)-start+1,{src:src,i:start},rrun_step).value.i
+}
+type RatProbe={kind:text,end:num}
+fn rational_probe(src:text,start:num)->RatProbe {
+ let d=run_steps(str_len(src)-start+1,{src:src,i:start,mode:"den"},den_step).value
+ let cur=text.cursor(src,d.i)
+ if d.mode=="frac" {
+  if cur.char=="r" {{kind:"bad",end:rrun_end(src,d.i)}}
+  else {{kind:"none",end:d.i}}
+ } else {
+  if cur.char=="r" {
+   let after=text.cursor(src,cur.next)
+   if after.char=="r" {{kind:"bad",end:rrun_end(src,d.i)}}
+   else {
+    if after.end || !(letter(after.char) || digit(after.char)) {
+     {kind:"candidate",end:cur.next}
+    } else {{kind:"none",end:d.i}}
+   }
+  } else {{kind:"none",end:d.i}}
+ }
+}
+fn bad_r(src:text,after:num)->bool {
+ let cur=text.cursor(src,after)
+ cur.end || cur.char=="r" || !(letter(cur.char) || digit(cur.char))
+}
+fn escaped(c:text)->text {
+ match c {
+  "n" => "\n",
+  "t" => "\t",
+  "r" => "\r",
+  "\"" => "\"",
+  "\\" => "\\",
+  _ => ""
+ }
+}
 fn move(s:Scan,i:num,mode:text)->Step {
  {done:false,value:{..s,i:i,mode:mode},emit:[]}
+}
+fn emit_token(s:Scan,j:num,k:text,v:text)->Step {
+ let raw=text.slice(s.src,s.first,j)
+ let token={kind:k,raw:raw,value:v,start:s.first,end:j}
+ {done:k=="eof" || k=="invalid",value:{..s,i:j,first:j,mode:"",value:"",pending:0},emit:[token]}
 }
 fn send(s:Scan,j:num,k:text)->Step {
  let raw=text.slice(s.src,s.first,j)
  let kind=if k=="num" && !text.decimal(raw).ok {"invalid"} else {k}
- let token={kind:kind,raw:raw,start:s.first,end:j}
- {done:kind=="eof" || kind=="invalid",value:{..s,i:j,first:j,mode:""},emit:[token]}
+ let value=if kind=="str" || kind=="hole" {s.value} else {raw}
+ let token={kind:kind,raw:raw,value:value,start:s.first,end:j}
+ {done:kind=="eof" || kind=="invalid",value:{..s,i:j,first:j,mode:"",value:"",pending:0},emit:[token]}
+}
+fn unicode_escape(s:Scan)->Step {
+ let after=text.cursor(s.src,s.i+1)
+ if after.char=="{" {
+  let b=run_steps(8,{src:s.src,i:after.next,hex:"",count:0,closed:false,bad:false},braced_step).value
+  let cp=hex_value(b.hex)
+  if !b.closed || b.bad || b.count<1 || cp<0 || cp>1114111 || (cp>=55296 && cp<=57343) || s.pending>0 {
+   send(s,b.i,"invalid")
+  } else {
+   move({..s,value:s.value++text.from_codepoint(cp),pending:0},b.i+1,"string")
+  }
+ } else {
+  let raw=hex4(s.src,s.i+1)
+  if raw=="" {send(s,s.i+1,"invalid")} else {
+   let cp=hex_value(raw)
+   let end=s.i+5
+   if cp>=55296 && cp<=56319 {
+    if s.pending>0 {send(s,end,"invalid")}
+    else {move({..s,pending:cp},end,"string")}
+   } else {
+    if cp>=56320 && cp<=57343 {
+     if s.pending==0 {send(s,end,"invalid")}
+     else {
+      let scalar=65536+(cp-56320)+(s.pending-55296)*1024
+      move({..s,value:s.value++text.from_codepoint(scalar),pending:0},end,"string")
+     }
+    } else {
+     if s.pending>0 {send(s,end,"invalid")}
+     else {move({..s,value:s.value++text.from_codepoint(cp),pending:0},end,"string")}
+    }
+   }
+  }
+ }
+}
+fn rational_step(s:Scan,denStart:num)->Step {
+ let r=rational_probe(s.src,denStart)
+ if r.kind=="none" {send(s,s.i,"num")} else {
+  if r.kind=="bad" {send(s,r.end,"invalid")} else {
+   let raw=text.slice(s.src,s.first,r.end)
+   let n=text.decimal(text.slice(s.src,s.first,s.i))
+   let d=text.decimal(text.slice(s.src,s.i+1,r.end-1))
+   if !n.ok || !d.ok || n.value>9007199254740991 || d.value>9007199254740991 || d.value==0 {
+    send(s,r.end,"invalid")
+   } else {emit_token(s,r.end,"rat",raw)}
+  }
+ }
 }
 fn start(s:Scan,c:text,j:num)->Step {
  if c=="" {send(s,j,"eof")} else {
  if text.contains(" \r\n\t",c) {move({..s,first:j},j,"")} else {
  if letter(c) {move(s,j,"word")} else {
  if digit(c) {move(s,j,"integer")} else {
- if c=="\"" {move(s,j,"string")} else {
+ if c=="\"" {move({..s,value:"",pending:0},j,"string")} else {
+ if c=="?" {
+  let first=text.cursor(s.src,j)
+  if letter(first.char) {move({..s,value:"",pending:0},j,"holeName")} else {send(s,j,"invalid")}
+ } else {
  let next=text.cursor(s.src,j)
  let pair=c++next.char
  match pair {
@@ -52,7 +234,7 @@ fn start(s:Scan,c:text,j:num)->Step {
   "->" | "=>" | "|>" | ".." | "++" | "==" | "!=" | "<=" | ">=" | "&&" | "||" => send(s,next.next,pair),
   _ => if text.contains("+-*/%<>!=(){}[],:.@|",c) {send(s,j,c)} else {send(s,j,"invalid")}
  }
- }}}}}
+ }}}}}}
 }
 fn advance(s:Scan)->Step {
  let cursor=text.cursor(s.src,s.i)
@@ -60,28 +242,47 @@ fn advance(s:Scan)->Step {
  let j=cursor.next
  match s.mode {
   "word" => if letter(c) || digit(c) {move(s,j,"word")} else {send(s,s.i,word(text.slice(s.src,s.first,s.i)))},
-  "integer" | "fraction" => {
-   if digit(c) {move(s,j,s.mode)} else {
-   if s.mode=="integer" && c=="." && digit(text.cursor(s.src,j).char) {move(s,j,"fraction")} else {
-   if c=="e" || c=="E" {move(s,j,"exp")} else {send(s,s.i,"num")}
-   }}
-  },
+  "holeName" => if letter(c) || digit(c) {move({..s,value:s.value++c},j,"holeName")} else {send(s,s.i,"hole")},
+  "integer" => if digit(c) {move(s,j,"integer")} else {
+   if c=="/" && digit(text.cursor(s.src,j).char) {rational_step(s,j)} else {
+   if c=="." && digit(text.cursor(s.src,j).char) {move(s,j,"fraction")} else {
+   if c=="e" || c=="E" {move(s,j,"exp")} else {
+   if c=="r" && bad_r(s.src,j) {move(s,j,"badR")} else {send(s,s.i,"num")}
+   }}}},
+  "fraction" => if digit(c) {move(s,j,"fraction")} else {
+   if c=="e" || c=="E" {move(s,j,"exp")} else {
+   if c=="r" && bad_r(s.src,j) {move(s,j,"badR")} else {send(s,s.i,"num")}
+   }},
   "exp" => if c=="+" || c=="-" {move(s,j,"sign")} else {if digit(c) {move(s,j,"digits")} else {send(s,j,"invalid")}},
   "sign" => if digit(c) {move(s,j,"digits")} else {send(s,j,"invalid")},
-  "digits" => if digit(c) {move(s,j,"digits")} else {send(s,s.i,"num")},
-  "string" => match c {
-   "" | "\n" => send(s,j,"invalid"),
-   "\"" => send(s,j,"str"),
-   "\\" => move(s,j,"escape"),
-   _ => move(s,j,"string")
+  "digits" => if digit(c) {move(s,j,"digits")} else {
+   if c=="r" && bad_r(s.src,j) {move(s,j,"badR")} else {send(s,s.i,"num")}
   },
-  "escape" => if contains(["n","t","r","\"","\\"],c) {move(s,j,"string")} else {send(s,j,"invalid")},
+  "badR" => if c=="r" {move(s,j,"badR")} else {send(s,s.i,"invalid")},
+  "string" => if s.pending>0 {
+   if c=="" || c=="\n" || c=="\"" {send(s,j,"invalid")} else {
+    if c=="\\" {move(s,j,"escape")} else {send(s,j,"invalid")}
+   }
+  } else {
+   match c {
+    "" | "\n" => send(s,j,"invalid"),
+    "\"" => send(s,j,"str"),
+    "\\" => move(s,j,"escape"),
+    _ => move({..s,value:s.value++c},j,"string")
+   }
+  },
+  "escape" => if contains(["n","t","r","\"","\\"],c) {
+   if s.pending>0 {send(s,j,"invalid")}
+   else {move({..s,value:s.value++escaped(c)},j,"string")}
+  } else {
+   if c=="u" {unicode_escape(s)} else {send(s,j,"invalid")}
+  },
   "comment" => if c=="" || c=="\n" {move({..s,first:j},j,"")} else {move(s,j,"comment")},
   _ => start(s,c,j)
  }
 }
 fn tokenize(source:text)->list<Token> {
- let initial={src:source,i:0,first:0,mode:""}
+ let initial={src:source,i:0,first:0,mode:"",value:"",pending:0}
  let scanResult=collect_steps(2*str_len(source)+2,initial,advance)
  scanResult.items
 }
@@ -161,7 +362,7 @@ fn blocks(r:text,k:text,raw:text,next:text)->list<text> {
 fn atom(k:text,raw:text,next:text,ctor:bool)->list<text> {
  match k {
   "id" => if ctor && upper(raw) && next=="{" {["VariantConstruction"]} else {["id"]},
-  "str" | "num" | "bool" => [k],
+  "str" | "num" | "bool" | "rat" | "hole" => [k],
   "if" => ["If"],
   "match" => ["Match"],
   "(" => ["(","Expr",")"],
@@ -222,6 +423,7 @@ fn grammar(r:text,k:text,raw:text,next:text)->list<text> {
   "Product" => ["Unary","ProductTail"],
   "ProductTail" => if contains(["*","/","%"],k) {[k,"Unary","ProductTail"]} else {skip()},
   "Unary" => if k=="!" || k=="-" {[k,"Unary"]} else {["Atom","Suffix"]},
+  "InvalidUnary" => fail(),
   "NoCtorExpr" => ["NoCtorOr","NoCtorPipeTail"],
   "NoCtorPipeTail" => if k=="|>" {["|>","id","Call","NoCtorPipeTail"]} else {skip()},
   "NoCtorOr" => ["NoCtorAnd","NoCtorOrTail"],
@@ -250,7 +452,9 @@ fn node(r:text)->bool {
 fn step(p:Parse)->ParseStep {
  let t=at(p.tokens,p.i)
  let pendingRule=at(p.pending,0)
- let r=if pendingRule=="TypeDeclaration" {type_rule(p.tokens,p.i)} else {if pendingRule=="Atom" && qualified_construction(p.tokens,p.i) {"VariantConstruction"} else {pendingRule}}
+ let r=if pendingRule=="TypeDeclaration" {type_rule(p.tokens,p.i)} else {
+  if pendingRule=="Unary" && t.kind=="-" && neg_rational(p.tokens,p.i) {"InvalidUnary"} else {
+  if pendingRule=="Atom" && qualified_construction(p.tokens,p.i) {"VariantConstruction"} else {pendingRule}}}
  let rest=slice(p.pending,1,len(p.pending))
  let next=at_or(p.tokens,p.i+1,at(p.tokens,len(p.tokens)-1))
  let event={name:r,index:p.i}
@@ -274,7 +478,7 @@ type Result={tokens:list<Token>,events:list<Event>,ok:bool,problem:text,offset:n
 on parse(e:{source:text})->{state:Result,actions:list<action>} {
  let tokens=tokenize(e.source)
  let initial={tokens:tokens,i:0,pending:["Program"]}
- let result=collect_steps(64*len(tokens)+8,initial,step)
+ let result=collect_steps(min(64*len(tokens)+8,400000),initial,step)
  let ok=result.finished && result.value.i==len(tokens)
  let final=at_or(tokens,result.value.i,at(tokens,len(tokens)-1))
  let last=at(result.items,len(result.items)-1)

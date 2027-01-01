@@ -1,6 +1,6 @@
 // The TypeScript front end is only an oracle here. No reference data enters parseSource.
 import assert from "node:assert/strict";
-import { DEFAULT_LIMITS } from "../../../dist/src/runtime.js";
+import { DEFAULT_LIMITS, checkPure, plan } from "../../../dist/src/runtime.js";
 import { parse } from "../../../dist/src/core/parser.js";
 import { lex } from "../../../dist/src/core/lexer.js";
 import { limits, parseSource, read, source } from "./engine.mjs";
@@ -27,14 +27,22 @@ function verify(name, text) {
     NUM: "num",
     TEXT: "str",
     BOOL: "bool",
+    RAT: "rat",
+    HOLE: "hole",
     EOF: "eof",
   };
   for (const [i, t] of reference.entries()) {
     const { start, end } = t.span,
       raw = text.slice(start, end);
     assert.deepEqual(
-      [tokens[i].kind, tokens[i].raw, tokens[i].start, tokens[i].end],
-      [kinds[t.kind] ?? raw, raw, start, end],
+      [
+        tokens[i].kind,
+        tokens[i].raw,
+        tokens[i].value,
+        tokens[i].start,
+        tokens[i].end,
+      ],
+      [kinds[t.kind] ?? raw, raw, t.value, start, end],
       name + " token " + i,
     );
   }
@@ -327,6 +335,33 @@ function normalizeRefConstruction(node) {
     span: refSpan(node),
   };
 }
+function normalizeSelfRat(node) {
+  const token = node.children[0];
+  const slash = token.raw.indexOf("/");
+  return {
+    num: Number(token.raw.slice(0, slash)),
+    den: Number(token.raw.slice(slash + 1, -1)),
+    raw: token.raw,
+    span: selfSpan(node),
+  };
+}
+function normalizeRefRat(node) {
+  return { num: node.num, den: node.den, raw: node.raw, span: refSpan(node) };
+}
+function normalizeSelfHole(node) {
+  return { name: node.children[0].value, span: selfSpan(node) };
+}
+function normalizeRefHole(node) {
+  return { name: node.name, span: refSpan(node) };
+}
+function primaryAtoms(roots, tokenKind) {
+  return syntaxNodes(roots, "Atom").filter(
+    (node) =>
+      node.children.length === 1 &&
+      node.children[0].kind === "token" &&
+      node.children[0].tokenKind === tokenKind,
+  );
+}
 function verifyDeep(name, ast, roots) {
   assert.deepEqual(
     roots.filter((node) => node.kind === "Variant").map(normalizeSelfVariant),
@@ -354,6 +389,16 @@ function verifyDeep(name, ast, roots) {
     astNodes(ast, "VariantCtorExpr").map(normalizeRefConstruction),
     name + " variant constructions",
   );
+  assert.deepEqual(
+    primaryAtoms(roots, "rat").map(normalizeSelfRat),
+    astNodes(ast, "RatLit").map(normalizeRefRat),
+    name + " rational literals",
+  );
+  assert.deepEqual(
+    primaryAtoms(roots, "hole").map(normalizeSelfHole),
+    astNodes(ast, "HoleExpr").map(normalizeRefHole),
+    name + " typed holes",
+  );
 }
 
 const self = verify("self", source);
@@ -371,6 +416,51 @@ for (const f of ["score", "expression", "lexer", "branches"])
 
 for (const f of ["cue", "record-let", "alias", "construction", "patterns"])
   verify(f, read("fixtures/" + f + ".simon"));
+
+const literalCases = [
+  ["rational", "fn pulse()->num = 1/4r"],
+  ["rational-leading-zeroes", "fn pulse()->num = 01/02r"],
+  ["rational-max-safe", "fn pulse()->num = 9007199254740991/1r"],
+  ["rational-adjacent", "fn pulse()->num {1/2r+3}"],
+  ["rational-then-field", "fn pulse()->text {1/2r.foo}"],
+  ["rational-group-field", "fn pulse()->text {-(1/2r).foo}"],
+  ["division", "fn pulse()->num {1 / 4}"],
+  ["hole", "fn hue()->num {?colour}"],
+  ["escape-braced", 'fn note()->text {"\\u{1F3B5}"}'],
+  ["escape-pair", 'fn note()->text {"\\uD83C\\uDFB5"}'],
+  ["escape-fixed-four", 'fn note()->text {"\\u0041\\u12345"}'],
+  ["escape-nul", 'fn note()->text {"\\u{0}\\u{000000}"}'],
+];
+for (const [name, text] of literalCases) verify(name, text);
+
+const valueText =
+  'fn note()->text {"\\u{1F3B5}"}\nfn hue()->num {?colour}\nfn pulse()->num = 01/02r';
+const valued = verify("literal values", valueText);
+const stringToken = valued.tokens.find((t) => t.kind === "str");
+assert.equal(stringToken.raw, '"\\u{1F3B5}"');
+assert.equal(stringToken.value, "🎵");
+const holeToken = valued.tokens.find((t) => t.kind === "hole");
+const holeStart = valueText.indexOf("?colour");
+assert.equal(holeToken.raw, "?colour");
+assert.equal(holeToken.value, "colour");
+assert.deepEqual([holeToken.start, holeToken.end], [holeStart, holeStart + 7]);
+assert.equal(valueText.slice(holeToken.start + 1, holeToken.end), holeToken.value);
+const ratToken = valued.tokens.find((t) => t.kind === "rat");
+const ratStart = valueText.indexOf("01/02r");
+assert.equal(ratToken.raw, "01/02r");
+assert.equal(ratToken.value, "01/02r");
+assert.deepEqual([ratToken.start, ratToken.end], [ratStart, ratStart + 6]);
+
+const incomplete = checkPure("fn hue()->num {?colour}", {});
+assert.equal(incomplete.status, "incomplete");
+assert.equal(incomplete.diagnostics.length, 0);
+assert.deepEqual(
+  incomplete.holes.map((hole) => [hole.name, hole.span.start, hole.span.end]),
+  [["colour", 15, 22]],
+);
+const incompletePlan = plan(incomplete, "hue", null, null);
+assert.equal(incompletePlan.ok, false);
+assert.equal(incompletePlan.error.code, "PROGRAM_INCOMPLETE");
 
 const math = "fn calc()->num {2+3*4}";
 const { actual } = verify("precedence", math);
@@ -397,6 +487,20 @@ const invalid = [
   "fn bad(c:Option<num>)->num {match c { Some( => 0 }}",
   "fn bad(p:{a:num})->num {match p { {a:} => 0 }}",
   "fn bad(c:Cue)->num {match c { Off 0 }}",
+  "fn pulse()->num {1/0r}",
+  "fn pulse()->num {9007199254740992/1r}",
+  "fn pulse()->num {1/2rr}",
+  "fn pulse()->num {1/2.5r}",
+  "fn pulse()->num {1/2r3}",
+  "fn pulse()->num {1r}",
+  "fn pulse()->num {-1/2r}",
+  "fn pulse()->num {-(1/2r)}",
+  "fn hue()->num {?}",
+  'fn note()->text {"\\u{D800}"}',
+  'fn note()->text {"\\u{110000}"}',
+  'fn note()->text {"\\u{}"}',
+  'fn note()->text {"\\u{1F3B5"}',
+  'fn note()->text {"\\u12"}',
 ];
 for (const text of invalid) {
   assert.ok(
