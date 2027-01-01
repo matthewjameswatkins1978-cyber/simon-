@@ -519,6 +519,8 @@ function selfExprSpan(node) {
       ];
     }
   }
+  if (node.kind === "SimpleCall" || node.kind === "QualifiedCall" || node.kind === "ParenCall")
+    return selfCallHeader(node).span;
   return selfSpan(node);
 }
 function selfCallHeader(node) {
@@ -531,10 +533,11 @@ function selfCallHeader(node) {
       name: toks[0].raw + "." + toks[2].raw,
       span: selfSpan(node),
     };
+  const callee = toks.find((token) => token.tokenKind === "id");
   return {
     kind: "CallExpr",
-    name: toks[1].raw,
-    span: [toks[1].start, node.end],
+    name: callee.raw,
+    span: [callee.start, node.end],
   };
 }
 function normalizeSelfCallSummary(node) {
@@ -952,6 +955,22 @@ const expressionCases = [
   ["record-update", "fn f(x:{a:num})->{a:num} {{..x, a:1}}"],
   ["record-update-newline", "fn f(x:{a:num})->{a:num} {{..\nx, a:1}}"],
   ["paren-call", "fn f()->num {(g)(2)}"],
+  ["nested-paren-call", "fn test()->num {((f))(2)}"],
+  ["deep-paren-call", "fn test()->num {(((f)))(2, x:1)}"],
+  ["nested-paren-newline", "fn test()->num {((f)\n)(2)}"],
+  ["if-paren-call", "fn test()->num {if (f)(1) {1} else {2}}"],
+  ["match-paren-call", "fn test()->num {match (g)(x) {_ => 0}}"],
+  ["member-newline-call", "fn test(body:text)->num {f(a.\nb)}"],
+  ["member-newline-crlf", "fn test()->num {f(a.\r\nb)}"],
+  ["member-newline-group", "fn test()->num {(a.\nb)}"],
+  ["member-newline-list", "fn test()->num {[a.\nb]}"],
+  ["member-newline-record", "fn test()->num {{x:a.\nb}}"],
+  ["member-newline-update", "fn test()->num {{..r, x:b.\nc}}"],
+  ["member-newline-qualified-call", "fn test()->num {f(m.\ng(2))}"],
+  ["member-newline-if-cond", "fn test()->num {h(if a.\nb {1} else {2})}"],
+  ["member-newline-variant", "fn test()->num {h(Flash {x:a.\nb})}"],
+  ["member-newline-default", "fn test(x:num = a.\nb)->num {x}"],
+  ["operator-newline-record", "fn test()->num {{x:a\n+ b}}"],
   ["newline-in-group", "fn f()->num {(a\n+ b)}"],
   ["newline-in-call", "fn f()->num {h(a\n+ b)}"],
   ["newline-range-group", "fn f()->num {(a\n..b)}"],
@@ -1069,6 +1088,19 @@ const expressionInvalid = [
   ["fn f()->num {m.f\n(2)}", "UNEXPECTED_TOKEN"],
   ["fn f()->num {m\n.f(2)}", "UNEXPECTED_TOKEN"],
   ["fn f()->num {m.\nf(2)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {((1+2))(3)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {((m.f))(2)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {((g)(1))(2)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {((f))\n(2)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {((f)\n(2))}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {a.\nb}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {f(a\n.b)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {f(a.\n+ b)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {f(m\n.g(2))}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {f(m.\ng\n(2))}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {h(if a {b.\nc} else {0})}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {h(match a {_ => b.\nc})}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {m.\nF {x:a.\nb}}", "UNEXPECTED_TOKEN"],
   ["fn f()->num {a\n+ b}", "UNEXPECTED_TOKEN"],
   ["fn f()->num {a\n..b}", "UNEXPECTED_TOKEN"],
   ["fn f()->num {Flash\n{level:1}}", "UNEXPECTED_TOKEN"],

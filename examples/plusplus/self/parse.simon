@@ -69,25 +69,25 @@ fn tail_op(rule:text,k:text)->bool {
   _ => false
  }
 }
-type OpenScan={tokens:list<Token>,j:num,depth:num,found:bool}
-type OpenScanStep={done:bool,value:OpenScan}
-fn open_scan_step(o:OpenScan)->OpenScanStep {
- if o.j<0 {{done:true,value:o}} else {
-  let t=at_or(o.tokens,o.j,at(o.tokens,0))
-  if t.kind==")" || t.kind=="]" {
-   {done:false,value:{..o,j:o.j-1,depth:o.depth+1}}
-  } else {
-   if t.kind=="(" || t.kind=="[" {
-    if o.depth==0 {{done:true,value:{..o,found:true}}}
-    else {{done:false,value:{..o,j:o.j-1,depth:o.depth-1}}}
-   } else {{done:false,value:{..o,j:o.j-1}}}
+type PCallScan={tokens:list<Token>,i:num,depth:num,closeLine:num,mode:text,ok:bool}
+type PCallStep={done:bool,value:PCallScan}
+fn pcall_step(p:PCallScan)->PCallStep {
+ let eof=at(p.tokens,len(p.tokens)-1)
+ let t=at_or(p.tokens,p.i,eof)
+ if p.mode=="open" {
+  if t.kind=="(" {{done:false,value:{..p,i:p.i+1,depth:p.depth+1}}} else {
+   if t.kind=="id" {{done:false,value:{..p,i:p.i+1,mode:"close"}}} else {{done:true,value:{..p,ok:false}}}
   }
+ } else {
+  if p.depth>0 {
+   if t.kind==")" {{done:false,value:{..p,i:p.i+1,depth:p.depth-1,closeLine:t.line}}} else {{done:true,value:{..p,ok:false}}}
+  } else {{done:true,value:{..p,ok:t.kind=="(" && p.closeLine==t.line}}}
  }
 }
-fn inside_delims(tokens:list<Token>,i:num)->bool {
- run_steps(i+1,{tokens:tokens,j:i-1,depth:0,found:false},open_scan_step).value.found
+fn paren_call_ahead(tokens:list<Token>,i:num)->bool {
+ run_steps(len(tokens)+1,{tokens:tokens,i:i,depth:0,closeLine:-1,mode:"open",ok:false},pcall_step).value.ok
 }
-fn call_rule(rule:text,tokens:list<Token>,i:num)->text {
+fn call_rule(rule:text,tokens:list<Token>,i:num,inside:bool)->text {
  let eof=at(tokens,len(tokens)-1)
  let a=at_or(tokens,i,eof)
  let b=at_or(tokens,i+1,eof)
@@ -95,15 +95,15 @@ fn call_rule(rule:text,tokens:list<Token>,i:num)->text {
  let d=at_or(tokens,i+3,eof)
  if a.kind=="id" {
   if b.kind=="(" && a.line==b.line {"SimpleCall"} else {
-   if b.kind=="." && a.line==b.line && c.kind=="id" && b.line==c.line && d.kind=="(" && c.line==d.line {"QualifiedCall"} else {
+   if b.kind=="." && a.line==b.line && c.kind=="id" && (b.line==c.line || inside) && d.kind=="(" && c.line==d.line {"QualifiedCall"} else {
     if rule=="Atom" && upper(a.raw) && b.kind=="{" && a.line!=b.line {"InvalidNewline"} else {rule}
    }
   }
  } else {
-  if rule=="Atom" && a.kind=="(" && b.kind=="id" && c.kind==")" && d.kind=="(" && c.line==d.line {"ParenCall"} else {rule}
+  if (rule=="Atom" || rule=="NoCtorAtom") && a.kind=="(" && paren_call_ahead(tokens,i) {"ParenCall"} else {rule}
  }
 }
-fn contextual_rule(rule:text,tokens:list<Token>,i:num)->text {
+fn contextual_rule(rule:text,tokens:list<Token>,i:num,inside:bool)->text {
  let eof=at(tokens,len(tokens)-1)
  let t=at_or(tokens,i,eof)
  let next=at_or(tokens,i+1,eof)
@@ -123,24 +123,24 @@ fn contextual_rule(rule:text,tokens:list<Token>,i:num)->text {
   "ImportItemsOpt" => if same && t.kind=="{" {"ImportItems"} else {"NoImportItems"},
   "ExportedDecl" => if same {"ExportedDecl"} else {"InvalidExportedDecl"},
   "Body" => if t.kind=="=" && next.kind=="id" && contains(["module","import","export"],next.raw) {"InvalidExprBody"} else {"Body"},
-  "Atom" | "NoCtorAtom" => call_rule(rule,tokens,i),
+  "Atom" | "NoCtorAtom" => call_rule(rule,tokens,i,inside),
   "Suffix" => if t.kind=="." && !same {"NoSuffix"} else {"Suffix"},
-  "MemberName" => if same && t.kind=="id" {"MemberName"} else {"InvalidMemberName"},
+  "MemberName" => if t.kind=="id" && (same || inside) {"MemberName"} else {"InvalidMemberName"},
   "Arg" => if t.kind=="id" && next.kind==":" && t.line==next.line {"NamedArg"} else {
    if previous_arg_named(tokens,i) {"InvalidArg"} else {"PositionalArg"}
   },
   "RecordBaseName" => if t.kind=="id" {"RecordBaseName"} else {"InvalidMemberName"},
-  "OrTail" | "AndTail" | "EqualTail" | "CompareTail" | "RangeTail" | "HoldTail" | "SumTail" | "ProductTail" | "NoCtorOrTail" | "NoCtorAndTail" | "NoCtorEqualTail" | "NoCtorCompareTail" | "NoCtorRangeTail" | "NoCtorHoldTail" | "NoCtorSumTail" | "NoCtorProductTail" => if tail_op(rule,t.kind) && !same && !inside_delims(tokens,i) {"StopTail"} else {rule},
+  "OrTail" | "AndTail" | "EqualTail" | "CompareTail" | "RangeTail" | "HoldTail" | "SumTail" | "ProductTail" | "NoCtorOrTail" | "NoCtorAndTail" | "NoCtorEqualTail" | "NoCtorCompareTail" | "NoCtorRangeTail" | "NoCtorHoldTail" | "NoCtorSumTail" | "NoCtorProductTail" => if tail_op(rule,t.kind) && !same && !inside {"StopTail"} else {rule},
   _ => rule
  }
 }
-fn qualified_construction(tokens:list<Token>,i:num)->bool {
+fn qualified_construction(tokens:list<Token>,i:num,inside:bool)->bool {
  let eof=at(tokens,len(tokens)-1)
  let first=at_or(tokens,i,eof)
  let dot=at_or(tokens,i+1,eof)
  let tag=at_or(tokens,i+2,eof)
  let brace=at_or(tokens,i+3,eof)
- dot.kind=="." && first.line==dot.line && tag.kind=="id" && upper(tag.raw) && dot.line==tag.line && brace.kind=="{" && tag.line==brace.line
+ dot.kind=="." && first.line==dot.line && tag.kind=="id" && upper(tag.raw) && (dot.line==tag.line || inside) && brace.kind=="{" && tag.line==brace.line
 }
 type NegScan={tokens:list<Token>,i:num,depth:num,mode:text,ok:bool}
 type NegStep={done:bool,value:NegScan}
@@ -408,7 +408,7 @@ fn tokenize(source:text)->list<Token> {
 // Predictive parser. Uppercase names are productions. Lowercase names and
 // punctuation are terminals. An empty expansion is epsilon.
 type Event={name:text,index:num}
-type Parse={tokens:list<Token>,i:num,pending:list<text>}
+type Parse={tokens:list<Token>,i:num,pending:list<text>,delims:list<text>}
 type ParseStep={done:bool,value:Parse,emit:list<Event>}
 
 fn skip()->list<text> { [] }
@@ -451,7 +451,8 @@ fn blocks(r:text,k:text,raw:text,next:text)->list<text> {
   "Bindings" => if k=="let" {["Binding","Bindings"]} else {skip()},
   "Binding" => if next=="{" {["let","RecordPattern","=","Expr"]} else {["let","id","=","Expr"]},
   "If" => ["if","NoCtorExpr","Block","else","Block"],
-  "Match" => ["match","NoCtorExpr","{","Arm","MoreArms","}"],
+  "Match" => ["match","NoCtorExpr","MatchBody"],
+  "MatchBody" => ["{","Arm","MoreArms","}"],
   "Arm" => ["Pattern","Alternatives","=>","ArmBody"],
   "Alternatives" => if k=="|" {["|","Pattern","Alternatives"]} else {skip()},
   "ArmBody" => if k=="{" {["Block"]} else {["Expr"]},
@@ -534,7 +535,9 @@ fn data(r:text,k:text,raw:text,next:text)->list<text> {
   "MemberName" => ["id"],
   "SimpleCall" => ["id","(","CallArgs",")"],
   "QualifiedCall" => ["id",".","id","(","CallArgs",")"],
-  "ParenCall" => ["(","id",")","(","CallArgs",")"],
+  "ParenCall" => ["ParenCallGroup","(","CallArgs",")"],
+  "ParenCallGroup" => ["(","ParenCallInner"],
+  "ParenCallInner" => if k=="id" {["id",")"]} else {["ParenCallGroup",")"]},
   "CallArgs" => if k==")" {skip()} else {["Arg","MoreArgs"]},
   "NamedArg" => ["id",":","Expr"],
   "PositionalArg" => ["Expr"],
@@ -566,7 +569,7 @@ fn grammar(r:text,k:text,raw:text,next:text)->list<text> {
   "Declarations" => if k=="eof" {skip()} else {["Declaration","Declarations"]},
   "Declaration" => declaration(k,raw),
   "Alias" | "Variant" | "Constructors" | "MoreConstructors" | "Constructor" | "ConstructorPayload" | "Function" | "Handler" | "Signature" | "Parameters" | "Parameter" | "Default" | "MoreParams" | "Type" | "Generic" | "Fields" | "Field" | "MoreFields" => types(r,k),
-  "Body" | "Block" | "Bindings" | "Binding" | "If" | "Match" | "Arm" | "Alternatives" | "ArmBody" | "MoreArms" | "NextArm" | "Pattern" | "LiteralPattern" | "IdentifierPattern" | "WildcardPattern" | "VariantPattern" | "QualifiedTag" | "Payload" | "RecordPattern" | "PatternFields" | "PatternField" | "PatternFieldValue" | "MorePatternFields" => blocks(r,k,raw,next),
+  "Body" | "Block" | "Bindings" | "Binding" | "If" | "Match" | "MatchBody" | "Arm" | "Alternatives" | "ArmBody" | "MoreArms" | "NextArm" | "Pattern" | "LiteralPattern" | "IdentifierPattern" | "WildcardPattern" | "VariantPattern" | "QualifiedTag" | "Payload" | "RecordPattern" | "PatternFields" | "PatternField" | "PatternFieldValue" | "MorePatternFields" => blocks(r,k,raw,next),
   "Expr" => ["Or","PipeTail"],
   "PipeTail" => if k=="|>" {["|>","PipeRhs","PipeTail"]} else {skip()},
   "PipeRhs" => ["Or"],
@@ -619,24 +622,32 @@ fn node(r:text)->bool {
 }
 fn step(p:Parse)->ParseStep {
  let t=at(p.tokens,p.i)
+ let inside=len(p.delims)>0 && at(p.delims,0)=="expr"
  let pendingRule=at(p.pending,0)
- let rule=contextual_rule(pendingRule,p.tokens,p.i)
+ let rule=contextual_rule(pendingRule,p.tokens,p.i,inside)
  let r=if (rule=="Unary" || rule=="NoCtorUnary") && t.kind=="-" && neg_rational(p.tokens,p.i) {"InvalidUnary"} else {
-  if rule=="Atom" && qualified_construction(p.tokens,p.i) {"VariantConstruction"} else {rule}}
+  if rule=="Atom" && qualified_construction(p.tokens,p.i,inside) {"VariantConstruction"} else {rule}}
  let rest=slice(p.pending,1,len(p.pending))
  let next=at_or(p.tokens,p.i+1,at(p.tokens,len(p.tokens)-1))
  let event={name:r,index:p.i}
  if r=="close" {
   {done:false,value:{..p,pending:rest},emit:[event]}
  } else {if r==t.kind {
-  {done:r=="eof",value:{..p,i:p.i+1,pending:rest},emit:[{name:"token",index:p.i}]}
+  let delims=if t.kind=="(" || t.kind=="[" {concat(["expr"],p.delims)} else {
+   if (t.kind==")" || t.kind=="]" || t.kind=="}") && len(p.delims)>0 {slice(p.delims,1,len(p.delims))} else {p.delims}
+  }
+  {done:r=="eof",value:{..p,i:p.i+1,pending:rest,delims:delims},emit:[{name:"token",index:p.i}]}
  } else {if text.contains("ABCDEFGHIJKLMNOPQRSTUVWXYZ",text.cursor(r,0).char) {
   let rhs=grammar(r,t.kind,t.raw,next.kind)
+  let mark=if r=="Block" || r=="MatchBody" {"block"} else {
+   if r=="Record" || r=="VariantConstruction" || r=="RecordPattern" || r=="ImportItems" || ((r=="Type" || r=="ConstructorPayload") && t.kind=="{") {"expr"} else {""}
+  }
+  let delims=if mark=="" {p.delims} else {concat([mark],p.delims)}
   if node(r) {
    let pending=concat(rhs,concat(["close"],rest))
-   {done:false,value:{..p,pending:pending},emit:[event]}
+   {done:false,value:{..p,pending:pending,delims:delims},emit:[event]}
   } else {
-   {done:false,value:{..p,pending:concat(rhs,rest)},emit:[]}
+   {done:false,value:{..p,pending:concat(rhs,rest),delims:delims},emit:[]}
   }
  } else {
   {done:true,value:p,emit:[{name:"expected "++r,index:p.i}]}
@@ -645,7 +656,7 @@ fn step(p:Parse)->ParseStep {
 type Result={tokens:list<Token>,events:list<Event>,ok:bool,problem:text,offset:num}
 on parse(e:{source:text})->{state:Result,actions:list<action>} {
  let tokens=tokenize(e.source)
- let initial={tokens:tokens,i:0,pending:["Program"]}
+ let initial={tokens:tokens,i:0,pending:["Program"],delims:slice(["expr"],0,0)}
  let result=collect_steps(min(64*len(tokens)+8,400000),initial,step)
  let ok=result.finished && result.value.i==len(tokens)
  let final=at_or(tokens,result.value.i,at(tokens,len(tokens)-1))
