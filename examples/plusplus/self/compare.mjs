@@ -49,7 +49,7 @@ export function classifyExample(id) {
   return { role: "kernel-program", nonStandalone: false };
 }
 
-export function buildComparison() {
+export function buildComparison(cache = null) {
   const referenceLimits = { ...DEFAULT_LIMITS, ...limits };
   const ids = execFileSync("git", ["ls-files", "-z", "examples"], { cwd: root, encoding: "utf8" })
     .split("\0")
@@ -65,7 +65,7 @@ export function buildComparison() {
     let candidate;
     let executionError = null;
     try {
-      const p = parseSource(source);
+      const p = cache && cache.has(id) ? cache.get(id) : parseSource(source);
       candidate = {
         accepted: p.ok,
         ...(p.ok

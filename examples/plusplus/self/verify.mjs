@@ -8,13 +8,16 @@ import { fileURLToPath } from "node:url";
 import { DEFAULT_LIMITS, checkPure, plan } from "../../../dist/src/runtime.js";
 import { parse } from "../../../dist/src/core/parser.js";
 import { lex } from "../../../dist/src/core/lexer.js";
-import { formatDiagnostic, limits, parseSource, read, source } from "./engine.mjs";
+import { formatDiagnostic, formatLookup, formatOutline, limits, lookup, offsetPosition, outline, parseSource, read, source } from "./engine.mjs";
+import { verifyIndex } from "./index-check.mjs";
 import { acceptedBase as mutationBase, buildMutations, mutationFormat, runMutations } from "./mutations.mjs";
 import { acceptedBase as comparisonBase, buildComparison, comparisonFormat } from "./compare.mjs";
+import { acceptedBase as scalingBase, repeatedSource, scalingFormat, scalingSizes } from "./scaling.mjs";
 const referenceLimits = { ...DEFAULT_LIMITS, ...limits };
 const key = (kind, a, b) => kind + " " + a + ".." + b;
 function verify(name, text) {
-  const { ok, problem, offset, tokens, events, metrics } = parseSource(text);
+  const sourceResult = parseSource(text);
+  const { ok, problem, offset, tokens, events, index, metrics } = sourceResult;
   assert.ok(
     ok,
     name +
@@ -95,6 +98,7 @@ function verify(name, text) {
   assert.equal(stack.length, 0);
   const { ast, diagnostics } = parse(text, referenceLimits);
   assert.deepEqual(diagnostics, []);
+  verifyIndex(name, text, index, tokens, events, ast);
   const actualDecls = topDeclarations(roots).map(normalizeSelfDeclaration);
   const expectedDecls = [
     ["Alias", ast.typeAliases],
@@ -147,7 +151,7 @@ function verify(name, text) {
       allocations: metrics.allocationsUsed,
     }),
   );
-  return { actual, tokens, events, roots, ast };
+  return { actual, tokens, events, roots, ast, index, result: sourceResult };
 }
 const selfSpan = (node) => [node.start, node.end];
 const refSpan = (node) => [node.span.start, node.span.end];
@@ -902,8 +906,9 @@ assert.deepEqual(
   replay.tokens.map((t) => t.raw),
   self.tokens.map((t) => t.raw),
 );
+const programmeResults = new Map();
 for (const f of ["score", "expression", "lexer", "branches"])
-  verify(f, read("../" + f + ".simon"));
+  programmeResults.set(f, verify(f, read("../" + f + ".simon")));
 
 for (const f of ["cue", "record-let", "alias", "construction", "patterns"])
   verify(f, read("fixtures/" + f + ".simon"));
@@ -1645,7 +1650,14 @@ assert.deepEqual(buildMutations().map((item) => item.id), mutationOrder, "repeat
 assert.equal(new Set(mutationOrder).size, mutationOrder.length, "unique mutation ids");
 
 // Machine-readable comparison by path.
-const comparison = buildComparison();
+const comparisonCache = new Map([
+  ["examples/plusplus/self/parse.simon", self.result],
+  ["examples/plusplus/score.simon", programmeResults.get("score").result],
+  ["examples/plusplus/branches.simon", programmeResults.get("branches").result],
+  ["examples/plusplus/expression.simon", programmeResults.get("expression").result],
+  ["examples/plusplus/lexer.simon", programmeResults.get("lexer").result],
+]);
+const comparison = buildComparison(comparisonCache);
 assert.equal(comparison.format, comparisonFormat, "comparison format");
 assert.equal(comparison.acceptedBase, comparisonBase, "comparison accepted base");
 assert.deepEqual(comparison.counts, {
@@ -1662,6 +1674,133 @@ assert.equal(comparison.paths.length, 132, "comparison paths");
 assert.ok(comparison.paths.every((row) => row.role && row.path && row.verdict && row.detail), "comparison rows");
 assert.ok(comparison.nonStandalone.every((row) => row.path && row.role && row.reason), "non-standalone details");
 assert.ok(!comparison.nonStandalone.some((row) => row.path === "examples/generative/loom.simon"), "loom remains standalone");
+
+// Source-linked index: outline and position lookup demonstrations on the three required examples.
+const scoreText = read("../score.simon");
+const branchesText = read("../branches.simon");
+const scoreResult = programmeResults.get("score").result;
+const branchesResult = programmeResults.get("branches").result;
+for (const item of [
+  { name: "self", text: source, result: { index: self.index } },
+  { name: "score", text: scoreText, result: scoreResult },
+  { name: "branches", text: branchesText, result: branchesResult },
+]) {
+  const entries = outline(item.result.index, item.text);
+  assert.ok(entries.length > 3, item.name + " outline entries");
+  assert.ok(entries.every((entry) => entry.name && entry.end > entry.start && entry.line > 0 && entry.column > 0), item.name + " outline fields");
+  assert.ok(entries.some((entry) => entry.kind === "Function"), item.name + " outline function");
+  assert.ok(formatOutline(item.result.index, item.text).split("\n").length === entries.length, item.name + " outline rendering");
+}
+assert.ok(outline(self.index, source).some((entry) => entry.kind === "Handler" && entry.name === "parse"), "self outline parse handler");
+assert.ok(outline(self.index, source).some((entry) => entry.kind === "Function" && entry.name === "build_index"), "self outline build_index");
+assert.ok(outline(scoreResult.index, scoreText).some((entry) => entry.kind === "Alias" && entry.name === "Cue"), "score outline Cue");
+assert.ok(outline(scoreResult.index, scoreText).some((entry) => entry.kind === "Function" && entry.name === "readLine"), "score outline readLine");
+assert.ok(outline(branchesResult.index, branchesText).some((entry) => entry.kind === "Function" && entry.name === "voice"), "branches outline voice");
+assert.ok(outline(branchesResult.index, branchesText).some((entry) => entry.kind === "Handler" && entry.name === "play"), "branches outline play");
+const selfLookupOffset = source.indexOf("let ts=");
+const selfLookup = lookup(self.index, source, selfLookupOffset);
+assert.equal(selfLookup.binding?.name, "ts", "self lookup binding");
+assert.equal(selfLookup.function?.kind, "Handler", "self lookup function");
+assert.equal(selfLookup.declaration?.name, "parse", "self lookup declaration");
+assert.ok(selfLookup.chain.length > 2, "self lookup chain");
+const scoreLookupOffset = scoreText.indexOf("let parts=");
+const scoreLookup = lookup(scoreResult.index, scoreText, scoreLookupOffset);
+assert.equal(scoreLookup.binding?.name, "parts", "score lookup binding");
+assert.equal(scoreLookup.function?.name, "readLine", "score lookup function");
+assert.equal(scoreLookup.declaration?.name, "readLine", "score lookup declaration");
+const branchesLookupOffset = branchesText.indexOf("let treeInfo=");
+const branchesLookup = lookup(branchesResult.index, branchesText, branchesLookupOffset);
+assert.equal(branchesLookup.binding?.name, "treeInfo", "branches lookup binding");
+assert.equal(branchesLookup.function?.kind, "Handler", "branches lookup function");
+assert.equal(branchesLookup.declaration?.kind, "Handler", "branches lookup declaration");
+assert.ok(formatLookup(branchesResult.index, branchesText, branchesLookupOffset).includes("binding: Binding treeInfo"), "branches lookup rendering");
+const cliPathForIndex = fileURLToPath(new URL("./engine.mjs", import.meta.url));
+const scorePath = fileURLToPath(new URL("../score.simon", import.meta.url));
+const branchesPath = fileURLToPath(new URL("../branches.simon", import.meta.url));
+const outlineRun = spawnSync(process.execPath, [cliPathForIndex, scorePath, "--outline"], { encoding: "utf8" });
+assert.equal(outlineRun.status, 0, "outline CLI exits zero");
+assert.equal(outlineRun.stderr, "", "outline CLI no stderr");
+assert.ok(outlineRun.stdout.includes("Alias Cue") && outlineRun.stdout.includes("Handler parse"), "outline CLI content");
+const lookupRun = spawnSync(process.execPath, [cliPathForIndex, branchesPath, "--at", String(branchesLookupOffset)], { encoding: "utf8" });
+assert.equal(lookupRun.status, 0, "lookup CLI exits zero");
+assert.equal(lookupRun.stderr, "", "lookup CLI no stderr");
+assert.ok(lookupRun.stdout.includes("binding: Binding treeInfo") && lookupRun.stdout.includes("declaration: Handler play"), "lookup CLI content");
+
+// Index edge cases: nested call, record field, comment gap, empty file, whitespace and EOF.
+const nestedText = "fn f()->num { outer(inner(1, y:2), 3) }\n";
+const nested = verify("index-nested-call", nestedText);
+const nestedOffset = nestedText.indexOf("y:2") + 2;
+const nestedLookup = lookup(nested.index, nestedText, nestedOffset);
+assert.equal(nestedLookup.function?.name, "f", "nested call enclosing function");
+assert.equal(nestedLookup.declaration?.name, "f", "nested call enclosing declaration");
+assert.equal(nestedLookup.chain.filter((node) => node.kind === "SimpleCall").length, 2, "nested call chain");
+assert.ok(nestedLookup.chain.some((node) => node.kind === "NamedArg"), "nested call named arg");
+const recordText = "fn f(a:num)->num { let r={x:a,y:a+1} r.x }\n";
+const record = verify("index-record-field", recordText);
+const recordOffset = recordText.indexOf("y:a") + 1;
+const recordLookup = lookup(record.index, recordText, recordOffset);
+assert.equal(recordLookup.binding?.name, "r", "record field enclosing binding");
+assert.equal(recordLookup.function?.name, "f", "record field enclosing function");
+assert.equal(recordLookup.declaration?.name, "f", "record field enclosing declaration");
+assert.ok(recordLookup.chain.some((node) => node.kind === "Member"), "record field Member node");
+assert.ok(recordLookup.chain.some((node) => node.kind === "Record"), "record field Record node");
+const commentText = "fn f()->num {\n  // gap comment\n  1\n}\n";
+const comment = verify("index-comment-gap", commentText);
+const commentLookup = lookup(comment.index, commentText, commentText.indexOf("gap comment"));
+assert.equal(commentLookup.binding, null, "comment gap no binding");
+assert.equal(commentLookup.function?.name, "f", "comment gap enclosing function");
+assert.equal(commentLookup.declaration?.name, "f", "comment gap enclosing declaration");
+assert.ok(commentLookup.chain.some((node) => node.kind === "Block"), "comment gap inside Block");
+const topCommentText = "// top level gap\nfn f()->num {1}\n";
+const topComment = verify("index-top-comment-gap", topCommentText);
+assert.equal(lookup(topComment.index, topCommentText, topCommentText.indexOf("top level")).chain.length, 0, "top comment outside syntax");
+assert.equal(lookup(topComment.index, topCommentText, 0).chain.length, 0, "leading whitespace outside syntax");
+const whitespaceText = "fn f()->num { let a=1\n  2 }\n";
+const whitespace = verify("index-whitespace-gap", whitespaceText);
+const whitespaceOffset = whitespaceText.indexOf("\n") + 2;
+const whitespaceLookup = lookup(whitespace.index, whitespaceText, whitespaceOffset);
+assert.equal(whitespaceLookup.binding, null, "whitespace gap after binding");
+assert.equal(whitespaceLookup.function?.name, "f", "whitespace gap function");
+assert.ok(whitespaceLookup.chain.some((node) => node.kind === "Block"), "whitespace gap Block");
+const empty = verify("index-empty", "");
+assert.equal(empty.index.nodeCount, 0, "empty index nodes");
+assert.deepEqual(outline(empty.index, ""), [], "empty outline");
+assert.equal(lookup(empty.index, "", 0).chain.length, 0, "empty lookup");
+const blank = verify("index-whitespace", " \n\t");
+assert.equal(blank.index.nodeCount, 0, "blank index nodes");
+assert.equal(lookup(blank.index, " \n\t", 0).chain.length, 0, "blank lookup leading");
+assert.equal(lookup(blank.index, " \n\t", 3).chain.length, 0, "blank lookup EOF");
+const eofText = "fn f()->num {1}\n";
+const eofIndexed = verify("index-eof", eofText);
+assert.equal(lookup(eofIndexed.index, eofText, eofText.indexOf("}")).declaration?.name, "f", "lookup before EOF");
+assert.equal(lookup(eofIndexed.index, eofText, eofText.length).chain.length, 0, "EOF half-open lookup empty");
+assert.equal(lookup(eofIndexed.index, eofText, eofText.length).inRange, true, "EOF inRange");
+assert.deepEqual(offsetPosition(eofText, eofText.length), { line: 2, column: 1 }, "EOF position");
+
+const scalingIndexCases = scalingSizes.map((count) => {
+  const text = repeatedSource(count);
+  const parsed = parseSource(text);
+  assert.equal(parsed.ok, true, "scaling source accepted " + count);
+  assert.equal(parsed.index.valid, true, "scaling index valid " + count);
+  return {
+    count,
+    tokens: parsed.tokens.length - 1,
+    nodes: parsed.index.nodeCount,
+    roots: parsed.index.nodes.filter((node) => node.parent === -1).length,
+    fuel: parsed.metrics.fuelUsed,
+    allocations: parsed.metrics.allocationsUsed,
+  };
+});
+for (const row of scalingIndexCases) {
+  assert.equal(row.tokens, 25 * row.count, "scaling tokens per declaration " + row.count);
+  assert.equal(row.nodes, 49 * row.count, "scaling nodes per declaration " + row.count);
+  assert.equal(row.roots, row.count, "scaling roots " + row.count);
+}
+const fuelPerDeclaration = scalingIndexCases.map((row) => row.fuel / row.count);
+assert.ok(Math.max(...fuelPerDeclaration) / Math.min(...fuelPerDeclaration) < 1.05, "scaling fuel per declaration flat");
+const allocationPerDeclaration = scalingIndexCases.map((row) => row.allocations / row.count);
+assert.ok(Math.max(...allocationPerDeclaration) / Math.min(...allocationPerDeclaration) < 1.05, "scaling allocations per declaration flat");
+
 console.log("diagnostics", JSON.stringify({
   format: diagnosticFormat,
   acceptedBase: mutationBase,
@@ -1680,4 +1819,20 @@ console.log("comparison", JSON.stringify({
   acceptedBase: comparison.acceptedBase,
   counts: comparison.counts,
   nonStandalone: comparison.nonStandaloneCount,
+}));
+console.log("index", JSON.stringify({
+  format: "pi-simon-007-index-v1",
+  acceptedBase: "bfb1fdada25ba0f64124c3474441d19ee4feea31",
+  selfNodes: self.index.nodeCount,
+  selfValid: self.index.valid,
+  selfOutline: outline(self.index, source).length,
+  scoreNodes: scoreResult.index.nodeCount,
+  branchesNodes: branchesResult.index.nodeCount,
+}));
+console.log("scaling", JSON.stringify({
+  format: scalingFormat,
+  acceptedBase: scalingBase,
+  sizes: scalingSizes,
+  nodesPerDeclaration: scalingIndexCases.map((row) => row.nodes / row.count),
+  fuelPerDeclaration: fuelPerDeclaration.map((value) => Math.round(value)),
 }));

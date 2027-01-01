@@ -5,13 +5,13 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 export const limits = Object.freeze({
-  maxSourceBytes: 34816,
-  maxStringLength: 34816,
+  maxSourceBytes: 40960,
+  maxStringLength: 40960,
   maxListLength: 400000,
   maxAstNodes: 12000,
-  maxFuel: 70000000,
-  maxStateBytes: 8000000,
-  maxAllocations: 1500000,
+  maxFuel: 110000000,
+  maxStateBytes: 12000000,
+  maxAllocations: 3000000,
   maxNesting: 64,
 });
 export const read = (name) =>
@@ -136,33 +136,162 @@ export function formatDiagnostic(result, text, name = "parse.simon") {
     prefix + "^".repeat(width),
   ].join("\n");
 }
+export function offsetPosition(text, offset) {
+  const source = String(text ?? "");
+  const at = Math.max(0, Math.min(Number.isSafeInteger(offset) ? offset : 0, source.length));
+  let line = 1;
+  let lineStart = 0;
+  for (let i = 0; i < at; i++) {
+    if (source.charCodeAt(i) === 10) {
+      line++;
+      lineStart = i + 1;
+    }
+  }
+  return { line, column: at - lineStart + 1 };
+}
+function indexNodes(resultOrIndex) {
+  const index = resultOrIndex && resultOrIndex.index && Array.isArray(resultOrIndex.index.nodes)
+    ? resultOrIndex.index
+    : resultOrIndex;
+  return index && Array.isArray(index.nodes) ? index.nodes : [];
+}
+function nodeName(node, source) {
+  return node.nameStart >= 0 ? source.slice(node.nameStart, node.nameEnd) : "";
+}
+function nodeView(node, source) {
+  const position = offsetPosition(source, node.start);
+  return {
+    ...node,
+    name: nodeName(node, source),
+    span: [node.start, node.end],
+    line: position.line,
+    column: position.column,
+  };
+}
+export function outline(resultOrIndex, source) {
+  const text = String(source ?? "");
+  const nodes = indexNodes(resultOrIndex);
+  const selected = new Set(["Module", "Import", "Alias", "Variant", "Constructor", "Function", "Handler"]);
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const entries = [];
+  for (const node of nodes) {
+    if (!selected.has(node.kind)) continue;
+    let depth = 0;
+    let ancestor = node.parent;
+    while (ancestor >= 0 && byId.has(ancestor)) {
+      const parent = byId.get(ancestor);
+      if (selected.has(parent.kind)) depth++;
+      ancestor = parent.parent;
+    }
+    const parent = node.parent >= 0 ? byId.get(node.parent) : null;
+    entries.push({
+      id: node.id,
+      kind: node.kind,
+      name: nodeName(node, text),
+      exported: parent?.kind === "Export",
+      start: node.start,
+      end: node.end,
+      span: [node.start, node.end],
+      startToken: node.startToken,
+      endToken: node.endToken,
+      depth,
+      ...offsetPosition(text, node.start),
+    });
+  }
+  return entries;
+}
+export function formatOutline(resultOrIndex, source) {
+  return outline(resultOrIndex, source)
+    .map((entry) => {
+      const prefix = entry.exported ? "export " : "";
+      return `${'  '.repeat(entry.depth)}${prefix}${entry.kind} ${entry.name} [${entry.start}..${entry.end}) ${entry.line}:${entry.column}`;
+    })
+    .join("\n");
+}
+export function lookup(resultOrIndex, source, offset) {
+  const text = String(source ?? "");
+  const nodes = indexNodes(resultOrIndex);
+  const inRange = Number.isInteger(offset) && offset >= 0 && offset <= text.length;
+  const at = inRange ? offset : text.length;
+  const chain = inRange
+    ? nodes.filter((node) => node.start <= at && at < node.end).map((node) => nodeView(node, text))
+    : [];
+  const nearest = (kinds) => {
+    for (let i = chain.length - 1; i >= 0; i--) {
+      if (kinds.has(chain[i].kind)) return chain[i];
+    }
+    return null;
+  };
+  return {
+    offset,
+    inRange,
+    position: offsetPosition(text, at),
+    chain,
+    binding: nearest(new Set(["Binding"])),
+    function: nearest(new Set(["Function", "Handler"])),
+    handler: nearest(new Set(["Handler"])),
+    declaration: nearest(new Set(["Alias", "Variant", "Function", "Handler", "Export"])),
+  };
+}
+export function formatLookup(resultOrIndex, source, offset) {
+  const found = lookup(resultOrIndex, source, offset);
+  const line = (node) =>
+    node ? `${node.kind}${node.name ? " " + node.name : ""} [${node.start}..${node.end}) #${node.id}` : "none";
+  return [
+    `offset ${found.offset} line ${found.position.line}:${found.position.column}`,
+    `binding: ${line(found.binding)}`,
+    `function: ${line(found.function)}`,
+    `declaration: ${line(found.declaration)}`,
+    `chain: ${found.chain.length ? found.chain.map(line).join(" > ") : "none"}`,
+  ].join("\n");
+}
 if (
   process.argv[1] &&
   pathToFileURL(process.argv[1]).href === import.meta.url
 ) {
   const args = process.argv.slice(2);
   const machine = args.includes("--tree") || args.includes("--json");
-  const file = args.find((a) => !a.startsWith("--"));
+  const outlineMode = args.includes("--outline");
+  const atFlags = ["--at", "--lookup", "--position"];
+  let at = null;
+  let valueFlag = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    const equals = atFlags.find((flag) => arg.startsWith(flag + "="));
+    if (equals) at = Number(arg.slice(equals.length + 1));
+    else if (atFlags.includes(arg)) {
+      at = Number(args[i + 1]);
+      valueFlag = true;
+    }
+  }
+  const file = args.find((a, i) => !a.startsWith("--") && !(valueFlag && i > 0 && atFlags.includes(args[i - 1])));
   const text = file ? readFileSync(file, "utf8") : source;
   const result = parseSource(text);
   if (machine) console.log(JSON.stringify(result));
   else if (result.ok) {
-    const declarations = result.events.filter((e) =>
-      ["Alias", "Variant", "Function", "Handler"].includes(e.name),
-    );
-    console.log(
-      declarations
-        .map((e) => e.name + " " + result.tokens[e.index + 1].raw)
-        .join("\n"),
-    );
-    console.log(
-      result.tokens.length - 1,
-      "tokens,",
-      declarations.length,
-      "declarations,",
-      result.metrics.fuelUsed,
-      "fuel",
-    );
+    if (outlineMode) {
+      const rendered = formatOutline(result, text);
+      if (rendered) console.log(rendered);
+    } else if (at !== null && Number.isFinite(at)) {
+      console.log(formatLookup(result, text, at));
+    } else {
+      const declarations = result.events.filter((e) =>
+        ["Alias", "Variant", "Function", "Handler"].includes(e.name),
+      );
+      console.log(
+        declarations
+          .map((e) => e.name + " " + result.tokens[e.index + 1].raw)
+          .join("\n"),
+      );
+      console.log(
+        result.tokens.length - 1,
+        "tokens,",
+        declarations.length,
+        "declarations,",
+        result.metrics.fuelUsed,
+        "fuel",
+      );
+    }
   } else {
     console.error(formatDiagnostic(result, text, file ?? "parse.simon"));
   }

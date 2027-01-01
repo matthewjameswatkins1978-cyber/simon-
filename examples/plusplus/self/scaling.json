@@ -1,0 +1,150 @@
+{
+  "format": "pi-simon-007-scaling-v1",
+  "acceptedBase": "bfb1fdada25ba0f64124c3474441d19ee4feea31",
+  "node": "v24.22.3",
+  "sizes": [
+    4,
+    8,
+    16,
+    32
+  ],
+  "cases": [
+    {
+      "id": "repeat-4",
+      "declarations": 4,
+      "bytes": 216,
+      "tokens": 100,
+      "events": 493,
+      "nodes": 196,
+      "roots": 4,
+      "valid": true,
+      "runs": 3,
+      "timeMs": 94.11,
+      "timeMinMs": 76.937,
+      "timeMaxMs": 116.569,
+      "fuel": 510133,
+      "allocations": 13191,
+      "serializedBytes": 61350
+    },
+    {
+      "id": "repeat-8",
+      "declarations": 8,
+      "bytes": 432,
+      "tokens": 200,
+      "events": 985,
+      "nodes": 392,
+      "roots": 8,
+      "valid": true,
+      "runs": 3,
+      "timeMs": 138.716,
+      "timeMinMs": 124.803,
+      "timeMaxMs": 156.02,
+      "fuel": 1017833,
+      "allocations": 26299,
+      "serializedBytes": 124031
+    },
+    {
+      "id": "repeat-16",
+      "declarations": 16,
+      "bytes": 882,
+      "tokens": 400,
+      "events": 1969,
+      "nodes": 784,
+      "roots": 16,
+      "valid": true,
+      "runs": 3,
+      "timeMs": 256.959,
+      "timeMinMs": 256.309,
+      "timeMaxMs": 267.467,
+      "fuel": 2034367,
+      "allocations": 52605,
+      "serializedBytes": 249439
+    },
+    {
+      "id": "repeat-32",
+      "declarations": 32,
+      "bytes": 1794,
+      "tokens": 800,
+      "events": 3937,
+      "nodes": 1568,
+      "roots": 32,
+      "valid": true,
+      "runs": 3,
+      "timeMs": 491.887,
+      "timeMinMs": 490.106,
+      "timeMaxMs": 493.084,
+      "fuel": 4068191,
+      "allocations": 105277,
+      "serializedBytes": 504447
+    },
+    {
+      "id": "self",
+      "declarations": 93,
+      "bytes": 40198,
+      "tokens": 12794,
+      "events": 72957,
+      "nodes": 30081,
+      "roots": 93,
+      "valid": true,
+      "runs": 2,
+      "timeMs": 10724.972,
+      "timeMinMs": 10575.826,
+      "timeMaxMs": 10874.118,
+      "fuel": 99752972,
+      "allocations": 2122829,
+      "serializedBytes": 9810652
+    }
+  ],
+  "series": [
+    {
+      "id": "repeat-4",
+      "bytesPerDeclaration": 54,
+      "tokensPerDeclaration": 25,
+      "nodesPerDeclaration": 49,
+      "fuelPerDeclaration": 127533,
+      "allocationsPerDeclaration": 3298,
+      "serializedBytesPerToken": 614,
+      "fuelPerToken": 5101
+    },
+    {
+      "id": "repeat-8",
+      "bytesPerDeclaration": 54,
+      "tokensPerDeclaration": 25,
+      "nodesPerDeclaration": 49,
+      "fuelPerDeclaration": 127229,
+      "allocationsPerDeclaration": 3287,
+      "serializedBytesPerToken": 620,
+      "fuelPerToken": 5089
+    },
+    {
+      "id": "repeat-16",
+      "bytesPerDeclaration": 55.13,
+      "tokensPerDeclaration": 25,
+      "nodesPerDeclaration": 49,
+      "fuelPerDeclaration": 127148,
+      "allocationsPerDeclaration": 3288,
+      "serializedBytesPerToken": 624,
+      "fuelPerToken": 5086
+    },
+    {
+      "id": "repeat-32",
+      "bytesPerDeclaration": 56.06,
+      "tokensPerDeclaration": 25,
+      "nodesPerDeclaration": 49,
+      "fuelPerDeclaration": 127131,
+      "allocationsPerDeclaration": 3290,
+      "serializedBytesPerToken": 631,
+      "fuelPerToken": 5085
+    },
+    {
+      "id": "self",
+      "bytesPerDeclaration": 432.24,
+      "tokensPerDeclaration": 137.57,
+      "nodesPerDeclaration": 323.45,
+      "fuelPerDeclaration": 1072613,
+      "allocationsPerDeclaration": 22826,
+      "serializedBytesPerToken": 767,
+      "fuelPerToken": 7797
+    }
+  ]
+}

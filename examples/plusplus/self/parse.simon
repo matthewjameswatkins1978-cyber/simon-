@@ -674,7 +674,96 @@ fn step(p:Parse)->ParseStep {
   {done:true,value:p,emit:[{name:"expected "++r,index:p.i}]}
  }}}
 }
-type Result={tokens:list<Token>,events:list<Event>,ok:bool,problem:text,offset:num,diagnostic:{code:text,category:text,start:num,end:num,expected:text,actual:text,message:text}}
+type RawNode={kind:text,depth:num,startToken:num,endToken:num,start:num,end:num}
+type IndexNode={id:num,kind:text,parent:num,order:num,childOrder:num,depth:num,startToken:num,endToken:num,tokenStart:num,tokenEnd:num,start:num,end:num,nameStart:num,nameEnd:num}
+type IndexFrame={id:num,next:num,startToken:num,endToken:num,start:num,end:num}
+type Index={nodes:list<IndexNode>,valid:bool,errors:list<text>,root:num,nodeCount:num,tokenCount:num}
+type RevState={events:list<Event>,tokens:list<Token>,i:num,nextToken:num,stack:list<num>,valid:bool,err:text}
+type RevStep={done:bool,value:RevState,emit:list<RawNode>}
+type IndexState={raws:list<RawNode>,tokens:list<Token>,i:num,stack:list<IndexFrame>,rootNext:num,coverageEnd:num,valid:bool,err:text}
+type IndexStep={done:bool,value:IndexState,emit:list<IndexNode>}
+type Built={node:IndexNode,stack:list<IndexFrame>,rootNext:num,coverageEnd:num,valid:bool,err:text}
+fn no_frames()->list<IndexFrame> { [] }
+fn no_nums()->list<num> { [] }
+fn no_nodes()->list<IndexNode> { [] }
+fn index_rev_step(s:RevState)->RevStep {
+ if s.i<0 {{done:true,value:s,emit:[]}} else {
+  let ev=at(s.events,s.i)
+  if ev.name=="token" {
+   let ok=ev.index==s.nextToken
+   {done:false,value:{..s,i:s.i-1,nextToken:s.nextToken-1,valid:s.valid && ok,err:if s.err=="" && !ok {"token event coverage"} else {s.err}},emit:[]}
+  } else {
+   if ev.name=="close" {
+    {done:false,value:{..s,i:s.i-1,stack:concat(s.stack,[ev.index])},emit:[]}
+   } else {
+    if len(s.stack)==0 {
+     {done:false,value:{..s,i:s.i-1,valid:false,err:if s.err=="" {"stack underflow"} else {s.err}},emit:[]}
+    } else {
+     let endT=at(s.stack,len(s.stack)-1)
+     let st=at(s.tokens,ev.index)
+     let eof=at(s.tokens,len(s.tokens)-1)
+     let endTok=if endT>ev.index {at_or(s.tokens,endT-1,eof)} else {st}
+     let ok=endT>ev.index
+     let raw={kind:ev.name,depth:len(s.stack)-1,startToken:ev.index,endToken:endT,start:st.start,end:endTok.end}
+     {done:false,value:{..s,i:s.i-1,stack:slice(s.stack,0,len(s.stack)-1),valid:s.valid && ok,err:if s.err=="" && !ok {"empty node token interval"} else {s.err}},emit:[raw]}
+    }
+   }
+  }
+ }
+}
+fn index_name_at(kind:text,i:num)->num {
+ match kind {
+  "Alias" | "Variant" | "Function" | "Handler" | "Module" | "Import" | "Binding" => i+1,
+  "Export" => i+2,
+  "Parameter" | "Constructor" | "Field" => i,
+  _ => -1
+ }
+}
+fn index_build_one(s:IndexState,raw:RawNode,id:num)->Built {
+ let n=len(s.tokens)
+ let d=raw.depth
+ let basic=d>=0 && raw.startToken>=0 && raw.endToken>raw.startToken && raw.endToken<=n-1
+ let have=d<=len(s.stack)
+ let trimmed=if d<=0 {no_frames()} else {if basic && have {slice(s.stack,0,d)} else {s.stack}}
+ let pf=if basic && d>0 && have {at(trimmed,d-1)} else {{id:-1,next:0,startToken:0,endToken:0,start:0,end:0}}
+ let parent=if d==0 {-1} else {pf.id}
+ let order=if d==0 {s.rootNext} else {pf.next}
+ let contain=if d==0 {true} else {basic && have && raw.startToken>=pf.startToken && raw.endToken<=pf.endToken && raw.start>=pf.start && raw.end<=pf.end}
+ let cover=if d==0 {raw.startToken==s.coverageEnd} else {true}
+ let ni=index_name_at(raw.kind,raw.startToken)
+ let nt=at_or(s.tokens,ni,at(s.tokens,n-1))
+ let named=ni>=0 && ni<raw.endToken && nt.kind=="id"
+ let ns=if named {nt.start} else {-1}
+ let ne=if named {nt.end} else {-1}
+ let nameOk=if named {nt.start>=raw.start && nt.end<=raw.end} else {true}
+ let problem=if !basic {"invalid token interval"} else {if !have {"invalid depth"} else {if !contain {"child containment"} else {if !nameOk {"name span containment"} else {if !cover {"root token coverage"} else {""}}}}}
+ let nf={id:id,next:0,startToken:raw.startToken,endToken:raw.endToken,start:raw.start,end:raw.end}
+ let newStack=if d==0 {[nf]} else {if basic && have {concat(concat(slice(trimmed,0,d-1),[{..pf,next:pf.next+1}]),[nf])} else {s.stack}}
+ let nd={id:id,kind:raw.kind,parent:parent,order:order,childOrder:order,depth:d,startToken:raw.startToken,endToken:raw.endToken,tokenStart:raw.startToken,tokenEnd:raw.endToken,start:raw.start,end:raw.end,nameStart:ns,nameEnd:ne}
+ {node:nd,stack:newStack,rootNext:if d==0 {s.rootNext+1} else {s.rootNext},coverageEnd:if d==0 {raw.endToken} else {s.coverageEnd},valid:s.valid && problem=="",err:if problem!="" && s.err=="" {problem} else {s.err}}
+}
+fn index_build_step(s:IndexState)->IndexStep {
+ if s.i>=len(s.raws) {{done:true,value:s,emit:[]}} else {
+  let b=index_build_one(s,at(s.raws,s.i),s.i)
+  {done:false,value:{..s,i:s.i+1,stack:b.stack,rootNext:b.rootNext,coverageEnd:b.coverageEnd,valid:b.valid,err:b.err},emit:[b.node]}
+ }
+}
+fn build_index(tokens:list<Token>,events:list<Event>)->Index {
+ let rev=collect_steps(len(events)+1,{events:events,tokens:tokens,i:len(events)-1,nextToken:len(tokens)-1,stack:no_nums(),valid:true,err:""},index_rev_step)
+ let pre=reverse(rev.items)
+ let bld=collect_steps(len(pre)+1,{raws:pre,tokens:tokens,i:0,stack:no_frames(),rootNext:0,coverageEnd:0,valid:true,err:""},index_build_step)
+ let stackOk=len(rev.value.stack)==0
+ let tokenOk=rev.value.nextToken==-1
+ let finishOk=rev.finished && bld.finished
+ let coverOk=bld.value.coverageEnd==len(tokens)-1
+ let ok=finishOk && rev.value.valid && bld.value.valid && stackOk && tokenOk && coverOk
+ let err=if rev.value.err!="" {rev.value.err} else {if bld.value.err!="" {bld.value.err} else {if !stackOk {"unbalanced close stack"} else {if !tokenOk {"token event coverage"} else {if !coverOk {"root token coverage"} else {if !finishOk {"index build step limit"} else {""}}}}}}
+ {nodes:bld.items,valid:ok,errors:if ok {skip()} else {[err]},root:-1,nodeCount:len(bld.items),tokenCount:len(tokens)}
+}
+fn empty_index(tokens:list<Token>)->Index {
+ {nodes:no_nodes(),valid:false,errors:["parse failed"],root:-1,nodeCount:0,tokenCount:len(tokens)}
+}
+type Result={tokens:list<Token>,events:list<Event>,ok:bool,problem:text,offset:num,index:Index,diagnostic:{code:text,category:text,start:num,end:num,expected:text,actual:text,message:text}}
 on parse(ev:{source:text})->{state:Result,actions:list<action>} {
  let ts=tokenize(ev.source)
  let init={tokens:ts,i:0,pending:["Program"],delims:slice(["expr"],0,0)}
@@ -705,5 +794,6 @@ on parse(ev:{source:text})->{state:Result,actions:list<action>} {
  let ms=if ok {""} else {if is {
   if rs=="unterminated" {"Unterminated string literal"} else {if rs=="unicode" {"Malformed Unicode escape "++ac} else {if rs=="escape" {"Invalid escape sequence "++ac} else {if rs=="number" {"Invalid number "++ac} else {if rs=="rational" {"Invalid rational literal "++ac} else {"Invalid token "++ac}}}}}
  } else {if !res.finished {"Step limit"} else {if w=="unsupported syntax" {"Unsupported syntax"} else {"Expected "++ex++", found "++ac}}}}
- {state:{tokens:ts,events:res.items,ok:ok,problem:pr,offset:fin.start,diagnostic:{code:cd,category:cat,start:ds,end:de,expected:ex,actual:ac,message:ms}},actions:[]}
+ let ix=if ok {build_index(ts,res.items)} else {empty_index(ts)}
+ {state:{tokens:ts,events:res.items,ok:ok,problem:pr,offset:fin.start,index:ix,diagnostic:{code:cd,category:cat,start:ds,end:de,expected:ex,actual:ac,message:ms}},actions:[]}
 }
