@@ -424,14 +424,35 @@ const literalCases = [
   ["rational-adjacent", "fn pulse()->num {1/2r+3}"],
   ["rational-then-field", "fn pulse()->text {1/2r.foo}"],
   ["rational-group-field", "fn pulse()->text {-(1/2r).foo}"],
+  ["rational-group-expr", "fn pulse()->num {-(1/2r+0)}"],
   ["division", "fn pulse()->num {1 / 4}"],
   ["hole", "fn hue()->num {?colour}"],
   ["escape-braced", 'fn note()->text {"\\u{1F3B5}"}'],
   ["escape-pair", 'fn note()->text {"\\uD83C\\uDFB5"}'],
+  ["escape-emoji-tail", 'fn note()->text {"\\u0041🎵"}'],
   ["escape-fixed-four", 'fn note()->text {"\\u0041\\u12345"}'],
   ["escape-nul", 'fn note()->text {"\\u{0}\\u{000000}"}'],
 ];
 for (const [name, text] of literalCases) verify(name, text);
+
+const unaryRationalInvalid = [
+  "fn f()->num {if -1/3r {1} else {0}}",
+  "fn f()->num {match -(2/3r) {_ => 1}}",
+  "fn f()->num {if !-1/3r {1} else {0}}",
+  "fn f()->num {match --1/3r {_ => 1}}",
+  "fn f()->num {match -((2/3r)) {_ => 1}}",
+];
+for (const text of unaryRationalInvalid) {
+  assert.ok(
+    parse(text, referenceLimits).diagnostics.some(
+      (diagnostic) => diagnostic.code === "UNARY_RATIONAL_UNSUPPORTED",
+    ),
+    "reference did not reject unary rational " + text,
+  );
+  const r = parseSource(text);
+  assert.equal(r.ok, false, text);
+  assert.ok(r.problem && r.offset >= 0 && r.offset <= text.length);
+}
 
 const valueText =
   'fn note()->text {"\\u{1F3B5}"}\nfn hue()->num {?colour}\nfn pulse()->num = 01/02r';
@@ -501,6 +522,9 @@ const invalid = [
   'fn note()->text {"\\u{}"}',
   'fn note()->text {"\\u{1F3B5"}',
   'fn note()->text {"\\u12"}',
+  'fn note()->text {"\\u123🎵"}',
+  'fn note()->text {"\\u12🎵"}',
+  'fn note()->text {"\\uD83C🎵"}',
 ];
 for (const text of invalid) {
   assert.ok(

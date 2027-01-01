@@ -78,9 +78,14 @@ fn hex_value(raw:text)->num {
  if h.ok {h.value} else {-1}
 }
 fn hex4(src:text,start:num)->text {
- if str_len(src)-start<4 {""} else {
-  let raw=text.slice(src,start,start+4)
-  if hex_value(raw)<0 {""} else {raw}
+ let c1=text.cursor(src,start)
+ let c2=text.cursor(src,c1.next)
+ let c3=text.cursor(src,c2.next)
+ let c4=text.cursor(src,c3.next)
+ if c1.end || c2.end || c3.end || c4.end {""} else {
+  if is_hex(c1.char) && is_hex(c2.char) && is_hex(c3.char) && is_hex(c4.char) {
+   c1.char++c2.char++c3.char++c4.char
+  } else {""}
  }
 }
 type Braced={src:text,i:num,hex:text,count:num,closed:bool,bad:bool}
@@ -453,7 +458,7 @@ fn step(p:Parse)->ParseStep {
  let t=at(p.tokens,p.i)
  let pendingRule=at(p.pending,0)
  let r=if pendingRule=="TypeDeclaration" {type_rule(p.tokens,p.i)} else {
-  if pendingRule=="Unary" && t.kind=="-" && neg_rational(p.tokens,p.i) {"InvalidUnary"} else {
+  if (pendingRule=="Unary" || pendingRule=="NoCtorUnary") && t.kind=="-" && neg_rational(p.tokens,p.i) {"InvalidUnary"} else {
   if pendingRule=="Atom" && qualified_construction(p.tokens,p.i) {"VariantConstruction"} else {pendingRule}}}
  let rest=slice(p.pending,1,len(p.pending))
  let next=at_or(p.tokens,p.i+1,at(p.tokens,len(p.tokens)-1))
