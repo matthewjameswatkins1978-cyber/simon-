@@ -208,28 +208,28 @@
       "encode": {
         "runs": 5,
         "samplesMs": [
-          105.1413,
-          111.5194,
-          106.5824,
-          104.7439,
-          104.7512
+          204.7662,
+          160.396,
+          154.4085,
+          117.8411,
+          116.4765
         ],
-        "medianMs": 105.1413,
-        "minMs": 104.7439,
-        "maxMs": 111.5194
+        "medianMs": 154.4085,
+        "minMs": 116.4765,
+        "maxMs": 204.7662
       },
       "decode": {
         "runs": 5,
         "samplesMs": [
-          19.7509,
-          19.938,
-          18.449,
-          19.093,
-          21.0845
+          44.1937,
+          39.7442,
+          26.764,
+          24.5875,
+          24.4278
         ],
-        "medianMs": 19.7509,
-        "minMs": 18.449,
-        "maxMs": 21.0845
+        "medianMs": 26.764,
+        "minMs": 24.4278,
+        "maxMs": 44.1937
       },
       "lookup": {
         "method": "engine lookup(index, source, offset) over fixed probe offsets, original vs decoded index; outline(index, source) also compared",
@@ -251,56 +251,56 @@
         "original": {
           "runs": 5,
           "samplesMs": [
-            14.4944,
-            14.4471,
-            14.6333,
-            14.471,
-            14.3653
+            33.8939,
+            27.9021,
+            28.4812,
+            27.5035,
+            28.0719
           ],
-          "medianMs": 14.471,
-          "minMs": 14.3653,
-          "maxMs": 14.6333
+          "medianMs": 28.0719,
+          "minMs": 27.5035,
+          "maxMs": 33.8939
         },
         "decoded": {
           "runs": 5,
           "samplesMs": [
-            13.0754,
-            14.0771,
-            13.2606,
-            13.0944,
-            14.1595
+            25.8856,
+            26.424,
+            25.7894,
+            25.2033,
+            25.8721
           ],
-          "medianMs": 13.2606,
-          "minMs": 13.0754,
-          "maxMs": 14.1595
+          "medianMs": 25.8721,
+          "minMs": 25.2033,
+          "maxMs": 26.424
         },
         "matches": true,
-        "decodePlusDecodedLookupMedianMs": 33.0115,
+        "decodePlusDecodedLookupMedianMs": 52.6361,
         "outlineOriginal": {
           "runs": 5,
           "samplesMs": [
-            6.2622,
-            5.4518,
-            5.2277,
-            7.0903,
-            5.6755
+            10.471,
+            10.5579,
+            10.6889,
+            10.3975,
+            9.9723
           ],
-          "medianMs": 5.6755,
-          "minMs": 5.2277,
-          "maxMs": 7.0903
+          "medianMs": 10.471,
+          "minMs": 9.9723,
+          "maxMs": 10.6889
         },
         "outlineDecoded": {
           "runs": 5,
           "samplesMs": [
-            7.166,
-            5.8227,
-            9.3993,
-            6.7697,
-            5.884
+            11.5405,
+            9.0674,
+            10.7429,
+            11.9662,
+            11.6405
           ],
-          "medianMs": 6.7697,
-          "minMs": 5.8227,
-          "maxMs": 9.3993
+          "medianMs": 11.5405,
+          "minMs": 9.0674,
+          "maxMs": 11.9662
         },
         "outlineMatches": true
       },
@@ -308,13 +308,13 @@
         "caseId": "self",
         "method": "fresh Node child with --expose-gc; parseSource before baseline; global.gc before baseline, after encode, and after decode; heapUsed deltas include retained encoded buffer and decoded index; maxRSS is process peak including startup/bootstrap compile/parse baseline",
         "gcAvailable": true,
-        "baselineHeapUsedBytes": 40635136,
-        "afterEncodeHeapUsedBytes": 40619776,
-        "afterDecodeHeapUsedBytes": 45055016,
-        "encodedHeapDeltaBytes": -15360,
-        "encodedAndDecodedHeapDeltaBytes": 4419880,
+        "baselineHeapUsedBytes": 40640072,
+        "afterEncodeHeapUsedBytes": 40640208,
+        "afterDecodeHeapUsedBytes": 45074352,
+        "encodedHeapDeltaBytes": 136,
+        "encodedAndDecodedHeapDeltaBytes": 4434280,
         "encodedBufferBytes": 902522,
-        "maxRSSKiB": 362932
+        "maxRSSKiB": 372732
       }
     },
     {
@@ -354,28 +354,28 @@
       "encode": {
         "runs": 5,
         "samplesMs": [
-          5.7462,
-          5.6933,
-          5.6587,
-          5.7855,
-          5.6887
+          10.7152,
+          10.76,
+          7.0574,
+          11.4443,
+          6.7478
         ],
-        "medianMs": 5.6933,
-        "minMs": 5.6587,
-        "maxMs": 5.7855
+        "medianMs": 10.7152,
+        "minMs": 6.7478,
+        "maxMs": 11.4443
       },
       "decode": {
         "runs": 5,
         "samplesMs": [
-          1.0881,
-          1.0417,
-          1.0962,
-          1.0318,
-          1.0181
+          2.1989,
+          2.0071,
+          1.4111,
+          1.4044,
+          1.362
         ],
-        "medianMs": 1.0417,
-        "minMs": 1.0181,
-        "maxMs": 1.0962
+        "medianMs": 1.4111,
+        "minMs": 1.362,
+        "maxMs": 2.1989
       },
       "lookup": {
         "method": "engine lookup(index, source, offset) over fixed probe offsets, original vs decoded index; outline(index, source) also compared",
@@ -396,56 +396,56 @@
         "original": {
           "runs": 5,
           "samplesMs": [
-            1.3714,
-            1.4723,
-            1.2839,
-            1.2606,
-            1.2515
+            1.3401,
+            1.61,
+            1.3772,
+            1.3349,
+            1.2952
           ],
-          "medianMs": 1.2839,
-          "minMs": 1.2515,
-          "maxMs": 1.4723
+          "medianMs": 1.3401,
+          "minMs": 1.2952,
+          "maxMs": 1.61
         },
         "decoded": {
           "runs": 5,
           "samplesMs": [
-            1.261,
-            1.2447,
-            1.6768,
-            1.2531,
-            1.238
+            1.2984,
+            1.2921,
+            1.3417,
+            1.515,
+            2.1267
           ],
-          "medianMs": 1.2531,
-          "minMs": 1.238,
-          "maxMs": 1.6768
+          "medianMs": 1.3417,
+          "minMs": 1.2921,
+          "maxMs": 2.1267
         },
         "matches": true,
-        "decodePlusDecodedLookupMedianMs": 2.2948,
+        "decodePlusDecodedLookupMedianMs": 2.7528,
         "outlineOriginal": {
           "runs": 5,
           "samplesMs": [
-            0.1985,
-            0.192,
-            0.1916,
-            0.1852,
-            0.1912
+            0.22,
+            0.2181,
+            0.2291,
+            0.2179,
+            0.2176
           ],
-          "medianMs": 0.1916,
-          "minMs": 0.1852,
-          "maxMs": 0.1985
+          "medianMs": 0.2181,
+          "minMs": 0.2176,
+          "maxMs": 0.2291
         },
         "outlineDecoded": {
           "runs": 5,
           "samplesMs": [
-            0.1942,
-            0.1682,
-            0.1358,
-            0.1312,
-            0.1269
+            0.2184,
+            0.2187,
+            0.2272,
+            0.2106,
+            0.2188
           ],
-          "medianMs": 0.1358,
-          "minMs": 0.1269,
-          "maxMs": 0.1942
+          "medianMs": 0.2187,
+          "minMs": 0.2106,
+          "maxMs": 0.2272
         },
         "outlineMatches": true
       },
@@ -453,13 +453,13 @@
         "caseId": "score",
         "method": "fresh Node child with --expose-gc; parseSource before baseline; global.gc before baseline, after encode, and after decode; heapUsed deltas include retained encoded buffer and decoded index; maxRSS is process peak including startup/bootstrap compile/parse baseline",
         "gcAvailable": true,
-        "baselineHeapUsedBytes": 29573808,
-        "afterEncodeHeapUsedBytes": 29499248,
-        "afterDecodeHeapUsedBytes": 29819784,
-        "encodedHeapDeltaBytes": -74560,
-        "encodedAndDecodedHeapDeltaBytes": 245976,
+        "baselineHeapUsedBytes": 29588208,
+        "afterEncodeHeapUsedBytes": 29523352,
+        "afterDecodeHeapUsedBytes": 29844568,
+        "encodedHeapDeltaBytes": -64856,
+        "encodedAndDecodedHeapDeltaBytes": 256360,
         "encodedBufferBytes": 54212,
-        "maxRSSKiB": 160812
+        "maxRSSKiB": 163120
       }
     },
     {
@@ -499,28 +499,28 @@
       "encode": {
         "runs": 5,
         "samplesMs": [
-          2.179,
-          2.1782,
-          2.1799,
-          2.2543,
-          2.4053
+          4.0639,
+          4.1112,
+          4.1384,
+          4.0968,
+          4.044
         ],
-        "medianMs": 2.1799,
-        "minMs": 2.1782,
-        "maxMs": 2.4053
+        "medianMs": 4.0968,
+        "minMs": 4.044,
+        "maxMs": 4.1384
       },
       "decode": {
         "runs": 5,
         "samplesMs": [
-          0.4383,
-          0.4313,
-          0.4093,
-          0.4573,
-          0.4557
+          0.9214,
+          0.9371,
+          0.9152,
+          1.0259,
+          0.9047
         ],
-        "medianMs": 0.4383,
-        "minMs": 0.4093,
-        "maxMs": 0.4573
+        "medianMs": 0.9214,
+        "minMs": 0.9047,
+        "maxMs": 1.0259
       },
       "lookup": {
         "method": "engine lookup(index, source, offset) over fixed probe offsets, original vs decoded index; outline(index, source) also compared",
@@ -542,56 +542,56 @@
         "original": {
           "runs": 5,
           "samplesMs": [
-            0.3276,
-            0.312,
-            0.3127,
-            0.3123,
-            0.312
+            0.5973,
+            0.581,
+            0.5784,
+            0.6001,
+            0.5722
           ],
-          "medianMs": 0.3123,
-          "minMs": 0.312,
-          "maxMs": 0.3276
+          "medianMs": 0.581,
+          "minMs": 0.5722,
+          "maxMs": 0.6001
         },
         "decoded": {
           "runs": 5,
           "samplesMs": [
-            0.3153,
-            0.3031,
-            0.3037,
-            0.3159,
-            0.3398
+            0.5722,
+            0.5597,
+            0.5694,
+            0.561,
+            0.5325
           ],
-          "medianMs": 0.3153,
-          "minMs": 0.3031,
-          "maxMs": 0.3398
+          "medianMs": 0.561,
+          "minMs": 0.5325,
+          "maxMs": 0.5722
         },
         "matches": true,
-        "decodePlusDecodedLookupMedianMs": 0.7536,
+        "decodePlusDecodedLookupMedianMs": 1.4824,
         "outlineOriginal": {
           "runs": 5,
           "samplesMs": [
-            0.707,
-            0.1329,
-            0.2074,
-            0.1298,
-            0.1317
+            0.0985,
+            0.086,
+            0.0735,
+            0.0563,
+            0.0568
           ],
-          "medianMs": 0.1329,
-          "minMs": 0.1298,
-          "maxMs": 0.707
+          "medianMs": 0.0735,
+          "minMs": 0.0563,
+          "maxMs": 0.0985
         },
         "outlineDecoded": {
           "runs": 5,
           "samplesMs": [
-            0.1257,
-            0.1891,
-            0.1212,
-            0.1218,
-            0.1372
+            0.0556,
+            0.0535,
+            0.0553,
+            0.0565,
+            0.0684
           ],
-          "medianMs": 0.1257,
-          "minMs": 0.1212,
-          "maxMs": 0.1891
+          "medianMs": 0.0556,
+          "minMs": 0.0535,
+          "maxMs": 0.0684
         },
         "outlineMatches": true
       },
@@ -599,13 +599,13 @@
         "caseId": "branches",
         "method": "fresh Node child with --expose-gc; parseSource before baseline; global.gc before baseline, after encode, and after decode; heapUsed deltas include retained encoded buffer and decoded index; maxRSS is process peak including startup/bootstrap compile/parse baseline",
         "gcAvailable": true,
-        "baselineHeapUsedBytes": 28986064,
-        "afterEncodeHeapUsedBytes": 28994296,
-        "afterDecodeHeapUsedBytes": 29193464,
-        "encodedHeapDeltaBytes": 8232,
-        "encodedAndDecodedHeapDeltaBytes": 207400,
+        "baselineHeapUsedBytes": 28989960,
+        "afterEncodeHeapUsedBytes": 29012248,
+        "afterDecodeHeapUsedBytes": 29205944,
+        "encodedHeapDeltaBytes": 22288,
+        "encodedAndDecodedHeapDeltaBytes": 215984,
         "encodedBufferBytes": 20552,
-        "maxRSSKiB": 149424
+        "maxRSSKiB": 155280
       }
     },
     {
@@ -645,28 +645,28 @@
       "encode": {
         "runs": 5,
         "samplesMs": [
-          1.4054,
-          1.1221,
-          1.1947,
-          1.1728,
-          0.9825
+          1.1382,
+          1.1466,
+          1.1347,
+          1.1437,
+          1.1483
         ],
-        "medianMs": 1.1728,
-        "minMs": 0.9825,
-        "maxMs": 1.4054
+        "medianMs": 1.1437,
+        "minMs": 1.1347,
+        "maxMs": 1.1483
       },
       "decode": {
         "runs": 5,
         "samplesMs": [
-          0.6125,
-          0.4012,
-          0.5826,
-          0.583,
-          0.2522
+          0.3426,
+          0.3636,
+          0.3378,
+          0.3428,
+          0.3431
         ],
-        "medianMs": 0.5826,
-        "minMs": 0.2522,
-        "maxMs": 0.6125
+        "medianMs": 0.3428,
+        "minMs": 0.3378,
+        "maxMs": 0.3636
       },
       "lookup": {
         "method": "engine lookup(index, source, offset) over fixed probe offsets, original vs decoded index; outline(index, source) also compared",
@@ -686,56 +686,56 @@
         "original": {
           "runs": 5,
           "samplesMs": [
-            0.1603,
-            0.1619,
-            0.0916,
-            0.1079,
-            0.1217
+            0.0883,
+            0.0877,
+            0.0861,
+            0.0879,
+            0.0886
           ],
-          "medianMs": 0.1217,
-          "minMs": 0.0916,
-          "maxMs": 0.1619
+          "medianMs": 0.0879,
+          "minMs": 0.0861,
+          "maxMs": 0.0886
         },
         "decoded": {
           "runs": 5,
           "samplesMs": [
-            0.0532,
-            0.0972,
-            0.0524,
-            0.0534,
-            0.0659
+            0.0875,
+            0.123,
+            0.0865,
+            0.1023,
+            0.1049
           ],
-          "medianMs": 0.0534,
-          "minMs": 0.0524,
-          "maxMs": 0.0972
+          "medianMs": 0.1023,
+          "minMs": 0.0865,
+          "maxMs": 0.123
         },
         "matches": true,
-        "decodePlusDecodedLookupMedianMs": 0.636,
+        "decodePlusDecodedLookupMedianMs": 0.4451,
         "outlineOriginal": {
           "runs": 5,
           "samplesMs": [
-            0.0375,
-            0.0348,
-            0.0369,
-            0.0633,
-            0.052
+            0.0322,
+            0.0316,
+            0.031,
+            0.0307,
+            0.0329
           ],
-          "medianMs": 0.0375,
-          "minMs": 0.0348,
-          "maxMs": 0.0633
+          "medianMs": 0.0316,
+          "minMs": 0.0307,
+          "maxMs": 0.0329
         },
         "outlineDecoded": {
           "runs": 5,
           "samplesMs": [
-            0.051,
-            0.0511,
-            0.0516,
-            0.0502,
-            0.0497
+            0.0434,
+            0.0254,
+            0.0282,
+            0.0295,
+            0.0294
           ],
-          "medianMs": 0.051,
-          "minMs": 0.0497,
-          "maxMs": 0.0516
+          "medianMs": 0.0294,
+          "minMs": 0.0254,
+          "maxMs": 0.0434
         },
         "outlineMatches": true
       },
@@ -743,13 +743,13 @@
         "caseId": "equal-token-shallow",
         "method": "fresh Node child with --expose-gc; parseSource before baseline; global.gc before baseline, after encode, and after decode; heapUsed deltas include retained encoded buffer and decoded index; maxRSS is process peak including startup/bootstrap compile/parse baseline",
         "gcAvailable": true,
-        "baselineHeapUsedBytes": 28862728,
-        "afterEncodeHeapUsedBytes": 28872000,
-        "afterDecodeHeapUsedBytes": 28921720,
-        "encodedHeapDeltaBytes": 9272,
-        "encodedAndDecodedHeapDeltaBytes": 58992,
+        "baselineHeapUsedBytes": 28868040,
+        "afterEncodeHeapUsedBytes": 28884104,
+        "afterDecodeHeapUsedBytes": 28934352,
+        "encodedHeapDeltaBytes": 16064,
+        "encodedAndDecodedHeapDeltaBytes": 66312,
         "encodedBufferBytes": 5492,
-        "maxRSSKiB": 147840
+        "maxRSSKiB": 153904
       }
     },
     {
@@ -789,28 +789,28 @@
       "encode": {
         "runs": 5,
         "samplesMs": [
-          2.1179,
-          2.1636,
-          2.2197,
-          2.1663,
-          3.2482
+          3.4208,
+          3.4305,
+          3.4443,
+          3.4334,
+          3.4602
         ],
-        "medianMs": 2.1663,
-        "minMs": 2.1179,
-        "maxMs": 3.2482
+        "medianMs": 3.4334,
+        "minMs": 3.4208,
+        "maxMs": 3.4602
       },
       "decode": {
         "runs": 5,
         "samplesMs": [
-          0.3993,
-          0.3963,
-          0.409,
-          0.394,
-          0.5626
+          0.5931,
+          0.6008,
+          0.5966,
+          0.5923,
+          0.592
         ],
-        "medianMs": 0.3993,
-        "minMs": 0.394,
-        "maxMs": 0.5626
+        "medianMs": 0.5931,
+        "minMs": 0.592,
+        "maxMs": 0.6008
       },
       "lookup": {
         "method": "engine lookup(index, source, offset) over fixed probe offsets, original vs decoded index; outline(index, source) also compared",
@@ -828,56 +828,56 @@
         "original": {
           "runs": 5,
           "samplesMs": [
-            0.9417,
-            0.9491,
-            0.6352,
-            0.5492,
-            0.6154
+            1.0818,
+            0.9972,
+            1.0427,
+            0.9778,
+            0.9728
           ],
-          "medianMs": 0.6352,
-          "minMs": 0.5492,
-          "maxMs": 0.9491
+          "medianMs": 0.9972,
+          "minMs": 0.9728,
+          "maxMs": 1.0818
         },
         "decoded": {
           "runs": 5,
           "samplesMs": [
-            0.8703,
-            0.8471,
-            0.8446,
-            0.8571,
-            0.8175
+            0.8619,
+            0.8661,
+            0.8718,
+            2.4381,
+            0.8518
           ],
-          "medianMs": 0.8471,
-          "minMs": 0.8175,
-          "maxMs": 0.8703
+          "medianMs": 0.8661,
+          "minMs": 0.8518,
+          "maxMs": 2.4381
         },
         "matches": true,
-        "decodePlusDecodedLookupMedianMs": 1.2464,
+        "decodePlusDecodedLookupMedianMs": 1.4592,
         "outlineOriginal": {
           "runs": 5,
           "samplesMs": [
-            0.0691,
-            0.0608,
-            0.0593,
-            0.0599,
-            0.0663
+            0.075,
+            0.0697,
+            0.072,
+            0.0705,
+            0.068
           ],
-          "medianMs": 0.0608,
-          "minMs": 0.0593,
-          "maxMs": 0.0691
+          "medianMs": 0.0705,
+          "minMs": 0.068,
+          "maxMs": 0.075
         },
         "outlineDecoded": {
           "runs": 5,
           "samplesMs": [
-            0.0597,
-            0.0597,
-            0.0676,
-            0.0586,
-            0.0586
+            0.0693,
+            0.067,
+            0.069,
+            0.067,
+            0.0699
           ],
-          "medianMs": 0.0597,
-          "minMs": 0.0586,
-          "maxMs": 0.0676
+          "medianMs": 0.069,
+          "minMs": 0.067,
+          "maxMs": 0.0699
         },
         "outlineMatches": true
       },
@@ -885,13 +885,13 @@
         "caseId": "equal-token-deep",
         "method": "fresh Node child with --expose-gc; parseSource before baseline; global.gc before baseline, after encode, and after decode; heapUsed deltas include retained encoded buffer and decoded index; maxRSS is process peak including startup/bootstrap compile/parse baseline",
         "gcAvailable": true,
-        "baselineHeapUsedBytes": 28928888,
-        "afterEncodeHeapUsedBytes": 28934768,
-        "afterDecodeHeapUsedBytes": 29132504,
-        "encodedHeapDeltaBytes": 5880,
-        "encodedAndDecodedHeapDeltaBytes": 203616,
+        "baselineHeapUsedBytes": 28937928,
+        "afterEncodeHeapUsedBytes": 28958000,
+        "afterDecodeHeapUsedBytes": 29150656,
+        "encodedHeapDeltaBytes": 20072,
+        "encodedAndDecodedHeapDeltaBytes": 212728,
         "encodedBufferBytes": 19352,
-        "maxRSSKiB": 148680
+        "maxRSSKiB": 154920
       }
     },
     {
@@ -931,28 +931,28 @@
       "encode": {
         "runs": 5,
         "samplesMs": [
-          0.0732,
-          0.0715,
-          0.0689,
-          0.0771,
-          0.0705
+          0.0753,
+          0.0735,
+          0.0734,
+          0.0736,
+          0.0717
         ],
-        "medianMs": 0.0715,
-        "minMs": 0.0689,
-        "maxMs": 0.0771
+        "medianMs": 0.0735,
+        "minMs": 0.0717,
+        "maxMs": 0.0753
       },
       "decode": {
         "runs": 5,
         "samplesMs": [
-          0.0371,
-          0.0366,
-          0.0355,
-          0.0338,
-          0.034
+          0.0561,
+          0.0554,
+          0.0519,
+          0.0519,
+          0.0523
         ],
-        "medianMs": 0.0355,
-        "minMs": 0.0338,
-        "maxMs": 0.0371
+        "medianMs": 0.0523,
+        "minMs": 0.0519,
+        "maxMs": 0.0561
       },
       "lookup": {
         "method": "engine lookup(index, source, offset) over fixed probe offsets, original vs decoded index; outline(index, source) also compared",
@@ -971,56 +971,56 @@
         "original": {
           "runs": 5,
           "samplesMs": [
-            0.0145,
-            0.0194,
-            0.0168,
-            0.0169,
-            0.0129
+            0.0139,
+            0.013,
+            0.0129,
+            0.0127,
+            0.0128
           ],
-          "medianMs": 0.0168,
-          "minMs": 0.0129,
-          "maxMs": 0.0194
+          "medianMs": 0.0129,
+          "minMs": 0.0127,
+          "maxMs": 0.0139
         },
         "decoded": {
           "runs": 5,
           "samplesMs": [
-            0.0142,
-            0.0122,
-            0.0155,
+            0.0126,
+            0.0137,
             0.0127,
-            0.012
+            0.0124,
+            0.0126
           ],
-          "medianMs": 0.0127,
-          "minMs": 0.012,
-          "maxMs": 0.0155
+          "medianMs": 0.0126,
+          "minMs": 0.0124,
+          "maxMs": 0.0137
         },
         "matches": true,
-        "decodePlusDecodedLookupMedianMs": 0.0482,
+        "decodePlusDecodedLookupMedianMs": 0.0649,
         "outlineOriginal": {
           "runs": 5,
           "samplesMs": [
-            0.0024,
-            0.002,
-            0.0018,
-            0.0018,
-            0.0017
+            0.0028,
+            0.0022,
+            0.0022,
+            0.0019,
+            0.0019
           ],
-          "medianMs": 0.0018,
-          "minMs": 0.0017,
-          "maxMs": 0.0024
+          "medianMs": 0.0022,
+          "minMs": 0.0019,
+          "maxMs": 0.0028
         },
         "outlineDecoded": {
           "runs": 5,
           "samplesMs": [
+            0.002,
+            0.0019,
             0.0018,
-            0.0017,
             0.0018,
-            0.0018,
-            0.0216
+            0.0019
           ],
-          "medianMs": 0.0018,
-          "minMs": 0.0017,
-          "maxMs": 0.0216
+          "medianMs": 0.0019,
+          "minMs": 0.0018,
+          "maxMs": 0.002
         },
         "outlineMatches": true
       },
@@ -1028,13 +1028,13 @@
         "caseId": "unicode",
         "method": "fresh Node child with --expose-gc; parseSource before baseline; global.gc before baseline, after encode, and after decode; heapUsed deltas include retained encoded buffer and decoded index; maxRSS is process peak including startup/bootstrap compile/parse baseline",
         "gcAvailable": true,
-        "baselineHeapUsedBytes": 28644656,
-        "afterEncodeHeapUsedBytes": 28784784,
-        "afterDecodeHeapUsedBytes": 28686176,
-        "encodedHeapDeltaBytes": 140128,
-        "encodedAndDecodedHeapDeltaBytes": 41520,
+        "baselineHeapUsedBytes": 28697976,
+        "afterEncodeHeapUsedBytes": 28635136,
+        "afterDecodeHeapUsedBytes": 28698704,
+        "encodedHeapDeltaBytes": -62840,
+        "encodedAndDecodedHeapDeltaBytes": 728,
         "encodedBufferBytes": 452,
-        "maxRSSKiB": 144052
+        "maxRSSKiB": 154080
       }
     },
     {
@@ -1074,28 +1074,28 @@
       "encode": {
         "runs": 5,
         "samplesMs": [
-          0.0205,
-          0.018,
-          0.056,
-          0.0296,
-          0.0444
+          0.0162,
+          0.0147,
+          0.046,
+          0.0147,
+          0.0146
         ],
-        "medianMs": 0.0296,
-        "minMs": 0.018,
-        "maxMs": 0.056
+        "medianMs": 0.0147,
+        "minMs": 0.0146,
+        "maxMs": 0.046
       },
       "decode": {
         "runs": 5,
         "samplesMs": [
-          0.0196,
-          0.0202,
-          0.0304,
-          0.0299,
-          0.0336
+          0.018,
+          0.0149,
+          0.0176,
+          0.0152,
+          0.0148
         ],
-        "medianMs": 0.0299,
-        "minMs": 0.0196,
-        "maxMs": 0.0336
+        "medianMs": 0.0152,
+        "minMs": 0.0148,
+        "maxMs": 0.018
       },
       "lookup": {
         "method": "engine lookup(index, source, offset) over fixed probe offsets, original vs decoded index; outline(index, source) also compared",
@@ -1106,56 +1106,56 @@
         "original": {
           "runs": 5,
           "samplesMs": [
-            0.0016,
+            0.0014,
             0.0009,
-            0.001,
             0.0009,
-            0.0009
+            0.0009,
+            0.0008
           ],
           "medianMs": 0.0009,
-          "minMs": 0.0009,
-          "maxMs": 0.0016
+          "minMs": 0.0008,
+          "maxMs": 0.0014
         },
         "decoded": {
           "runs": 5,
           "samplesMs": [
-            0.0008,
-            0.0008,
+            0.0011,
+            0.0012,
             0.0009,
-            0.0009,
+            0.0008,
             0.0009
           ],
           "medianMs": 0.0009,
           "minMs": 0.0008,
-          "maxMs": 0.0009
+          "maxMs": 0.0012
         },
         "matches": true,
-        "decodePlusDecodedLookupMedianMs": 0.0308,
+        "decodePlusDecodedLookupMedianMs": 0.0161,
         "outlineOriginal": {
           "runs": 5,
           "samplesMs": [
-            0.0006,
-            0.0004,
-            0.0004,
-            0.0004,
-            0.002
+            0.0008,
+            0.0011,
+            0.0007,
+            0.0005,
+            0.0018
           ],
-          "medianMs": 0.0004,
-          "minMs": 0.0004,
-          "maxMs": 0.002
+          "medianMs": 0.0008,
+          "minMs": 0.0005,
+          "maxMs": 0.0018
         },
         "outlineDecoded": {
           "runs": 5,
           "samplesMs": [
-            0.0014,
+            0.0009,
+            0.0008,
             0.0006,
             0.0006,
-            0.0006,
-            0.0006
+            0.0005
           ],
           "medianMs": 0.0006,
-          "minMs": 0.0006,
-          "maxMs": 0.0014
+          "minMs": 0.0005,
+          "maxMs": 0.0009
         },
         "outlineMatches": true
       },
@@ -1163,13 +1163,13 @@
         "caseId": "empty",
         "method": "fresh Node child with --expose-gc; parseSource before baseline; global.gc before baseline, after encode, and after decode; heapUsed deltas include retained encoded buffer and decoded index; maxRSS is process peak including startup/bootstrap compile/parse baseline",
         "gcAvailable": true,
-        "baselineHeapUsedBytes": 28554248,
-        "afterEncodeHeapUsedBytes": 28524304,
-        "afterDecodeHeapUsedBytes": 28563400,
-        "encodedHeapDeltaBytes": -29944,
-        "encodedAndDecodedHeapDeltaBytes": 9152,
+        "baselineHeapUsedBytes": 28557824,
+        "afterEncodeHeapUsedBytes": 28528504,
+        "afterDecodeHeapUsedBytes": 28567504,
+        "encodedHeapDeltaBytes": -29320,
+        "encodedAndDecodedHeapDeltaBytes": 9680,
         "encodedBufferBytes": 92,
-        "maxRSSKiB": 144788
+        "maxRSSKiB": 152580
       }
     }
   ],
@@ -1283,28 +1283,28 @@
     "encode": {
       "runs": 5,
       "samplesMs": [
-        601.5408,
-        556.8786,
-        600.4585,
-        553.9694,
-        587.8991
+        878.9693,
+        750.1883,
+        966.2824,
+        997.2413,
+        849.37
       ],
-      "medianMs": 587.8991,
-      "minMs": 553.9694,
-      "maxMs": 601.5408
+      "medianMs": 878.9693,
+      "minMs": 750.1883,
+      "maxMs": 997.2413
     },
     "decode": {
       "runs": 5,
       "samplesMs": [
-        77.2228,
-        120.5454,
-        76.8042,
-        74.0457,
-        73.3519
+        132.2039,
+        146.1414,
+        133.528,
+        166.2422,
+        142.705
       ],
-      "medianMs": 76.8042,
-      "minMs": 73.3519,
-      "maxMs": 120.5454
+      "medianMs": 142.705,
+      "minMs": 132.2039,
+      "maxMs": 166.2422
     }
   },
   "adversarialCase": {

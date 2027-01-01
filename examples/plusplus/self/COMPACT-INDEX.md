@@ -47,6 +47,8 @@ Decode validates all lengths and ranges **before** allocating the node array:
 
 Encode validates the index and token table before writing any buffer, rejecting malformed metadata, extra/missing node fields, wrong dense IDs/aliases, invalid parents/orders/depths, token/source bounds, name ranges, unknown kinds, stale token counts and non-string errors.
 
+Both directions check token spellings against the source and require an active parent in preorder. Child spans stay within their parent and siblings cannot overlap. Diagnostic text preserves a leading Unicode byte order mark. Encoding rejects unpaired surrogates in UTF-8 diagnostics.
+
 ## Round-trip coverage
 
 `compact-index-check.mjs` verifies every node field, all aliases, derived source bounds and source slices for:
@@ -62,23 +64,23 @@ Lookup and outline results on the decoded index match the original index. The ch
 
 ## Measurements
 
-Node `v24.22.3`, win32 x64, AMD Ryzen 9 3900X 12-Core Processor (24 logical CPUs), 34,265,292,800 bytes memory. Full raw samples are in `compact-index-report.json`.
+Node `v24.22.3`, win32 x64, AMD Ryzen 9 3900X 12-Core Processor (24 logical CPUs), 34,265,292,800 bytes memory. Some verification ran concurrently, so elapsed times are illustrative. Full raw samples are in `compact-index-report.json`.
 
 | Case | Nodes | JSON bytes | Compact bytes (incl. metadata) | Savings | Encode median ms | Decode median ms | Peak child RSS KiB |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `self` | 30,081 | 6,033,545 | 902,522 | 85.04% | 105.141 | 19.751 | 362,932 |
-| `score` | 1,804 | 344,923 | 54,212 | 84.28% | 5.693 | 1.042 | 160,812 |
-| `branches` | 682 | 128,568 | 20,552 | 84.01% | 2.180 | 0.438 | 149,424 |
-| `equal-token-shallow` | 180 | 33,062 | 5,492 | 83.39% | 1.173 | 0.583 | 147,840 |
-| `equal-token-deep` | 642 | 118,840 | 19,352 | 83.72% | 2.166 | 0.399 | 148,680 |
-| `unicode` | 12 | 2,172 | 452 | 79.19% | 0.072 | 0.036 | 144,052 |
-| `empty` | 0 | 76 | 92 | −21.05% | 0.030 | 0.030 | 144,788 |
+| `self` | 30,081 | 6,033,545 | 902,522 | 85.04% | 154.409 | 26.764 | 372,732 |
+| `score` | 1,804 | 344,923 | 54,212 | 84.28% | 10.715 | 1.411 | 163,120 |
+| `branches` | 682 | 128,568 | 20,552 | 84.01% | 4.097 | 0.921 | 155,280 |
+| `equal-token-shallow` | 180 | 33,062 | 5,492 | 83.39% | 1.144 | 0.343 | 153,904 |
+| `equal-token-deep` | 642 | 118,840 | 19,352 | 83.72% | 3.433 | 0.593 | 154,920 |
+| `unicode` | 12 | 2,172 | 452 | 79.19% | 0.073 | 0.052 | 154,080 |
+| `empty` | 0 | 76 | 92 | −21.05% | 0.015 | 0.015 | 152,580 |
 
-**Accepted corpus aggregate (89 files):** 189,057 nodes, 73,796 tokens; ordinary JSON **36,928,712** bytes vs compact **5,679,898** bytes including **8,188** bytes metadata and **5,671,710** bytes columns; savings **31,248,814** bytes (**84.62%**). Five-run aggregate encode median **587.899 ms**, decode median **76.804 ms**.
+**Accepted corpus aggregate (89 files):** 189,057 nodes, 73,796 tokens; ordinary JSON **36,928,712** bytes vs compact **5,679,898** bytes including **8,188** bytes metadata and **5,671,710** bytes columns; savings **31,248,814** bytes (**84.62%**). Five-run aggregate encode median **878.969 ms**, decode median **142.705 ms**.
 
-**Self metadata breakdown:** 92-byte header, 0 error bytes/padding, 902,430 column bytes (30 × 30,081), total 902,522 bytes. Lookup over 12 probe offsets: original median 14.471 ms, decoded 13.261 ms; decode + decoded lookup 33.012 ms. Outline: original 5.676 ms, decoded 6.770 ms; both results match.
+**Self metadata breakdown:** 92-byte header, 0 error bytes/padding, 902,430 column bytes (30 × 30,081), total 902,522 bytes. Lookup over 12 probe offsets took 28.072 ms on the original and 25.872 ms on the decoded index. The sum of decode and lookup medians was 52.636 ms. Outline medians were 10.471 ms and 11.540 ms respectively. Results matched.
 
-**Memory method:** fresh Node child with `--expose-gc`; `maxRSS` includes process startup, bootstrap compile and parse baseline. Self encoded heap delta after GC was small/noisy (−15,360 bytes), while encoded buffer + decoded index delta was 4,419,880 bytes; empty input's buffer is 92 bytes. Heap deltas are retained in the JSON report.
+**Memory method:** fresh Node child with `--expose-gc`; `maxRSS` includes process startup, bootstrap compile and parse baseline. After garbage collection, the heap delta for the encoded self index was 136 bytes and the delta with the decoded index retained was 4,434,280 bytes. Heap deltas can be noisy.
 
 ## Optionality and adversarial case
 

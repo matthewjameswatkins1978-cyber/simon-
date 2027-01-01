@@ -367,6 +367,25 @@ expectError("INVALID_KIND", () => decodeCompactIndex(b, { source: unicodeFixture
 b = copy(buffer); headerView(b).setUint16(kindBase, 0xffff, true);
 expectError("INVALID_KIND", () => decodeCompactIndex(b, { source: unicodeFixtureSource, tokens: unicodeSummary.tokens }), "max kind id");
 
+// A previous root can have a parent at the right depth and the next available order.
+const twoSource = "fn f()->num {1}\nfn g()->num {2}";
+const two = parseSource(twoSource);
+const twoContext = { source: twoSource, tokens: two.tokens };
+const moved = structuredClone(two.index);
+const tail = moved.nodes.at(-1);
+const earlier = moved.nodes.find((n) => n.depth === tail.depth);
+tail.parent = earlier.parent;
+tail.order = tail.childOrder = 1;
+expectError("INVALID_PARENT", () => encodeCompactIndex(moved, two.tokens, twoSource), "closed parent on encode");
+const shifted = encodeCompactIndex(two.index, two.tokens, twoSource);
+shifted.writeInt32LE(tail.parent, HEADER_BYTES + tail.id * 4);
+shifted.writeUInt32LE(1, HEADER_BYTES + (moved.nodeCount + tail.id) * 4);
+expectError("INVALID_PARENT", () => decodeCompactIndex(shifted, twoContext), "closed parent on decode");
+expectError("STALE_TOKENS", () => encodeCompactIndex(two.index, two.tokens, twoSource.replace("f()", "h()")), "stale spellings on encode");
+const bomError = { ...paddedIndex, errors: ["\ufeffmessage"] };
+assert.deepEqual(decodeCompactIndex(encodeCompactIndex(bomError, emptyParsed.tokens, ""), { source: "", tokens: emptyParsed.tokens }), bomError);
+expectError("INVALID_ERRORS", () => encodeCompactIndex({ ...paddedIndex, errors: ["\ud800"] }, emptyParsed.tokens, ""), "lossy UTF-8");
+
 // Encoder rejects invalid index/tokens/ranges before writing a buffer.
 const small = roundTrip("encoder-validation", readFileSync(fixtureFiles[0], "utf8"));
 const smallIndex = small.index;

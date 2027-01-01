@@ -188,6 +188,7 @@ function errorMetadataSize(errors) {
   for (let i = 0; i < errors.length; i++) {
     const text = errors[i];
     ensure(typeof text === "string", "INVALID_ERRORS", "error " + i + " must be text");
+    ensure(text.isWellFormed(), "INVALID_ERRORS", "Unpaired surrogate in error metadata");
     const length = Buffer.byteLength(text, "utf8");
     ensure(length <= UINT32_MAX, "INVALID_ERRORS", "error " + i + " exceeds uint32 byte length");
     bytes += ERROR_LENGTH_BYTES + length;
@@ -208,6 +209,31 @@ function columnOffsets(nodeCount, columnsStart) {
     cursor += COLUMN_SPECS[key].bytes * nodeCount;
   }
   return { offsets, end: cursor };
+}
+
+// Digest equality cannot establish that the caller paired the right input and tokens.
+function checkSpellings(tokens, source) {
+  let end = 0;
+  for (const t of tokens) {
+    ensure(t.start >= end && source.slice(t.start, t.end) === t.raw,
+      "STALE_TOKENS", "Token spelling or position disagrees with the source");
+    end = t.end;
+  }
+  ensure(tokens.at(-1).kind === "eof" && tokens.at(-1).start === source.length,
+    "INVALID_TOKENS", "Missing final EOF at source end");
+}
+
+// Only the current preorder path can supply a parent.
+function checkPath(path, id, parent, depth, start, end) {
+  ensure(depth <= path.length, "INVALID_PARENT", "Missing ancestor at node " + id);
+  const owner = depth ? path[depth - 1] : null;
+  ensure((owner?.id ?? ROOT_SENTINEL) === parent, "INVALID_PARENT", "Closed parent at node " + id);
+  ensure(!owner || (owner.start <= start && end <= owner.end),
+    "INVALID_TOKEN_RANGE", "Child exceeds parent at node " + id);
+  ensure(!path[depth] || path[depth].end <= start,
+    "INVALID_TOKEN_RANGE", "Overlapping siblings at node " + id);
+  path.length = depth;
+  path.push({ id, start, end });
 }
 
 function tokenSpanKeys(tokens) {
@@ -236,6 +262,7 @@ function validateNodesForEncode(index, tokens, source) {
   const tokenCount = tokens.length;
   const spanKeys = tokenSpanKeys(tokens);
   const seenOrder = new Map();
+  const path = [];
   const expectedKeys = NODE_FIELDS.join(",");
   for (let i = 0; i < nodes.length; i++) {
     const node = nodes[i];
@@ -266,6 +293,7 @@ function validateNodesForEncode(index, tokens, source) {
       "INVALID_TOKEN_RANGE", "node " + i + " endToken outside non-EOF token range");
     ensure(node.tokenStart === node.startToken && node.tokenEnd === node.endToken,
       "INVALID_NODE_ALIAS", "node " + i + " token aliases mismatch");
+    checkPath(path, i, node.parent, node.depth, node.startToken, node.endToken);
     const start = tokens[node.startToken].start;
     const end = tokens[node.endToken - 1].end;
     ensure(node.start === start && node.end === end,
@@ -386,6 +414,7 @@ export function inspectCompactIndex(input) {
 
 export function encodeCompactIndex(index, tokens, source) {
   validateIndexMetadata(index, tokens, source);
+  checkSpellings(tokens, source);
   validateNodesForEncode(index, tokens, source);
   const errors = index.errors;
   const errorBytes = errorMetadataSize(errors);
@@ -452,11 +481,13 @@ export function decodeCompactIndex(input, context) {
   ensure(header.tokensSha.equals(tokenIdentitySha256(tokens)), "STALE_TOKENS", "token table identity does not match compact header");
 
   const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+  checkSpellings(tokens, source);
   const nodeCount = header.nodeCount;
   const tokenCount = tokens.length;
   const columns = columnOffsets(nodeCount, header.columnsStart);
   const spanKeys = tokenSpanKeys(tokens);
   const seenOrder = new Map();
+  const path = [];
 
   // Validate every length, sentinel and range from raw columns before allocating nodes.
   for (let i = 0; i < nodeCount; i++) {
@@ -480,6 +511,7 @@ export function decodeCompactIndex(input, context) {
     ensure(startToken < tokenCount, "INVALID_TOKEN_RANGE", "node " + i + " startToken outside token table");
     ensure(endToken > startToken && endToken <= tokenCount - 1,
       "INVALID_TOKEN_RANGE", "node " + i + " endToken outside non-EOF tokens");
+    checkPath(path, i, parent, depth, startToken, endToken);
     const derivedStart = tokens[startToken].start;
     const derivedEnd = tokens[endToken - 1].end;
     ensure(derivedStart >= 0 && derivedEnd >= derivedStart && derivedEnd <= source.length,
@@ -498,7 +530,7 @@ export function decodeCompactIndex(input, context) {
   }
 
   // Decode errors only after metadata and column lengths/ranges pass validation.
-  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
   const errors = [];
   let cursor = HEADER_BYTES;
   for (let i = 0; i < header.errorCount; i++) {
