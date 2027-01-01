@@ -4,11 +4,11 @@
   "counts": {
     "missed-valid": 0,
     "accepted-invalid": 0,
-    "agreement": 132,
+    "agreement": 133,
     "execution-error": 0,
-    "both-accept": 88,
+    "both-accept": 89,
     "both-reject": 44,
-    "total": 132
+    "total": 133
   },
   "nonStandaloneCount": 44,
   "nonStandalone": [
@@ -2422,6 +2422,21 @@
     },
     {
       "path": "examples/plusplus/self/parse.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/plusplus/self/resolver.simon",
       "verdict": "agreement",
       "detail": "both-accept",
       "reference": {

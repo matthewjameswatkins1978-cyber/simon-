@@ -5,19 +5,21 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 export const limits = Object.freeze({
-  maxSourceBytes: 40960,
-  maxStringLength: 40960,
+  maxSourceBytes: 73728,
+  maxStringLength: 73728,
   maxListLength: 400000,
-  maxAstNodes: 12000,
-  maxFuel: 110000000,
+  maxAstNodes: 18000,
+  maxFuel: 150000000,
   maxStateBytes: 12000000,
-  maxAllocations: 3000000,
+  maxAllocations: 5000000,
   maxNesting: 64,
 });
 export const read = (name) =>
   readFileSync(new URL(name, import.meta.url), "utf8");
 export const source = read("parse.simon");
-const program = checkPure(source, { libraries: [STD_TEXT], limits });
+export const resolverSource = read("resolver.simon");
+const bootstrapSource = source + "\n" + resolverSource;
+const program = checkPure(bootstrapSource, { libraries: [STD_TEXT], limits });
 if (program.status !== "valid")
   throw Error(JSON.stringify(program.diagnostics.slice(0, 3)));
 const budgetCodes = new Set([
@@ -103,7 +105,68 @@ export function parseSource(text, overrideLimits) {
       p.metrics,
     );
   }
-  return { ...s, ...d, diagnostic: d, metrics: p.metrics };
+  const result = { ...s, ...d, diagnostic: d, metrics: p.metrics };
+  let cachedResolution = null;
+  Object.defineProperty(result, "resolution", {
+    enumerable: true,
+    configurable: true,
+    get() {
+      if (cachedResolution === null) cachedResolution = resolveText(text, overrideLimits);
+      return cachedResolution;
+    },
+  });
+  return result;
+}
+function emptyResolution(message = "", code = "") {
+  const totals = { references: 0, resolved: 0, deferred: 0, error: 0, builtin: 0, constructor: 0, typeRefs: 0, fieldLabels: 0, namedArgLabels: 0 };
+  const errors = code ? [{ id: 0, code, name: "", message, start: 0, end: 0, startToken: 0, endToken: 0 }] : [];
+  return { scopes: [], declarations: [], references: [], errors, totals, valid: false };
+}
+function projectResolution(b) {
+  return {
+    scopes: (b.scopes ?? []).map((x) => ({ id: x.id, parent: x.pa, kind: x.ki, owner: x.ow, start: x.s, end: x.e, startToken: x.ts, endToken: x.te })),
+    declarations: (b.decls ?? []).map((x) => ({ id: x.id, name: x.nm, kind: x.ki, scope: x.sc, node: x.no, exported: x.ex, duplicate: x.du, start: x.s, end: x.e, startToken: x.ts, endToken: x.te, nameStart: x.ns, nameEnd: x.ne })),
+    references: (b.refs ?? []).map((x) => ({ id: x.id, name: x.nm, role: x.ro, category: x.ca, scope: x.sc, target: x.ta, start: x.s, end: x.e, startToken: x.ts, endToken: x.te, reason: x.rs })),
+    errors: (b.errs ?? []).map((x) => ({ id: x.id, code: x.cd, name: x.nm, message: x.ms, start: x.s, end: x.e, startToken: x.ts, endToken: x.te })),
+    totals: {
+      references: b.to.refs, resolved: b.to.res, deferred: b.to.def, error: b.to.err, builtin: b.to.bi,
+      constructor: b.to.co, typeRefs: b.to.ty, fieldLabels: b.to.fl, namedArgLabels: b.to.na,
+    },
+    valid: Boolean(b.va),
+  };
+}
+function resolveText(text, overrideLimits) {
+  let p;
+  try {
+    p = plan(program, "resolve", { source: text }, null, overrideLimits);
+  } catch (err) {
+    return emptyResolution(err instanceof Error ? err.message : String(err), "INTERNAL_ERROR");
+  }
+  if (!p.ok) {
+    const err = p.error ?? {};
+    const code = typeof err.code === "string" && err.code ? err.code : "RESOLVE_REFUSED";
+    return emptyResolution(typeof err.message === "string" ? err.message : code, code);
+  }
+  if (p.actions.length) return emptyResolution("Unexpected action from resolver", "INTERNAL_ERROR");
+  const b = p.state;
+  if (!b || !Array.isArray(b.scopes) || !Array.isArray(b.decls) || !Array.isArray(b.refs) || !Array.isArray(b.errs) || !b.to) {
+    return emptyResolution("Unstructured resolver result", "INTERNAL_ERROR");
+  }
+  return { ...projectResolution(b), metrics: p.metrics };
+}
+export function resolveSource(text, overrideLimits) {
+  const result = parseSource(text, overrideLimits);
+  const resolution = result.resolution;
+  return { ...result, resolution };
+}
+export function definitionAt(result, offset) {
+  const res = result.resolution;
+  const refs = res?.references ?? [];
+  const reference = refs.find((r) => r.start <= offset && offset < r.end) ?? null;
+  const declaration = reference && reference.category === "resolved" && reference.target >= 0
+    ? (res.declarations.find((d) => d.id === reference.target) ?? null)
+    : null;
+  return { reference, declaration };
 }
 export function formatDiagnostic(result, text, name = "parse.simon") {
   if (result.ok) return "";
