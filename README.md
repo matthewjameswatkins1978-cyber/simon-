@@ -11,12 +11,13 @@ Run these commands from the repository root with Node.js and npm.
 ```sh
 npm ci
 npm run build
+node examples/plusplus/self/engine.mjs
 node examples/plusplus/demo.mjs
 node examples/plusplus/compare.mjs
 npm test
 ```
 
-The score reader, arithmetic lexer and two-stack parser are written in SIMON. The parser handles a small expression grammar. Full self-hosting remains a long-term goal. The package name stays simon-lang for compatibility.
+The [self-parsing example](examples/plusplus/self/README.md) reads its own source and produces a syntax tree in SIMON. The grammar covers its own implementation and the four Simon++ examples. The existing TypeScript runtime still bootstraps the parser. The package name stays simon-lang for compatibility.
 
 ## SIMON project guides
 

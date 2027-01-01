@@ -1,0 +1,230 @@
+// Source spans are half-open UTF-16 offsets. Retain the original spelling.
+type Token={kind:text,raw:text,start:num,end:num}
+type Scan={src:text,i:num,first:num,mode:text}
+type Step={done:bool,value:Scan,emit:list<Token>}
+
+fn letter(c:text)->bool {
+ c!="" && text.contains("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_",c)
+}
+fn digit(c:text)->bool { c!="" && text.contains("0123456789",c) }
+fn word(raw:text)->text {
+ match raw {
+  "type" | "fn" | "on" | "let" | "if" | "else" | "match" => raw,
+  "true" | "false" => "bool",
+  _ => "id"
+ }
+}
+fn move(s:Scan,i:num,mode:text)->Step {
+ {done:false,value:{..s,i:i,mode:mode},emit:[]}
+}
+fn send(s:Scan,j:num,k:text)->Step {
+ let raw=text.slice(s.src,s.first,j)
+ let kind=if k=="num" && !text.decimal(raw).ok {"invalid"} else {k}
+ let token={kind:kind,raw:raw,start:s.first,end:j}
+ {done:kind=="eof" || kind=="invalid",value:{..s,i:j,first:j,mode:""},emit:[token]}
+}
+fn start(s:Scan,c:text,j:num)->Step {
+ if c=="" {send(s,j,"eof")} else {
+ if text.contains(" \r\n\t",c) {move({..s,first:j},j,"")} else {
+ if letter(c) {move(s,j,"word")} else {
+ if digit(c) {move(s,j,"integer")} else {
+ if c=="\"" {move(s,j,"string")} else {
+ let next=text.cursor(s.src,j)
+ let pair=c++next.char
+ match pair {
+  "//" => move(s,next.next,"comment"),
+  "->" | "=>" | "|>" | ".." | "++" | "==" | "!=" | "<=" | ">=" | "&&" | "||" => send(s,next.next,pair),
+  _ => if text.contains("+-*/%<>!=(){}[],:.@|",c) {send(s,j,c)} else {send(s,j,"invalid")}
+ }
+ }}}}}
+}
+fn advance(s:Scan)->Step {
+ let cursor=text.cursor(s.src,s.i)
+ let c=cursor.char
+ let j=cursor.next
+ match s.mode {
+  "word" => if letter(c) || digit(c) {move(s,j,"word")} else {send(s,s.i,word(text.slice(s.src,s.first,s.i)))},
+  "integer" | "fraction" => {
+   if digit(c) {move(s,j,s.mode)} else {
+   if s.mode=="integer" && c=="." && digit(text.cursor(s.src,j).char) {move(s,j,"fraction")} else {
+   if c=="e" || c=="E" {move(s,j,"exp")} else {send(s,s.i,"num")}
+   }}
+  },
+  "exp" => if c=="+" || c=="-" {move(s,j,"sign")} else {if digit(c) {move(s,j,"digits")} else {send(s,j,"invalid")}},
+  "sign" => if digit(c) {move(s,j,"digits")} else {send(s,j,"invalid")},
+  "digits" => if digit(c) {move(s,j,"digits")} else {send(s,s.i,"num")},
+  "string" => match c {
+   "" | "\n" => send(s,j,"invalid"),
+   "\"" => send(s,j,"str"),
+   "\\" => move(s,j,"escape"),
+   _ => move(s,j,"string")
+  },
+  "escape" => if contains(["n","t","r","\"","\\"],c) {move(s,j,"string")} else {send(s,j,"invalid")},
+  "comment" => if c=="" || c=="\n" {move({..s,first:j},j,"")} else {move(s,j,"comment")},
+  _ => start(s,c,j)
+ }
+}
+fn tokenize(source:text)->list<Token> {
+ let initial={src:source,i:0,first:0,mode:""}
+ let scanResult=collect_steps(2*str_len(source)+2,initial,advance)
+ scanResult.items
+}
+
+// Predictive parser. Uppercase names are productions. Lowercase names and
+// punctuation are terminals. An empty expansion is epsilon.
+type Event={name:text,index:num}
+type Parse={tokens:list<Token>,i:num,pending:list<text>}
+type ParseStep={done:bool,value:Parse,emit:list<Event>}
+
+fn skip()->list<text> { [] }
+fn fail()->list<text> { ["valid syntax"] }
+fn declaration(k:text)->list<text> {
+ match k {
+  "type" => ["Alias","Program"],
+  "fn" => ["Function","Program"],
+  "on" => ["Handler","Program"],
+  "eof" => ["eof"],
+  _ => fail()
+ }
+}
+fn types(r:text,k:text)->list<text> {
+ match r {
+  "Alias" => ["type","id","=","Type"],
+  "Function" => ["fn","Signature","Body"],
+  "Handler" => ["on","Signature","Body"],
+  "Signature" => ["id","(","Parameters",")","->","Type"],
+  "Parameters" => if k==")" {skip()} else {["Parameter","MoreParams"]},
+  "Parameter" => ["id",":","Type","Default"],
+  "Default" => if k=="=" {["=","Expr"]} else {skip()},
+  "MoreParams" => if k=="," {[",","Parameters"]} else {skip()},
+  "Type" => if k=="{" {["{","Fields","}"]} else {["id","Generic"]},
+  "Generic" => if k=="<" {["<","Type",">"]} else {skip()},
+  "Fields" => if k=="}" {skip()} else {["id",":","Type","MoreFields"]},
+  "MoreFields" => if k=="," {[",","Fields"]} else {skip()},
+  _ => fail()
+ }
+}
+fn blocks(r:text,k:text)->list<text> {
+ match r {
+  "Body" => if k=="=" {["=","Expr"]} else {["Block"]},
+  "Block" => ["{","Bindings","Expr","}"],
+  "Bindings" => if k=="let" {["Binding","Bindings"]} else {skip()},
+  "Binding" => ["let","id","=","Expr"],
+  "If" => ["if","Expr","Block","else","Block"],
+  "Match" => ["match","Expr","{","Arm","MoreArms","}"],
+  "Arm" => ["Pattern","Alternatives","=>","ArmBody"],
+  "Alternatives" => if k=="|" {["|","Pattern","Alternatives"]} else {skip()},
+  "ArmBody" => if k=="{" {["Block"]} else {["Expr"]},
+  "MoreArms" => if k=="," {[",","NextArm"]} else {skip()},
+  "NextArm" => if k=="}" {skip()} else {["Arm","MoreArms"]},
+  "Pattern" => match k {
+    "id" => ["id","Payload"],
+    "num" | "str" | "bool" => [k],
+    "-" => ["-","num"],
+    _ => fail()
+  },
+  "Payload" => if k=="(" {["(","Pattern",")"]} else {skip()},
+  _ => fail()
+ }
+}
+fn atom(k:text)->list<text> {
+ match k {
+  "id" => ["id"],
+  "str" | "num" | "bool" => [k],
+  "if" => ["If"],
+  "match" => ["Match"],
+  "(" => ["(","Expr",")"],
+  "[" => ["[","Elements","]"],
+  "{" => ["Record"],
+  _ => fail()
+ }
+}
+fn data(r:text,k:text)->list<text> {
+ match r {
+  "Atom" => atom(k),
+  "Suffix" => match k {
+   "." => [".","id","Suffix"],
+   "(" => ["Call","Suffix"],
+   _ => skip()
+  },
+  "Call" => ["(","Arguments",")"],
+  "Arguments" => if k==")" {skip()} else {["Expr","MoreArgs"]},
+  "MoreArgs" => if k=="," {[",","Arguments"]} else {skip()},
+  "Elements" => if k=="]" {skip()} else {["Expr","MoreElements"]},
+  "MoreElements" => if k=="," {[",","Elements"]} else {skip()},
+  "Record" => ["{","Members","}"],
+  "Members" => match k {
+   "}" => skip(),
+   ".." => ["..","id","MoreMembers"],
+   _ => ["id","MemberValue","MoreMembers"]
+  },
+  "MemberValue" => if k==":" {[":","Expr"]} else {skip()},
+  "MoreMembers" => if k=="," {[",","Members"]} else {skip()},
+  _ => fail()
+ }
+}
+// A head and a sequence of tails give left-associative operators at each level.
+fn grammar(r:text,k:text)->list<text> {
+ match r {
+  "Program" => declaration(k),
+  "Alias" | "Function" | "Handler" | "Signature" | "Parameters" | "Parameter" | "Default" | "MoreParams" | "Type" | "Generic" | "Fields" | "MoreFields" => types(r,k),
+  "Body" | "Block" | "Bindings" | "Binding" | "If" | "Match" | "Arm" | "Alternatives" | "ArmBody" | "MoreArms" | "NextArm" | "Pattern" | "Payload" => blocks(r,k),
+  "Expr" => ["Or","PipeTail"],
+  "PipeTail" => if k=="|>" {["|>","id","Call","PipeTail"]} else {skip()},
+  "Or" => ["And","OrTail"],
+  "OrTail" => if k=="||" {[k,"And","OrTail"]} else {skip()},
+  "And" => ["Equality","AndTail"],
+  "AndTail" => if k=="&&" {[k,"Equality","AndTail"]} else {skip()},
+  "Equality" => ["Compare","EqualTail"],
+  "EqualTail" => if k=="==" || k=="!=" {[k,"Compare","EqualTail"]} else {skip()},
+  "Compare" => ["Range","CompareTail"],
+  "CompareTail" => if contains(["<",">","<=",">="],k) {[k,"Range","CompareTail"]} else {skip()},
+  "Range" => ["Hold","RangeTail"],
+  "RangeTail" => if k==".." {[k,"Hold","RangeTail"]} else {skip()},
+  "Hold" => ["Sum","HoldTail"],
+  "HoldTail" => if k=="@" {[k,"Sum","HoldTail"]} else {skip()},
+  "Sum" => ["Product","SumTail"],
+  "SumTail" => if contains(["+","-","++"],k) {[k,"Product","SumTail"]} else {skip()},
+  "Product" => ["Unary","ProductTail"],
+  "ProductTail" => if contains(["*","/","%"],k) {[k,"Unary","ProductTail"]} else {skip()},
+  "Unary" => if k=="!" || k=="-" {[k,"Unary"]} else {["Atom","Suffix"]},
+  _ => data(r,k)
+ }
+}
+fn node(r:text)->bool {
+ contains(["Alias","Function","Handler","Parameter","Binding","Block","If","Match","Arm","Expr","Call","Record","Or","And","Equality","Compare","Sum","Product","Unary","Atom"],r)
+}
+fn step(p:Parse)->ParseStep {
+ let t=at(p.tokens,p.i)
+ let r=at(p.pending,0)
+ let rest=slice(p.pending,1,len(p.pending))
+ let event={name:r,index:p.i}
+ if r=="close" {
+  {done:false,value:{..p,pending:rest},emit:[event]}
+ } else {if r==t.kind {
+  {done:r=="eof",value:{..p,i:p.i+1,pending:rest},emit:[{name:"token",index:p.i}]}
+ } else {if text.contains("ABCDEFGHIJKLMNOPQRSTUVWXYZ",text.cursor(r,0).char) {
+  let rhs=grammar(r,t.kind)
+  if node(r) {
+   let pending=concat(rhs,concat(["close"],rest))
+   {done:false,value:{..p,pending:pending},emit:[event]}
+  } else {
+   {done:false,value:{..p,pending:concat(rhs,rest)},emit:[]}
+  }
+ } else {
+  {done:true,value:p,emit:[{name:"expected "++r,index:p.i}]}
+ }}}
+}
+type Result={tokens:list<Token>,events:list<Event>,ok:bool,problem:text,offset:num}
+on parse(e:{source:text})->{state:Result,actions:list<action>} {
+ let tokens=tokenize(e.source)
+ let initial={tokens:tokens,i:0,pending:["Program"]}
+ let result=collect_steps(64*len(tokens)+8,initial,step)
+ let ok=result.finished && result.value.i==len(tokens)
+ let final=at_or(tokens,result.value.i,at(tokens,len(tokens)-1))
+ let last=at(result.items,len(result.items)-1)
+ let problem=if ok {""} else {if final.kind=="invalid" {"invalid token"} else {
+  if result.finished {last.name} else {"parser step limit"}
+ }}
+ {state:{tokens:tokens,events:result.items,ok:ok,problem:problem,offset:final.start},actions:[]}
+}
