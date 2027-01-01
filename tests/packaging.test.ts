@@ -31,7 +31,7 @@ test("package.json exports resolve to built dist files and support independent i
   assert.ok(Array.isArray(caps.TURTLE_CAPABILITIES));
 });
 
-test("minimal Runtime browser bundle is < 20 KB gzip, Core+Host delta is bounded, and tree-shaking works", async () => {
+test("Runtime and Core+Host stay within separate gzip budgets, and tree-shaking works", async () => {
   const runtimeRes = await esbuild({
     entryPoints: ["src/runtime.ts"],
     bundle: true,
@@ -54,7 +54,8 @@ test("minimal Runtime browser bundle is < 20 KB gzip, Core+Host delta is bounded
   });
   const gz = zlib.gzipSync(coreHostRes.outputFiles[0]!.contents, { level: 9 }).byteLength;
   // SIMON-ERGONOMICS-001: core-host includes named-arg built-in/capability support and Option/Outcome composition (53,941 B gzip; embedded profile ~43.7 KB gzip).
-  assert.ok(gz < 55_000, `Expected Core+Host gzip < 55000 B, got ${gz} B`);
+  // Simon++ authoring includes discovery and diagnostics. Preserve the independent runtime ceiling.
+  assert.ok(gz < 64_000, `Expected Core+Host gzip < 64000 B, got ${gz} B`);
 
   const treeRes = await esbuild({
     stdin: {

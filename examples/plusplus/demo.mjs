@@ -1,4 +1,3 @@
-import {createManifest} from '../../dist/src/host/registry.js'
 import fs from 'node:fs'
 import {check,plan} from '../../dist/src/core/index.js'
 import {lex} from '../../dist/src/core/lexer.js'
@@ -6,7 +5,7 @@ import {STD_TEXT} from '../../dist/src/stdlib/text.js'
 import assert from 'node:assert/strict'
 function compile(file){
  const source=fs.readFileSync(new URL(file+'.simon',import.meta.url),'utf8')
- const checked=check(source,{manifest:createManifest([]),libraries:[STD_TEXT]})
+ const checked=check(source,{manifest:{capabilities:new Map()},libraries:[STD_TEXT]})
  if(checked.status!=='valid'){console.log(file,JSON.stringify(checked.diagnostics).slice(0,850));process.exitCode=1;return}
  return source=>{
  const p=plan(checked,'parse',{source},null)
@@ -39,7 +38,7 @@ if(score){
  assert.match(score('1 colour violet').error,/amber/)
 }
 function run(body,input,limits){
- const c=check(body,{manifest:createManifest([]),libraries:[STD_TEXT]})
+ const c=check(body,{manifest:{capabilities:new Map()},libraries:[STD_TEXT]})
  assert.equal(c.status,'valid',JSON.stringify(c.diagnostics))
  return plan(c,'go',input,null,limits)
 }
