@@ -1251,6 +1251,16 @@ function checkSingleModule(params: {
         }
         return TYPE_HOLE;
       }
+      case "run_steps": {
+        expectType(checkArg(0, TYPE_NUM), TYPE_NUM, argSpan(0), scope);
+        const state = checkArg(1, undefined);
+        const fn = checkNamedFnArg(argExprAt(2), scope, 1);
+        if (fn) {
+          expectType(state, fn.params[0]!.type, argSpan(1), scope);
+          expectType(fn.returnType, typeRecord({done:TYPE_BOOL,value:state}), argSpan(2), scope);
+        }
+        return typeRecord({finished:TYPE_BOOL,value:state,steps:TYPE_NUM});
+      }
       case "scan":
       case "fold": {
         const listT = expectListArg(0);

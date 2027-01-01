@@ -1,5 +1,5 @@
 import { DataBoundaryError } from "../core/data.js";
-import { PureLibrary, TYPE_BOOL, TYPE_NUM, TYPE_TEXT, typeList } from "../core/types.js";
+import { PureLibrary, TYPE_BOOL, TYPE_NUM, TYPE_TEXT, typeList, typeRecord } from "../core/types.js";
 
 function isHighSurrogate(code: number): boolean {
   return code >= 0xd800 && code <= 0xdbff;
@@ -13,6 +13,34 @@ export const STD_TEXT: PureLibrary = {
   id: "std.text",
   version: "1",
   functions: [
+    {
+      name:"text.cursor",library:"std.text",version:"1",
+      params:[{name:"s",type:TYPE_TEXT},{name:"offset",type:TYPE_NUM}],
+      returnType:typeRecord({end:TYPE_BOOL,next:TYPE_NUM,char:TYPE_TEXT}),
+      summary:"Read one Unicode scalar at a UTF-16 offset. End returns empty text.",
+      impl:([raw,index],ctx)=>{
+        const s=raw as string,i=index as number;
+        ctx.burnFuel(2);ctx.alloc(1);
+        if(!Number.isInteger(i)||i<0||i>s.length)throw new DataBoundaryError("INDEX_OUT_OF_BOUNDS","Invalid cursor");
+        const code=s.codePointAt(i);
+        if(code===undefined)return Object.freeze({end:true,next:i,char:""});
+        if(code>=0xd800&&code<=0xdfff)throw new DataBoundaryError("INVALID_UNICODE_BOUNDARY","Expected scalar boundary");
+        const char=String.fromCodePoint(code);
+        return Object.freeze({end:false,next:i+char.length,char});
+      }
+    },
+    {
+      name:"text.decimal",library:"std.text",version:"1",
+      params:[{name:"s",type:TYPE_TEXT}],
+      returnType:typeRecord({ok:TYPE_BOOL,value:TYPE_NUM,start:TYPE_NUM,end:TYPE_NUM}),
+      summary:"Strict finite decimal token. On failure start/end cover the offending token.",
+      impl:([raw],ctx)=>{
+        const s=raw as string;
+        ctx.burnFuel(1+s.length);ctx.alloc(1);
+        const ok=/^[+-]?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(s)&&Number.isFinite(Number(s));
+        return Object.freeze({ok,value:ok?Number(s)||0:0,start:0,end:s.length});
+      }
+    },
     {
       name: "text.slice",
       library: "std.text",

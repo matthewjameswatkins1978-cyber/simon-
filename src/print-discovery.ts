@@ -33,6 +33,7 @@ const samples:Record<string,string>={
   "print.solve":"print.solve([[1,2],[3,4]],[2,4],0.000000001)",
   "print.matrix_product":"print.matrix_product([[1,2]],[[3],[4]])",
   "print.factor_square":"print.factor_square([[1,2],[3,4]],0.000000001)",
+  "text.cursor":'text.cursor("cat",0)', "text.decimal":'text.decimal("0.7")',
   "print.trace":'print.trace([30,70,40],0,80,"#132630",2)',
   "clock.phase":"clock.phase(1250,5000)"
 };
@@ -43,6 +44,7 @@ const callbacks:Record<string,[string,string]>={
   map_ctx:["x:num,k:num) -> num { x*k }","[1,2],3"],
   filter:["x:num) -> bool { x>1 }","[1,2]"],
   filter_ctx:["x:num,k:num) -> bool { x>k }","[1,2],1"],
+  run_steps:["x:num) -> {done:bool,value:num} { {done:x>=2,value:x+1} }","5,0"],
   fold:["x:num,y:num) -> num { x+y }","[1,2],0"],
   scan:["x:num,y:num) -> num { x+y }","[1,2],0"],
   zip_with:["x:num,y:num) -> num { x+y }","[1,2],[3,4]"],

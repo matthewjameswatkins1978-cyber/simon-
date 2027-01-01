@@ -634,6 +634,21 @@ export function plan(
           tracker.alloc(1, span);
           return Object.freeze(out);
         }
+        case "run_steps": {
+          const limit = evalArg(0) as number;
+          if (!Number.isInteger(limit) || limit<0 || limit>limits.maxListLength)
+            throw new EvalError("INVALID_ARGUMENT","Invalid run_steps limit",span);
+          let value = evalArg(1);
+          const step = resolveFnArg(2);
+          tracker.alloc(1,span);
+          for(let i=0;i<limit;i++){
+            tracker.burnFuel(1,span);
+            const result = invokeUserFn(step,[value],span) as {done:boolean,value:SimonValue};
+            value = result.value;
+            if(result.done) return Object.freeze({finished:true,value,steps:i+1});
+          }
+          return Object.freeze({finished:false,value,steps:limit});
+        }
         case "scan":
         case "fold": {
           const list = evalArg(0) as readonly SimonValue[];
