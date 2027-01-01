@@ -62,6 +62,21 @@ The index is derived inside SIMON from the parser event stream. A reverse bounde
 
 `compact-index-check.mjs` covers self, all five fixtures, all 89 accepted tracked examples, Unicode surrogate/escape offsets, empty input, rejected empty indexes, malformed/stale cases and lookup/outline equality. `compact-index-measure.mjs` records five measured runs plus one warmup per case, raw samples, total storage including metadata, encode/decode time, lookup cost, child-process `maxRSS` and heap deltas in [compact-index-report.json](compact-index-report.json); the human summary and limitations are in [COMPACT-INDEX.md](COMPACT-INDEX.md). On self, ordinary JSON index is 6,033,545 bytes vs 902,522 compact bytes (85.04% savings; 92-byte header + 902,430 column bytes); the 89 accepted examples total 36,928,712 JSON bytes vs 5,679,898 compact bytes including 8,188 metadata bytes (84.62% savings). Empty input is the adversarial optionality case: 76 JSON bytes vs 92 compact bytes, so the codec remains opt-in and only recommended when compact total is smaller.
 
+## Shared immutable compiler data (008C)
+
+[stage-artifacts.mjs](stage-artifacts.mjs) is an offline stage driver and artifact contract that starts from the 008 resolver boundary. It reuses the accepted `parse.simon` and `resolver.simon` functions through [stage-handlers.mjs](stage-handlers.mjs), leaving accepted handlers, callers, reader budgets, host permissions and the TypeScript reference unchanged. The host boundary was measured directly: `plan()` deep-copies/freezes event payloads and exports fresh plain state, so zero-copy sharing across separate `plan()` calls is unavailable; sharing immutable values is safe inside one SIMON evaluation (`stage_combined`), while artifact and serialized paths necessarily copy at host boundaries.
+
+The artifact schema is `pi-simon-008c-stage-artifact-v1` version 1 with a `sha256:` revision over schema, creation and expiry times, source, tokens, optional events, index and parse metadata; deeply frozen data; an explicit local lease with idempotent `release()` (no global registry); exclusive `expiresAt` lifetime; cumulative fuel/allocation charging across stages; and events opt-in for new internal calls (default omitted, existing `parseSource`/`on parse` still return full events). Wrong revision, incompatible schema/version, expired or released artifacts, malformed JSON and budget exhaustion reject with stable codes. The offline driver locally overrides `maxActionPayloadBytes` to 12,000,000 only for its artifact event payloads (defaults/reader limits remain unchanged).
+
+Commands (run separately from `npm test`):
+
+```sh
+node examples/plusplus/self/stage-artifacts-check.mjs
+node examples/plusplus/self/stage-artifacts-measure.mjs --output examples/plusplus/self/stage-artifacts-report.json
+```
+
+[stage-artifacts-check.mjs](stage-artifacts-check.mjs) verifies direct-combined, direct-artifact and serialized runs produce identical bindings/diagnostics for score, branches, Unicode, empty, malformed, unbound, ambiguous-pattern and self, and checks revision/schema/expiry/release/budget/events-opt-in contracts. [stage-artifacts-measure.mjs](stage-artifacts-measure.mjs) records timing, cumulative fuel/allocations, boundary copy counts, serialized bytes, child `maxRSS`, repeated-run retention and events-opt-in sizes in [stage-artifacts-report.json](stage-artifacts-report.json); the contract, measurements, adversarial cases and limitations are in [STAGE-ARTIFACTS.md](STAGE-ARTIFACTS.md).
+
 ## Local name resolution
 
 A successful `parseSource(text)` result exposes a lazy enumerable `resolution` getter; `resolveSource(text)` computes and returns it eagerly; `definitionAt(result, offset)` returns the reference containing an offset and its resolved declaration. Resolution is implemented in SIMON by `on resolve` in [resolver.simon](resolver.simon), concatenated with `parse.simon` as the bootstrap programme; it re-tokenizes, parses and indexes the raw source in one evaluation, reusing the scanner/parser/index functions. The JavaScript driver only projects field names and caches the result; no host parser, module loader, action execution or partial syntax success is involved.
