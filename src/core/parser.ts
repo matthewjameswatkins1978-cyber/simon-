@@ -1193,26 +1193,38 @@ class Parser {
         try {
           this.skipNewlines();
           while (this.peek().kind !== "RBRACE") {
-            const pat = this.parsePattern();
+            // Expand alternatives into ordinary arms, with fresh IDs and the
+            // usual AST budget. Each alternative is checked in its own scope.
+            const patterns = [this.parsePattern()];
             this.skipNewlines();
+            while (this.peek().kind === "BAR") {
+              this.advance();
+              this.skipNewlines();
+              patterns.push(this.parsePattern());
+              this.skipNewlines();
+            }
             this.expect("FAT_ARROW", "'=>'");
             this.skipNewlines();
-            let body: BlockExpr;
-            let exprBody = false;
-            if (this.peek().kind === "LBRACE") {
-              body = this.parseBlock();
-            } else {
-              const armExpr = this.parseExpr(0);
-              body = { id: this.allocId(armExpr.span), lets: [], result: armExpr, span: armExpr.span };
-              exprBody = true;
+            const start = this.pos;
+            for (const pat of patterns) {
+              this.pos = start;
+              let body: BlockExpr;
+              let exprBody = false;
+              if (this.peek().kind === "LBRACE") {
+                body = this.parseBlock();
+              } else {
+                const armExpr = this.parseExpr(0);
+                body = { id: this.allocId(armExpr.span), lets: [], result: armExpr, span: armExpr.span };
+                exprBody = true;
+              }
+              arms.push({
+                id: this.allocId(pat.span),
+                pattern: pat,
+                body,
+                ...(exprBody ? { exprBody: true } : {}),
+                span: this.spanFrom(pat.span, body.span),
+              });
             }
-            arms.push({
-              id: this.allocId(pat.span),
-              pattern: pat,
-              body,
-              ...(exprBody ? { exprBody: true } : {}),
-              span: this.spanFrom(pat.span, body.span),
-            });
             this.skipNewlines();
             if (this.peek().kind === "COMMA") {
               this.advance();

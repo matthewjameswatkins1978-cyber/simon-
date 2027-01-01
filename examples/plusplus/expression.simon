@@ -12,7 +12,7 @@ fn finish(s:State,t:Token,msg:text,x:num)->Step {
 }
 fn more(s:State)->Step { {done:false,value:s} }
 fn priority(k:text)->num {
- if k=="STAR" || k=="SLASH" {2} else {if k=="PLUS" || k=="MINUS" {1} else {0}}
+ match k { "STAR" | "SLASH" => 2, "PLUS" | "MINUS" => 1, _ => 0 }
 }
 fn reduceTop(s:State,op:Token)->Step {
  let n=len(s.values)

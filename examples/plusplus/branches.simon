@@ -1,0 +1,25 @@
+// A branching phrase. Each level echoes more quietly.
+// Host opts in with STD_COLLECTIONS and recursionDepth: 12.
+type Branch={pitch:text,level:num,velocity:num,colour:text}
+type Phrase={notes:list<Branch>,palette:list<text>}
+type Context={depth:list<num>,names:list<text>}
+fn decay(level:num)->num {
+ if level==0 {1} else {0.75*decay(level-1)}
+}
+fn voice(id:num,c:Context)->Branch {
+ let pitch=at(c.names,id)
+ let level=at(c.depth,id)
+ let colours=[{key:"C",value:"amber"},{key:"E",value:"cobalt"}]
+ let colour=match dict.get(colours,pitch) {
+   Some(ink) => ink,
+   None => "ivory"
+ }
+ {pitch:pitch,level:level,velocity:decay(level),colour:colour}
+}
+fn inkOf(n:Branch)->text { n.colour }
+on play()->{state:Phrase,actions:list<action>} {
+ let treeInfo=tree.walk([[],[],[0,1],[],[2,3]])
+ let context={depth:treeInfo.depth,names:["G","C","E","G","C"]}
+ let notes=map_ctx(treeInfo.pre,context,voice)
+ {state:{notes:notes,palette:sets.from(map(notes,inkOf))},actions:[]}
+}

@@ -1,23 +1,24 @@
 type Token={kind:text,value:text,start:num,end:num}
-type Scan={source:text,pos:num,begin:num,tokens:list<Token>}
+type Scan={source:text,pos:num,begin:num}
 fn symbol(c:text)->text {
  if c=="+" {"PLUS"} else {if c=="-" {"MINUS"} else {if c=="*" {"STAR"} else {if c=="/" {"SLASH"} else {if c=="(" {"LPAREN"} else {if c==")" {"RPAREN"} else {"INVALID"}}}}}}
 }
-fn advance(s:Scan)->{done:bool,value:Scan} {
+fn empty()->list<Token> { [] }
+fn advance(s:Scan)->{done:bool,value:Scan,emit:list<Token>} {
  let c=text.cursor(s.source,s.pos)
  let digit=if c.end {false} else {text.contains("0123456789.",c.char)}
- if digit {{done:false,value:{source:s.source,pos:c.next,begin:s.begin,tokens:s.tokens}}} else {
+ if digit {{done:false,value:{source:s.source,pos:c.next,begin:s.begin},emit:[]}} else {
  let raw=text.slice(s.source,s.begin,s.pos)
  let number={kind:if text.decimal(raw).ok {"NUM"} else {"INVALID"},value:raw,start:s.begin,end:s.pos}
- let a=if s.begin<s.pos {concat(s.tokens,[number])} else {s.tokens}
+ let a=if s.begin<s.pos {[number]} else {empty()}
  let t={kind:if c.end {"EOF"} else {symbol(c.char)},value:c.char,start:s.pos,end:c.next}
  let tokens=if c.char==" " || c.char=="\t"  {a} else {concat(a,[t])}
- {done:c.end,value:{source:s.source,pos:c.next,begin:c.next,tokens:tokens}}
+ {done:c.end,value:{source:s.source,pos:c.next,begin:c.next},emit:tokens}
  }
 }
-fn seed(e:{source:text})->Scan { {source:e.source,pos:0,begin:0,tokens:[]} }
+fn seed(e:{source:text})->Scan { {source:e.source,pos:0,begin:0} }
 on parse(e:{source:text})->{state:list<Token>,actions:list<action>} {
  let initial=seed(e)
- let result=run_steps(str_len(e.source)+1,initial,advance)
- {state:result.value.tokens,actions:[]}
+ let result=collect_steps(str_len(e.source)+1,initial,advance)
+ {state:result.items,actions:[]}
 }

@@ -1251,15 +1251,23 @@ function checkSingleModule(params: {
         }
         return TYPE_HOLE;
       }
+      case "collect_steps":
       case "run_steps": {
         expectType(checkArg(0, TYPE_NUM), TYPE_NUM, argSpan(0), scope);
         const state = checkArg(1, undefined);
         const fn = checkNamedFnArg(argExprAt(2), scope, 1);
-        if (fn) {
-          expectType(state, fn.params[0]!.type, argSpan(1), scope);
-          expectType(fn.returnType, typeRecord({done:TYPE_BOOL,value:state}), argSpan(2), scope);
+        const output = {finished:TYPE_BOOL,value:state,steps:TYPE_NUM};
+        if (!fn) return typeRecord(output);
+        expectType(state, fn.params[0]!.type, argSpan(1), scope);
+        const fields = {done:TYPE_BOOL,value:state};
+        if (callee === "collect_steps") {
+          const emit = fn.returnType.kind === "record" ? fn.returnType.fields.emit : undefined;
+          const items = emit?.kind === "list" ? emit : typeList(TYPE_NUM);
+          expectType(fn.returnType,typeRecord({...fields,emit:items}),argSpan(2),scope);
+          return typeRecord({...output,items});
         }
-        return typeRecord({finished:TYPE_BOOL,value:state,steps:TYPE_NUM});
+        expectType(fn.returnType,typeRecord(fields),argSpan(2),scope);
+        return typeRecord(output);
       }
       case "scan":
       case "fold": {
@@ -2395,6 +2403,8 @@ function checkSingleModule(params: {
     color.set(fnName, 1);
     for (const next of callEdges.get(fnName) ?? []) {
       const c = color.get(next) ?? 0;
+      if (next === fnName && !buildLinkedModule && !context.manifest.capabilities.size &&
+          Number.isInteger(context.recursionDepth) && context.recursionDepth! > 0 && context.recursionDepth! <= 32) continue;
       if (c === 1) {
         const cycle = [...stack.slice(stack.indexOf(next)), next].join(" -> ");
         err("RECURSION_FORBIDDEN", `Recursive call cycle detected: ${cycle}`, functions.get(fnName)!.decl.span);
@@ -2632,6 +2642,7 @@ export function checkAstCore(
     const allDiags = [...pureReg.diagnostics, ...res.diagnostics].slice(0, limits.maxDiagnostics);
     const status = allDiags.length > 0 ? "invalid" : res.holes.length > 0 ? "incomplete" : "valid";
     const cp: CheckedProgram = Object.freeze({
+      recursionDepth: context.recursionDepth,
       status,
       revision: baseRevision,
       source,

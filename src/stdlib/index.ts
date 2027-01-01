@@ -26,3 +26,5 @@ export const ALL_STD_LIBRARIES = [
   STD_PATTERN,
   STD_SCENE,
 ] as const;
+
+export { STD_COLLECTIONS } from "./collections.js";

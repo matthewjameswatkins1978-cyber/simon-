@@ -378,6 +378,8 @@ export interface PureLibrary {
 }
 
 export interface Context {
+  /** Opt into bounded direct recursion in a single pure programme. */
+  readonly recursionDepth?: number;
   readonly manifest: CapabilityManifest;
   readonly libraries?: readonly PureLibrary[];
   readonly moduleResolver?: ModuleResolver;
@@ -743,6 +745,8 @@ export interface FunctionSummary {
 }
 
 export interface CheckedProgram {
+  /** Opt into bounded direct recursion in a single pure programme. */
+  readonly recursionDepth?: number;
   readonly status: "valid" | "incomplete" | "invalid";
   readonly revision: string;
   readonly source: string;

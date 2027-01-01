@@ -20,10 +20,11 @@ export function checkAst(
 // Caller-supplied libraries remain trusted code, just as for check().
 export function checkPure(
   source: string,
-  options: Pick<Context, "libraries" | "limits"> = {}
+  options: Pick<Context, "libraries" | "limits" | "recursionDepth"> = {}
 ): CheckedProgram {
   return check(source, {
     manifest: { capabilities: new Map() },
+    recursionDepth: options.recursionDepth,
     libraries: options.libraries,
     limits: options.limits,
   });

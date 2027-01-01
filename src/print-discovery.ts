@@ -45,6 +45,7 @@ const callbacks:Record<string,[string,string]>={
   map_ctx:["x:num,k:num) -> num { x*k }","[1,2],3"],
   filter:["x:num) -> bool { x>1 }","[1,2]"],
   filter_ctx:["x:num,k:num) -> bool { x>k }","[1,2],1"],
+  collect_steps:["x:num) -> {done:bool,value:num,emit:list<num>} { {done:x>=2,value:x+1,emit:[x]} }","5,0"],
   run_steps:["x:num) -> {done:bool,value:num} { {done:x>=2,value:x+1} }","5,0"],
   fold:["x:num,y:num) -> num { x+y }","[1,2],0"],
   scan:["x:num,y:num) -> num { x+y }","[1,2],0"],

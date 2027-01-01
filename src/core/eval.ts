@@ -204,7 +204,10 @@ export function plan(
   overrideLimits?: Partial<Limits>,
   options?: PlanOptions
 ): PlanResult {
-  const limits: Limits = { ...checked.limits, ...overrideLimits };
+  const limits = { ...checked.limits, ...overrideLimits };
+  if (checked.recursionDepth) {
+    limits.maxCallDepth = Math.min(checked.recursionDepth, checked.limits.maxCallDepth, limits.maxCallDepth) || 0;
+  }
   const tracker = new Tracker(limits, options?.signal);
   const computeHook = options?.computeHook;
 
@@ -634,20 +637,33 @@ export function plan(
           tracker.alloc(1, span);
           return Object.freeze(out);
         }
+        case "collect_steps":
         case "run_steps": {
           const limit = evalArg(0) as number;
-          if (!Number.isInteger(limit) || limit<0 || limit>limits.maxListLength)
-            throw new EvalError("INVALID_ARGUMENT","Invalid run_steps limit",span);
+          if (!Number.isInteger(limit) || limit < 0 || limit > limits.maxListLength)
+            throw new EvalError("INVALID_ARGUMENT", "Invalid step limit", span);
           let value = evalArg(1);
           const step = resolveFnArg(2);
-          tracker.alloc(1,span);
-          for(let i=0;i<limit;i++){
-            tracker.burnFuel(1,span);
-            const result = invokeUserFn(step,[value],span) as {done:boolean,value:SimonValue};
+          const items: SimonValue[] | undefined = name === "collect_steps" ? [] : undefined;
+          tracker.alloc(items ? 2 : 1, span);
+          let steps = 0, finished = false;
+          while (!finished && steps < limit) {
+            tracker.burnFuel(1, span);
+            const result = invokeUserFn(step, [value], span) as {
+              done: boolean; value: SimonValue; emit: readonly SimonValue[]
+            };
+            if (items) {
+              if (items.length + result.emit.length > limits.maxListLength)
+                throw new EvalError("LIST_TOO_LONG", "Collection exceeds maxListLength", span);
+              tracker.burnFuel(result.emit.length, span);
+              for (const item of result.emit) items.push(item);
+            }
             value = result.value;
-            if(result.done) return Object.freeze({finished:true,value,steps:i+1});
+            finished = result.done;
+            steps++;
           }
-          return Object.freeze({finished:false,value,steps:limit});
+          if (items) return Object.freeze({finished,value,steps,items:Object.freeze(items)});
+          return Object.freeze({finished,value,steps});
         }
         case "scan":
         case "fold": {

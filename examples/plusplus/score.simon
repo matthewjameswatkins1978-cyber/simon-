@@ -8,7 +8,7 @@ fn readLine(r:Report,s:text)->Report {
  let parts=text.fields(s,r.offset)
  let next=r.offset+str_len(s)+1
  if r.error!="" { r } else { if len(parts)==0 {
- {line:r.line+1,offset:next,cues:r.cues,error:"",start:0,end:0}
+ {line:r.line+1,offset:next,cues:[],error:"",start:0,end:0}
  } else { if len(parts)!=3 {bad(r,"Expected beat command argument",r.offset,next-1)} else {
  let beat=text.decimal(at(parts,0).raw)
  let cmd=at(parts,1).raw
@@ -23,12 +23,25 @@ fn readLine(r:Report,s:text)->Report {
  if valid==false {bad(r,"Invalid beat",at(parts,0).start,at(parts,0).end)} else {
  if why=="Unknown command" {bad(r,why,at(parts,1).start,at(parts,1).end)} else {if why!="" {bad(r,why,start,end)} else {
  let cue={beat:beat.value,command:cmd,argument:arg,intensity:n.value,line:r.line+1,start:start,end:end}
- {line:r.line+1,offset:next,cues:concat(r.cues,[cue]),error:"",start:0,end:0}
+ {line:r.line+1,offset:next,cues:[cue],error:"",start:0,end:0}
  }}}
  }}}
 }
-fn seed(e:{source:text})->Report { {line:0,offset:0,cues:[],error:"",start:0,end:0} }
+
+// Only the current cue lives in the step. The collector owns the output.
+type Scan={rows:list<text>,report:Report}
+fn step(s:Scan)->{done:bool,value:Scan,emit:list<Cue>} {
+ let row=at(s.rows,s.report.line)
+ let r=readLine(s.report,row)
+ {done:r.error!="" || r.line==len(s.rows),value:{rows:s.rows,report:r},emit:r.cues}
+}
+fn seed(source:text)->Scan {
+ {rows:text.split(source,"\n"),report:{line:0,offset:0,cues:[],error:"",start:0,end:0}}
+}
 on parse(e:{source:text})->{state:Report,actions:list<action>} {
- let initial=seed(e)
- {state:fold(text.split(e.source,"\n"),initial,readLine),actions:[]}
+ let initial=seed(e.source)
+ let result=collect_steps(len(initial.rows),initial,step)
+ let r=result.value.report
+ let final=if r.error=="" {{..r,cues:result.items,offset:str_len(e.source)}} else {r}
+ {state:final,actions:[]}
 }
