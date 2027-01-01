@@ -1,0 +1,7 @@
+type Cue = Off | Flash { level:num } | Pair { left:num,right:num }
+type Leading = | On | Off
+type One = Only { value:num }
+fn make(level:num)->Cue { Flash { level } }
+fn only()->One { Only { value:1 } }
+fn pair()->Cue { Pair { left:1,right:2 } }
+fn off()->Cue { Off }

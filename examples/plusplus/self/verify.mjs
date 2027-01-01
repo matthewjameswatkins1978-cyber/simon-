@@ -40,11 +40,19 @@ function verify(name, text) {
   }
   const actual = new Set(),
     stack = [],
-    decls = [];
+    decls = [],
+    roots = [];
   let pos = 0;
   for (const { name: kind, index } of events) {
     assert.equal(index, pos);
     if (kind === "token") {
+      const token = {
+        ...tokens[pos],
+        tokenKind: tokens[pos].kind,
+        kind: "token",
+        index: pos,
+      };
+      if (stack.length) stack.at(-1).children.push(token);
       pos++;
       continue;
     }
@@ -57,8 +65,18 @@ function verify(name, text) {
         tokens[pos - 1].end,
       );
       actual.add(span);
-      if (!stack.length) decls.push(span + " " + tokens[open.index + 1].raw);
-    } else stack.push({ kind, index });
+      const node = {
+        kind: open.kind,
+        index: open.index,
+        start: tokens[open.index].start,
+        end: tokens[pos - 1].end,
+        children: open.children,
+      };
+      if (!stack.length) {
+        decls.push(span + " " + tokens[open.index + 1].raw);
+        roots.push(node);
+      } else stack.at(-1).children.push(node);
+    } else stack.push({ kind, index, children: [] });
   }
   assert.equal(pos, tokens.length);
   assert.equal(stack.length, 0);
@@ -66,6 +84,7 @@ function verify(name, text) {
   assert.deepEqual(diagnostics, []);
   const want = [
     ["Alias", ast.typeAliases],
+    ["Variant", ast.variants ?? []],
     ["Function", ast.functions],
     ["Handler", ast.handlers],
   ]
@@ -101,6 +120,7 @@ function verify(name, text) {
     !missing.length && !extra.length,
     name + " missing " + missing.slice(0, 4) + " extra " + extra.slice(0, 4),
   );
+  verifyDeep(name, ast, roots);
   console.log(
     name,
     JSON.stringify({
@@ -112,8 +132,230 @@ function verify(name, text) {
       allocations: metrics.allocationsUsed,
     }),
   );
-  return { actual, tokens, events };
+  return { actual, tokens, events, roots, ast };
 }
+const selfSpan = (node) => [node.start, node.end];
+const refSpan = (node) => [node.span.start, node.span.end];
+const direct = (node, kind) => node.children.filter((child) => child.kind === kind);
+const patternKinds = new Set([
+  "LiteralPattern",
+  "IdentifierPattern",
+  "WildcardPattern",
+  "VariantPattern",
+  "RecordPattern",
+]);
+const directPatterns = (node) =>
+  node.children.filter((child) => patternKinds.has(child.kind));
+
+function syntaxNodes(value, kind, out = []) {
+  if (!Array.isArray(value)) return out;
+  for (const node of value) {
+    if (node.kind === kind) out.push(node);
+    syntaxNodes(node.children, kind, out);
+  }
+  return out;
+}
+function astNodes(value, kind, out = []) {
+  if (!value || typeof value !== "object") return out;
+  if (Array.isArray(value)) {
+    for (const item of value) astNodes(item, kind, out);
+    return out;
+  }
+  if (value.kind === kind) out.push(value);
+  for (const item of Object.values(value)) astNodes(item, kind, out);
+  return out;
+}
+function letStatements(value, out = []) {
+  if (!value || typeof value !== "object") return out;
+  if (Array.isArray(value)) {
+    for (const item of value) letStatements(item, out);
+    return out;
+  }
+  if (value.lets) out.push(...value.lets);
+  for (const item of Object.values(value)) letStatements(item, out);
+  return out;
+}
+
+function normalizeSelfPatternField(field) {
+  const nested = directPatterns(field);
+  const name = field.children[0].raw;
+  return {
+    name,
+    shorthand: !nested.length,
+    pattern: nested.length
+      ? normalizeSelfPattern(nested[0])
+      : { kind: "IdentPat", name, span: selfSpan(field) },
+    span: selfSpan(field),
+  };
+}
+function normalizeRefPatternField(field) {
+  return {
+    name: field.name,
+    shorthand: Boolean(field.shorthand),
+    pattern: normalizeRefPattern(field.pattern),
+    span: refSpan(field),
+  };
+}
+function normalizeSelfPattern(node) {
+  const span = selfSpan(node);
+  if (node.kind === "WildcardPattern") return { kind: "WildcardPat", span };
+  if (node.kind === "IdentifierPattern")
+    return { kind: "IdentPat", name: node.children[0].raw, span };
+  if (node.kind === "LiteralPattern") return { kind: "LitPat", span };
+  if (node.kind === "RecordPattern")
+    return {
+      kind: "RecordPat",
+      fields: direct(node, "PatternField").map(normalizeSelfPatternField),
+      span,
+    };
+  const nested = directPatterns(node);
+  const positional = node.children.some(
+    (child) => child.kind === "token" && child.raw === "(",
+  );
+  const record = direct(node, "RecordPattern")[0];
+  const tags = node.children.filter(
+    (child) => child.kind === "token" && child.tokenKind === "id",
+  );
+  const qualified = node.children.some(
+    (child) => child.kind === "token" && child.raw === ".",
+  );
+  return {
+    kind: "VariantPat",
+    qualifier: qualified ? tags[0].raw : null,
+    tag: qualified ? tags[1].raw : tags[0].raw,
+    fields:
+      !positional && record
+        ? direct(record, "PatternField").map(normalizeSelfPatternField)
+        : [],
+    positional: positional ? normalizeSelfPattern(nested[0]) : null,
+    span,
+  };
+}
+function normalizeRefPattern(pattern) {
+  const span = refSpan(pattern);
+  if (pattern.kind === "WildcardPat") return { kind: pattern.kind, span };
+  if (pattern.kind === "IdentPat")
+    return { kind: pattern.kind, name: pattern.name, span };
+  if (pattern.kind === "LitPat") return { kind: pattern.kind, span };
+  if (pattern.kind === "RecordPat")
+    return {
+      kind: pattern.kind,
+      fields: pattern.fields.map(normalizeRefPatternField),
+      span,
+    };
+  return {
+    kind: pattern.kind,
+    qualifier: pattern.qualifier ?? null,
+    tag: pattern.tag,
+    fields: pattern.fields.map(normalizeRefPatternField),
+    positional: pattern.positional
+      ? normalizeRefPattern(pattern.positional)
+      : null,
+    span,
+  };
+}
+function normalizeSelfVariant(node) {
+  return {
+    name: node.children[1].raw,
+    constructors: direct(node, "Constructor").map((ctor) => ({
+      tag: ctor.children[0].raw,
+      fields: direct(ctor, "Field").map((field) => ({
+        name: field.children[0].raw,
+        span: selfSpan(field),
+      })),
+      span: selfSpan(ctor),
+    })),
+    span: selfSpan(node),
+  };
+}
+function normalizeRefVariant(variant) {
+  return {
+    name: variant.name,
+    constructors: variant.constructors.map((ctor) => ({
+      tag: ctor.tag,
+      fields: ctor.fields.map((field) => ({
+        name: field.name,
+        span: refSpan(field),
+      })),
+      span: refSpan(ctor),
+    })),
+    span: refSpan(variant),
+  };
+}
+function normalizeSelfBinding(node) {
+  const pattern = direct(node, "RecordPattern")[0];
+  return {
+    name: pattern ? "" : node.children[1].raw,
+    pattern: pattern ? normalizeSelfPattern(pattern) : null,
+    span: selfSpan(node),
+  };
+}
+function normalizeRefBinding(binding) {
+  return {
+    name: binding.name,
+    pattern: binding.pattern ? normalizeRefPattern(binding.pattern) : null,
+    span: refSpan(binding),
+  };
+}
+function normalizeSelfConstruction(node) {
+  const tags = node.children.filter(
+    (child) => child.kind === "token" && child.tokenKind === "id",
+  );
+  const qualified = tags.length > 1;
+  return {
+    qualifier: qualified ? tags[0].raw : null,
+    tag: qualified ? tags[1].raw : tags[0].raw,
+    fields: direct(node, "Member").map((field) => ({
+      name: field.children[0].raw,
+      shorthand: !field.children.some(
+        (child) => child.kind === "token" && child.raw === ":",
+      ),
+      span: selfSpan(field),
+    })),
+    span: selfSpan(node),
+  };
+}
+function normalizeRefConstruction(node) {
+  return {
+    qualifier: node.qualifier ?? null,
+    tag: node.tag,
+    fields: node.fields.map((field) => ({
+      name: field.name,
+      shorthand: Boolean(field.shorthand),
+      span: refSpan(field),
+    })),
+    span: refSpan(node),
+  };
+}
+function verifyDeep(name, ast, roots) {
+  assert.deepEqual(
+    roots.filter((node) => node.kind === "Variant").map(normalizeSelfVariant),
+    (ast.variants ?? []).map(normalizeRefVariant),
+    name + " variant declarations",
+  );
+  const actualMatches = syntaxNodes(roots, "Match");
+  const expectedMatches = astNodes(ast, "MatchExpr");
+  assert.equal(actualMatches.length, expectedMatches.length, name + " matches");
+  for (const [i, expected] of expectedMatches.entries()) {
+    const actualPatterns = direct(actualMatches[i], "Arm").flatMap(directPatterns);
+    assert.deepEqual(
+      actualPatterns.map(normalizeSelfPattern),
+      expected.arms.map((arm) => normalizeRefPattern(arm.pattern)),
+      name + " match " + i + " patterns",
+    );
+  }
+  assert.deepEqual(
+    syntaxNodes(roots, "Binding").map(normalizeSelfBinding),
+    letStatements(ast).map(normalizeRefBinding),
+    name + " let bindings",
+  );
+  assert.deepEqual(
+    syntaxNodes(roots, "VariantConstruction").map(normalizeSelfConstruction),
+    astNodes(ast, "VariantCtorExpr").map(normalizeRefConstruction),
+    name + " variant constructions",
+  );
+}
+
 const self = verify("self", source);
 // Reconstruct from the token spellings alone, without comments or source gaps.
 // Whitespace between tokens prevents adjacent operators from fusing.
@@ -126,6 +368,9 @@ assert.deepEqual(
 );
 for (const f of ["score", "expression", "lexer", "branches"])
   verify(f, read("../" + f + ".simon"));
+
+for (const f of ["cue", "record-let", "alias", "construction", "patterns"])
+  verify(f, read("fixtures/" + f + ".simon"));
 
 const math = "fn calc()->num {2+3*4}";
 const { actual } = verify("precedence", math);
@@ -144,6 +389,14 @@ const invalid = [
   "fn bad()->num {1} ignored",
   "fn bad()->num {1e999}",
   "fn bad()->num {1} // trailing comment\n@",
+  "type Cue = Off |",
+  "type Cue = Flash { level: }",
+  "type Cue = Flash { level:num",
+  "fn bad(c:Cue)->num {match c { Flash { level: } => level }}",
+  "fn bad(p:{a:num})->num {let {a:}=p 1}",
+  "fn bad(c:Option<num>)->num {match c { Some( => 0 }}",
+  "fn bad(p:{a:num})->num {match p { {a:} => 0 }}",
+  "fn bad(c:Cue)->num {match c { Off 0 }}",
 ];
 for (const text of invalid) {
   assert.ok(

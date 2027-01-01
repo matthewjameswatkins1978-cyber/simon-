@@ -36,7 +36,7 @@ if (
   if (process.argv.includes("--tree")) console.log(JSON.stringify(result));
   else if (result.ok) {
     const declarations = result.events.filter((e) =>
-      ["Alias", "Function", "Handler"].includes(e.name),
+      ["Alias", "Variant", "Function", "Handler"].includes(e.name),
     );
     console.log(
       declarations

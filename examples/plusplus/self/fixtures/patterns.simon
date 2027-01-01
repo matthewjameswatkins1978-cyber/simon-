@@ -1,0 +1,16 @@
+type Cue = Off | Flash { level:num } | Wrapped { value:Option<num> }
+fn match_cue(c:Cue,p:{a:num,b:num})->num {
+ let {a,b:y}=p
+ match c {
+  Off | _ => a+y,
+  Flash { level:renamed } => renamed,
+  Wrapped { value:Some({a,b:y}) } => a+y,
+  Wrapped { value:None } => 0
+ }
+}
+fn record(p:{a:num,b:num})->num { match p { {a,b:y} => a+y } }
+fn ambiguous()->num { match Cue { _ => 0 } }
+fn grouped()->num { match (Flash {level:1}) { Flash {level} => level, _ => 0 } }
+fn qualified(c:Cue)->Cue { match c { Cue.Flash { level } => Cue.Flash { level }, Cue.Off => Cue.Off, _ => Off } }
+fn qualified_scrutinee()->num { match Cue.Flash { _ => 0 } }
+fn ambiguous_if()->num { if Flag { 1 } else { 2 } }

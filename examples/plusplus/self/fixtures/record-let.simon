@@ -1,0 +1,1 @@
+fn x(p:{a:num,b:num})->num {let {a,b:y}=p a+y}

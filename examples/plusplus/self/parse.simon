@@ -14,6 +14,22 @@ fn word(raw:text)->text {
   _ => "id"
  }
 }
+fn upper(raw:text)->bool {
+ text.contains("ABCDEFGHIJKLMNOPQRSTUVWXYZ",text.cursor(raw,0).char)
+}
+fn type_rule(tokens:list<Token>,i:num)->text {
+ let eof=at(tokens,len(tokens)-1)
+ let first=at_or(tokens,i+3,eof)
+ let second=at_or(tokens,i+4,eof)
+ if first.kind=="|" || (first.kind=="id" && (second.kind=="|" || second.kind=="{")) {"Variant"} else {"Alias"}
+}
+fn qualified_construction(tokens:list<Token>,i:num)->bool {
+ let eof=at(tokens,len(tokens)-1)
+ let dot=at_or(tokens,i+1,eof)
+ let tag=at_or(tokens,i+2,eof)
+ let brace=at_or(tokens,i+3,eof)
+ dot.kind=="." && tag.kind=="id" && upper(tag.raw) && brace.kind=="{"
+}
 fn move(s:Scan,i:num,mode:text)->Step {
  {done:false,value:{..s,i:i,mode:mode},emit:[]}
 }
@@ -80,7 +96,7 @@ fn skip()->list<text> { [] }
 fn fail()->list<text> { ["valid syntax"] }
 fn declaration(k:text)->list<text> {
  match k {
-  "type" => ["Alias","Program"],
+  "type" => ["TypeDeclaration","Program"],
   "fn" => ["Function","Program"],
   "on" => ["Handler","Program"],
   "eof" => ["eof"],
@@ -90,6 +106,11 @@ fn declaration(k:text)->list<text> {
 fn types(r:text,k:text)->list<text> {
  match r {
   "Alias" => ["type","id","=","Type"],
+  "Variant" => ["type","id","=","Constructors"],
+  "Constructors" => if k=="|" {["|","Constructor","MoreConstructors"]} else {["Constructor","MoreConstructors"]},
+  "MoreConstructors" => if k=="|" {["|","Constructor","MoreConstructors"]} else {skip()},
+  "Constructor" => ["id","ConstructorPayload"],
+  "ConstructorPayload" => if k=="{" {["{","Fields","}"]} else {skip()},
   "Function" => ["fn","Signature","Body"],
   "Handler" => ["on","Signature","Body"],
   "Signature" => ["id","(","Parameters",")","->","Type"],
@@ -99,37 +120,47 @@ fn types(r:text,k:text)->list<text> {
   "MoreParams" => if k=="," {[",","Parameters"]} else {skip()},
   "Type" => if k=="{" {["{","Fields","}"]} else {["id","Generic"]},
   "Generic" => if k=="<" {["<","Type",">"]} else {skip()},
-  "Fields" => if k=="}" {skip()} else {["id",":","Type","MoreFields"]},
+  "Fields" => if k=="}" {skip()} else {["Field","MoreFields"]},
+  "Field" => ["id",":","Type"],
   "MoreFields" => if k=="," {[",","Fields"]} else {skip()},
   _ => fail()
  }
 }
-fn blocks(r:text,k:text)->list<text> {
+fn blocks(r:text,k:text,raw:text,next:text)->list<text> {
  match r {
   "Body" => if k=="=" {["=","Expr"]} else {["Block"]},
   "Block" => ["{","Bindings","Expr","}"],
   "Bindings" => if k=="let" {["Binding","Bindings"]} else {skip()},
-  "Binding" => ["let","id","=","Expr"],
-  "If" => ["if","Expr","Block","else","Block"],
-  "Match" => ["match","Expr","{","Arm","MoreArms","}"],
+  "Binding" => if next=="{" {["let","RecordPattern","=","Expr"]} else {["let","id","=","Expr"]},
+  "If" => ["if","NoCtorExpr","Block","else","Block"],
+  "Match" => ["match","NoCtorExpr","{","Arm","MoreArms","}"],
   "Arm" => ["Pattern","Alternatives","=>","ArmBody"],
   "Alternatives" => if k=="|" {["|","Pattern","Alternatives"]} else {skip()},
   "ArmBody" => if k=="{" {["Block"]} else {["Expr"]},
   "MoreArms" => if k=="," {[",","NextArm"]} else {skip()},
   "NextArm" => if k=="}" {skip()} else {["Arm","MoreArms"]},
   "Pattern" => match k {
-    "id" => ["id","Payload"],
-    "num" | "str" | "bool" => [k],
-    "-" => ["-","num"],
+    "{" => ["RecordPattern"],
+    "id" => if raw=="_" {["WildcardPattern"]} else {if upper(raw) || next=="." {["VariantPattern"]} else {["IdentifierPattern"]}},
+    "num" | "str" | "bool" | "-" => ["LiteralPattern"],
     _ => fail()
   },
-  "Payload" => if k=="(" {["(","Pattern",")"]} else {skip()},
+  "LiteralPattern" => if k=="-" {["-","num"]} else {[k]},
+  "IdentifierPattern" | "WildcardPattern" => ["id"],
+  "VariantPattern" => ["id","QualifiedTag","Payload"],
+  "QualifiedTag" => if k=="." {[".","id"]} else {skip()},
+  "Payload" => if k=="(" {["(","Pattern",")"]} else {if k=="{" {["RecordPattern"]} else {skip()}},
+  "RecordPattern" => ["{","PatternFields","}"],
+  "PatternFields" => if k=="}" {skip()} else {["PatternField","MorePatternFields"]},
+  "PatternField" => ["id","PatternFieldValue"],
+  "PatternFieldValue" => if k==":" {[":","Pattern"]} else {skip()},
+  "MorePatternFields" => if k=="," {[",","PatternFields"]} else {skip()},
   _ => fail()
  }
 }
-fn atom(k:text)->list<text> {
+fn atom(k:text,raw:text,next:text,ctor:bool)->list<text> {
  match k {
-  "id" => ["id"],
+  "id" => if ctor && upper(raw) && next=="{" {["VariantConstruction"]} else {["id"]},
   "str" | "num" | "bool" => [k],
   "if" => ["If"],
   "match" => ["Match"],
@@ -139,9 +170,10 @@ fn atom(k:text)->list<text> {
   _ => fail()
  }
 }
-fn data(r:text,k:text)->list<text> {
+fn data(r:text,k:text,raw:text,next:text)->list<text> {
  match r {
-  "Atom" => atom(k),
+  "Atom" => atom(k,raw,next,true),
+  "NoCtorAtom" => atom(k,raw,next,false),
   "Suffix" => match k {
    "." => [".","id","Suffix"],
    "(" => ["Call","Suffix"],
@@ -153,22 +185,24 @@ fn data(r:text,k:text)->list<text> {
   "Elements" => if k=="]" {skip()} else {["Expr","MoreElements"]},
   "MoreElements" => if k=="," {[",","Elements"]} else {skip()},
   "Record" => ["{","Members","}"],
+  "VariantConstruction" => if next=="." {["id",".","id","{","Members","}"]} else {["id","{","Members","}"]},
   "Members" => match k {
    "}" => skip(),
    ".." => ["..","id","MoreMembers"],
-   _ => ["id","MemberValue","MoreMembers"]
+   _ => ["Member","MoreMembers"]
   },
+  "Member" => ["id","MemberValue"],
   "MemberValue" => if k==":" {[":","Expr"]} else {skip()},
   "MoreMembers" => if k=="," {[",","Members"]} else {skip()},
   _ => fail()
  }
 }
 // A head and a sequence of tails give left-associative operators at each level.
-fn grammar(r:text,k:text)->list<text> {
+fn grammar(r:text,k:text,raw:text,next:text)->list<text> {
  match r {
   "Program" => declaration(k),
-  "Alias" | "Function" | "Handler" | "Signature" | "Parameters" | "Parameter" | "Default" | "MoreParams" | "Type" | "Generic" | "Fields" | "MoreFields" => types(r,k),
-  "Body" | "Block" | "Bindings" | "Binding" | "If" | "Match" | "Arm" | "Alternatives" | "ArmBody" | "MoreArms" | "NextArm" | "Pattern" | "Payload" => blocks(r,k),
+  "Alias" | "Variant" | "Constructors" | "MoreConstructors" | "Constructor" | "ConstructorPayload" | "Function" | "Handler" | "Signature" | "Parameters" | "Parameter" | "Default" | "MoreParams" | "Type" | "Generic" | "Fields" | "Field" | "MoreFields" => types(r,k),
+  "Body" | "Block" | "Bindings" | "Binding" | "If" | "Match" | "Arm" | "Alternatives" | "ArmBody" | "MoreArms" | "NextArm" | "Pattern" | "LiteralPattern" | "IdentifierPattern" | "WildcardPattern" | "VariantPattern" | "QualifiedTag" | "Payload" | "RecordPattern" | "PatternFields" | "PatternField" | "PatternFieldValue" | "MorePatternFields" => blocks(r,k,raw,next),
   "Expr" => ["Or","PipeTail"],
   "PipeTail" => if k=="|>" {["|>","id","Call","PipeTail"]} else {skip()},
   "Or" => ["And","OrTail"],
@@ -188,23 +222,44 @@ fn grammar(r:text,k:text)->list<text> {
   "Product" => ["Unary","ProductTail"],
   "ProductTail" => if contains(["*","/","%"],k) {[k,"Unary","ProductTail"]} else {skip()},
   "Unary" => if k=="!" || k=="-" {[k,"Unary"]} else {["Atom","Suffix"]},
-  _ => data(r,k)
+  "NoCtorExpr" => ["NoCtorOr","NoCtorPipeTail"],
+  "NoCtorPipeTail" => if k=="|>" {["|>","id","Call","NoCtorPipeTail"]} else {skip()},
+  "NoCtorOr" => ["NoCtorAnd","NoCtorOrTail"],
+  "NoCtorOrTail" => if k=="||" {[k,"NoCtorAnd","NoCtorOrTail"]} else {skip()},
+  "NoCtorAnd" => ["NoCtorEquality","NoCtorAndTail"],
+  "NoCtorAndTail" => if k=="&&" {[k,"NoCtorEquality","NoCtorAndTail"]} else {skip()},
+  "NoCtorEquality" => ["NoCtorCompare","NoCtorEqualTail"],
+  "NoCtorEqualTail" => if k=="==" || k=="!=" {[k,"NoCtorCompare","NoCtorEqualTail"]} else {skip()},
+  "NoCtorCompare" => ["NoCtorRange","NoCtorCompareTail"],
+  "NoCtorCompareTail" => if contains(["<",">","<=",">="],k) {[k,"NoCtorRange","NoCtorCompareTail"]} else {skip()},
+  "NoCtorRange" => ["NoCtorHold","NoCtorRangeTail"],
+  "NoCtorRangeTail" => if k==".." {[k,"NoCtorHold","NoCtorRangeTail"]} else {skip()},
+  "NoCtorHold" => ["NoCtorSum","NoCtorHoldTail"],
+  "NoCtorHoldTail" => if k=="@" {[k,"NoCtorSum","NoCtorHoldTail"]} else {skip()},
+  "NoCtorSum" => ["NoCtorProduct","NoCtorSumTail"],
+  "NoCtorSumTail" => if contains(["+","-","++"],k) {[k,"NoCtorProduct","NoCtorSumTail"]} else {skip()},
+  "NoCtorProduct" => ["NoCtorUnary","NoCtorProductTail"],
+  "NoCtorProductTail" => if contains(["*","/","%"],k) {[k,"NoCtorUnary","NoCtorProductTail"]} else {skip()},
+  "NoCtorUnary" => if k=="!" || k=="-" {[k,"NoCtorUnary"]} else {["NoCtorAtom","Suffix"]},
+  _ => data(r,k,raw,next)
  }
 }
 fn node(r:text)->bool {
- contains(["Alias","Function","Handler","Parameter","Binding","Block","If","Match","Arm","Expr","Call","Record","Or","And","Equality","Compare","Sum","Product","Unary","Atom"],r)
+ contains(["Alias","Variant","Constructor","Field","Function","Handler","Parameter","Binding","Block","If","Match","Arm","LiteralPattern","IdentifierPattern","WildcardPattern","VariantPattern","RecordPattern","PatternField","Expr","Call","Record","VariantConstruction","Member","Or","And","Equality","Compare","Sum","Product","Unary","Atom"],r)
 }
 fn step(p:Parse)->ParseStep {
  let t=at(p.tokens,p.i)
- let r=at(p.pending,0)
+ let pendingRule=at(p.pending,0)
+ let r=if pendingRule=="TypeDeclaration" {type_rule(p.tokens,p.i)} else {if pendingRule=="Atom" && qualified_construction(p.tokens,p.i) {"VariantConstruction"} else {pendingRule}}
  let rest=slice(p.pending,1,len(p.pending))
+ let next=at_or(p.tokens,p.i+1,at(p.tokens,len(p.tokens)-1))
  let event={name:r,index:p.i}
  if r=="close" {
   {done:false,value:{..p,pending:rest},emit:[event]}
  } else {if r==t.kind {
   {done:r=="eof",value:{..p,i:p.i+1,pending:rest},emit:[{name:"token",index:p.i}]}
  } else {if text.contains("ABCDEFGHIJKLMNOPQRSTUVWXYZ",text.cursor(r,0).char) {
-  let rhs=grammar(r,t.kind)
+  let rhs=grammar(r,t.kind,t.raw,next.kind)
   if node(r) {
    let pending=concat(rhs,concat(["close"],rest))
    {done:false,value:{..p,pending:pending},emit:[event]}

@@ -1,0 +1,2 @@
+type Cue = Off | Flash { level:num }
+fn intensity(c:Cue)->num { match c { Off => 0, Flash { level } => level } }
