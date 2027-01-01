@@ -44,7 +44,6 @@ fn contextual_rule(rule:text,tokens:list<Token>,i:num)->text {
   "ImportAliasOpt" => if same && t.kind=="id" && t.raw=="as" {"ImportAlias"} else {"NoImportAlias"},
   "ImportAliasName" => if same && t.kind=="id" {"ImportAliasName"} else {"InvalidImportAliasName"},
   "ItemAliasOpt" => if same && t.kind=="id" && t.raw=="as" {"ItemAlias"} else {"NoItemAlias"},
-  "ItemAliasName" => if same && t.kind=="id" {"ItemAliasName"} else {"InvalidItemAliasName"},
   "ImportItemsOpt" => if same && t.kind=="{" {"ImportItems"} else {"NoImportItems"},
   "ExportedDecl" => if same {"ExportedDecl"} else {"InvalidExportedDecl"},
   "Body" => if t.kind=="=" && next.kind=="id" && contains(["module","import","export"],next.raw) {"InvalidExprBody"} else {"Body"},
@@ -413,8 +412,7 @@ fn modules(r:text,k:text,raw:text)->list<text> {
   "ImportAlias" => ["id","ImportAliasName"],
   "ImportAliasName" => if forbidden(raw) {fail()} else {["id"]},
   "NoItemAlias" => skip(),
-  "ItemAlias" => ["id","ItemAliasName"],
-  "ItemAliasName" => ["id"],
+  "ItemAlias" => ["id","id"],
   "NoImportItems" => skip(),
   "ImportItems" => ["{","ImportItemList","}"],
   "ImportItemList" => if k=="}" {skip()} else {["ImportItem","MoreImportItems"]},
@@ -515,8 +513,8 @@ fn grammar(r:text,k:text,raw:text,next:text)->list<text> {
   "NoCtorProduct" => ["NoCtorUnary","NoCtorProductTail"],
   "NoCtorProductTail" => if contains(["*","/","%"],k) {[k,"NoCtorUnary","NoCtorProductTail"]} else {skip()},
   "NoCtorUnary" => if k=="!" || k=="-" {[k,"NoCtorUnary"]} else {["NoCtorAtom","Suffix"]},
-  "Module" | "ModuleName" | "ModuleSegment" | "ModuleDots" | "NoModuleDots" | "NoVersion" | "Version" | "VersionString" | "InvalidVersion" | "Import" | "ImportId" | "NoPin" | "Pin" | "PinString" | "InvalidPin" | "NoImportAlias" | "ImportAlias" | "ImportAliasName" | "NoItemAlias" | "ItemAlias" | "ItemAliasName" | "NoImportItems" | "ImportItems" | "ImportItemList" | "ImportItem" | "MoreImportItems" | "NextImportItem" | "Export" | "ExportedDecl" | "QualifiedType" => modules(r,k,raw),
-  "InvalidModuleSegment" | "InvalidImportAliasName" | "InvalidItemAliasName" | "InvalidExportedDecl" | "InvalidExprBody" => fail(),
+  "Module" | "ModuleName" | "ModuleSegment" | "ModuleDots" | "NoModuleDots" | "NoVersion" | "Version" | "VersionString" | "InvalidVersion" | "Import" | "ImportId" | "NoPin" | "Pin" | "PinString" | "InvalidPin" | "NoImportAlias" | "ImportAlias" | "ImportAliasName" | "NoItemAlias" | "ItemAlias" | "NoImportItems" | "ImportItems" | "ImportItemList" | "ImportItem" | "MoreImportItems" | "NextImportItem" | "Export" | "ExportedDecl" | "QualifiedType" => modules(r,k,raw),
+  "InvalidModuleSegment" | "InvalidImportAliasName" | "InvalidExportedDecl" | "InvalidExprBody" => fail(),
   _ => data(r,k,raw,next)
  }
 }

@@ -534,6 +534,8 @@ for (const f of ["cue", "record-let", "alias", "construction", "patterns"])
   verify(f, read("fixtures/" + f + ".simon"));
 
 const moduleCases = [
+  ["selection-split-alias", "import a {x as\ny}"],
+  ["selection-comment-alias", "import a {x as // local\r\ny}"],
   [
     "module-exports",
     'module a.b.c version "1.2.3-beta"\nexport type Point = {x:num,y:num}\nexport type Shape = | Square {side:num} | Circle {r:num}\nexport fn make()->Point {{x:1,y:2}}',
