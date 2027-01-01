@@ -1,0 +1,1336 @@
+{
+  "format": "pi-simon-008b-compact-index-report-v1",
+  "fixtureFormat": "pi-simon-008b-compact-fixtures-v1",
+  "acceptedBase": "5a13767373e2dcdc5f0c6633053f62cb5d1cc738",
+  "node": "v24.22.3",
+  "runtime": {
+    "node": "v24.22.3",
+    "platform": "win32",
+    "architecture": "x64",
+    "osRelease": "10.0.26320",
+    "cpuModel": "AMD Ryzen 9 3900X 12-Core Processor            ",
+    "cpuCount": 24,
+    "totalMemoryBytes": 34265292800,
+    "v8Version": "13.6.233.17-node.63"
+  },
+  "config": {
+    "runsPerCase": 5,
+    "warmupsPerCase": 1,
+    "measuredMemory": true,
+    "measuredAggregate": true
+  },
+  "codec": {
+    "format": "pi-simon-008b-compact-index-v1",
+    "version": 1,
+    "magic": "SICB",
+    "byteOrder": "little-endian",
+    "byteOrderCode": 1,
+    "kindDictionaryVersion": 1,
+    "kindDictionary": [
+      "Alias",
+      "And",
+      "Arm",
+      "Atom",
+      "Binding",
+      "Block",
+      "Compare",
+      "Constructor",
+      "Equality",
+      "Export",
+      "Expr",
+      "Field",
+      "Function",
+      "Handler",
+      "IdentifierPattern",
+      "If",
+      "Import",
+      "ImportAlias",
+      "ImportId",
+      "ImportItem",
+      "ImportItems",
+      "ItemAlias",
+      "LiteralPattern",
+      "Match",
+      "Member",
+      "Module",
+      "ModuleName",
+      "NamedArg",
+      "Or",
+      "Parameter",
+      "ParenCall",
+      "PatternField",
+      "Pin",
+      "PipeRhs",
+      "PositionalArg",
+      "Product",
+      "QualifiedCall",
+      "QualifiedType",
+      "Range",
+      "Record",
+      "RecordPattern",
+      "SimpleCall",
+      "Sum",
+      "Unary",
+      "Variant",
+      "VariantConstruction",
+      "VariantPattern",
+      "Version",
+      "WildcardPattern"
+    ],
+    "kindDictionaryLength": 49,
+    "headerBytes": 92,
+    "columnOrder": [
+      "parent",
+      "order",
+      "depth",
+      "startToken",
+      "endToken",
+      "nameStart",
+      "nameEnd",
+      "kindId"
+    ],
+    "columnSpecs": {
+      "parent": {
+        "type": "int32",
+        "bytes": 4,
+        "signed": true,
+        "sentinel": -1
+      },
+      "order": {
+        "type": "uint32",
+        "bytes": 4,
+        "signed": false
+      },
+      "depth": {
+        "type": "uint32",
+        "bytes": 4,
+        "signed": false
+      },
+      "startToken": {
+        "type": "uint32",
+        "bytes": 4,
+        "signed": false
+      },
+      "endToken": {
+        "type": "uint32",
+        "bytes": 4,
+        "signed": false
+      },
+      "nameStart": {
+        "type": "int32",
+        "bytes": 4,
+        "signed": true,
+        "sentinel": -1
+      },
+      "nameEnd": {
+        "type": "int32",
+        "bytes": 4,
+        "signed": true,
+        "sentinel": -1
+      },
+      "kindId": {
+        "type": "uint16",
+        "bytes": 2,
+        "signed": false
+      }
+    },
+    "columnBytesPerNode": 30,
+    "rootSentinel": -1,
+    "nameSentinel": -1,
+    "nodeFields": [
+      "id",
+      "kind",
+      "parent",
+      "order",
+      "childOrder",
+      "depth",
+      "startToken",
+      "endToken",
+      "tokenStart",
+      "tokenEnd",
+      "start",
+      "end",
+      "nameStart",
+      "nameEnd"
+    ],
+    "sourceIdentity": "UTF-16LE SHA-256 plus uint32 UTF-16 length",
+    "tokenIdentity": "canonical token-table JSON v1 SHA-256 plus uint32 token count",
+    "policy": {
+      "optional": true,
+      "wiredIntoDefault": false,
+      "ordinaryJsonDefault": true,
+      "useWhen": "compactTotalBytes < ordinaryJsonIndexBytes",
+      "note": "Keep the codec optional where header/metadata overhead exceeds JSON savings; ordinary JSON indexes and parseSource remain unchanged."
+    }
+  },
+  "methods": {
+    "timing": "performance.now() wall-clock; one warmup + five measured runs per encode/decode; lookup/outline also one warmup + five measured runs over fixed probe offsets",
+    "storageBaseline": "ordinary JSON baseline is UTF-8 Buffer.byteLength(JSON.stringify(parseSource(text).index)); compact total includes fixed 92-byte header, error metadata/padding, and eight columns",
+    "sourceNormalization": "self uses accepted CRLF profile fixture; score/branches and accepted corpus examples are LF-normalized for reproducible report bytes; codec itself is exact for supplied source bytes/code units",
+    "memory": "fresh Node child with --expose-gc; maxRSS includes process/startup/bootstrap parse baseline; heap deltas measure retained encoded buffer and decoded index after GC",
+    "lookup": "engine lookup(index, source, offset) and outline(index, source) on original vs decoded index; decoded results must deep-equal original"
+  },
+  "cases": [
+    {
+      "id": "self",
+      "kind": "self",
+      "normalization": "CRLF preserved from accepted profile fixture",
+      "sourceBytes": 40198,
+      "sourceLengthUtf16": 40198,
+      "nodeCount": 30081,
+      "tokenCount": 12795,
+      "valid": true,
+      "sourceIdentity": {
+        "length": 40198,
+        "encoding": "utf16le",
+        "sha256": "dc90c584379e55d88ea83a73d0df3835c48acb5a927b279f3aa3c43dd6426c83"
+      },
+      "tokenIdentity": {
+        "count": 12795,
+        "encoding": "canonical-json-v1",
+        "sha256": "4e242f14890602ab39b16c31bc5eb7c958493f0a9884f4494c3543b2b5090a4c"
+      },
+      "storage": {
+        "ordinaryJsonIndexBytes": 6033545,
+        "ordinaryJsonIndexKiB": 5892.1338,
+        "compactTotalBytes": 902522,
+        "metadataBytes": 92,
+        "headerBytes": 92,
+        "errorMetadataBytes": 0,
+        "paddingBytes": 0,
+        "columnBytes": 902430,
+        "columnBytesPerNode": 30,
+        "savingsBytes": 5131023,
+        "compactToJsonRatio": 0.1496,
+        "savingsPercent": 85.0416,
+        "shouldUseCompact": true
+      },
+      "encode": {
+        "runs": 5,
+        "samplesMs": [
+          204.7662,
+          160.396,
+          154.4085,
+          117.8411,
+          116.4765
+        ],
+        "medianMs": 154.4085,
+        "minMs": 116.4765,
+        "maxMs": 204.7662
+      },
+      "decode": {
+        "runs": 5,
+        "samplesMs": [
+          44.1937,
+          39.7442,
+          26.764,
+          24.5875,
+          24.4278
+        ],
+        "medianMs": 26.764,
+        "minMs": 24.4278,
+        "maxMs": 44.1937
+      },
+      "lookup": {
+        "method": "engine lookup(index, source, offset) over fixed probe offsets, original vs decoded index; outline(index, source) also compared",
+        "probeOffsets": [
+          0,
+          77,
+          131,
+          186,
+          19426,
+          19439,
+          19453,
+          20099,
+          40190,
+          40191,
+          40192,
+          40198
+        ],
+        "offsetCount": 12,
+        "original": {
+          "runs": 5,
+          "samplesMs": [
+            33.8939,
+            27.9021,
+            28.4812,
+            27.5035,
+            28.0719
+          ],
+          "medianMs": 28.0719,
+          "minMs": 27.5035,
+          "maxMs": 33.8939
+        },
+        "decoded": {
+          "runs": 5,
+          "samplesMs": [
+            25.8856,
+            26.424,
+            25.7894,
+            25.2033,
+            25.8721
+          ],
+          "medianMs": 25.8721,
+          "minMs": 25.2033,
+          "maxMs": 26.424
+        },
+        "matches": true,
+        "decodePlusDecodedLookupMedianMs": 52.6361,
+        "outlineOriginal": {
+          "runs": 5,
+          "samplesMs": [
+            10.471,
+            10.5579,
+            10.6889,
+            10.3975,
+            9.9723
+          ],
+          "medianMs": 10.471,
+          "minMs": 9.9723,
+          "maxMs": 10.6889
+        },
+        "outlineDecoded": {
+          "runs": 5,
+          "samplesMs": [
+            11.5405,
+            9.0674,
+            10.7429,
+            11.9662,
+            11.6405
+          ],
+          "medianMs": 11.5405,
+          "minMs": 9.0674,
+          "maxMs": 11.9662
+        },
+        "outlineMatches": true
+      },
+      "memory": {
+        "caseId": "self",
+        "method": "fresh Node child with --expose-gc; parseSource before baseline; global.gc before baseline, after encode, and after decode; heapUsed deltas include retained encoded buffer and decoded index; maxRSS is process peak including startup/bootstrap compile/parse baseline",
+        "gcAvailable": true,
+        "baselineHeapUsedBytes": 40640072,
+        "afterEncodeHeapUsedBytes": 40640208,
+        "afterDecodeHeapUsedBytes": 45074352,
+        "encodedHeapDeltaBytes": 136,
+        "encodedAndDecodedHeapDeltaBytes": 4434280,
+        "encodedBufferBytes": 902522,
+        "maxRSSKiB": 372732
+      }
+    },
+    {
+      "id": "score",
+      "kind": "example",
+      "normalization": "LF-normalized score.simon",
+      "sourceBytes": 2321,
+      "sourceLengthUtf16": 2321,
+      "nodeCount": 1804,
+      "tokenCount": 837,
+      "valid": true,
+      "sourceIdentity": {
+        "length": 2321,
+        "encoding": "utf16le",
+        "sha256": "4b7d3e86f1ab59e3c847afe2cd37f5489dd8227814a5a6039742a8c544ccef2d"
+      },
+      "tokenIdentity": {
+        "count": 837,
+        "encoding": "canonical-json-v1",
+        "sha256": "83d66c229901a8ae2a1e8b4782366474dd184bb505ed65005e06513eebc2bc68"
+      },
+      "storage": {
+        "ordinaryJsonIndexBytes": 344923,
+        "ordinaryJsonIndexKiB": 336.8389,
+        "compactTotalBytes": 54212,
+        "metadataBytes": 92,
+        "headerBytes": 92,
+        "errorMetadataBytes": 0,
+        "paddingBytes": 0,
+        "columnBytes": 54120,
+        "columnBytesPerNode": 30,
+        "savingsBytes": 290711,
+        "compactToJsonRatio": 0.1572,
+        "savingsPercent": 84.2829,
+        "shouldUseCompact": true
+      },
+      "encode": {
+        "runs": 5,
+        "samplesMs": [
+          10.7152,
+          10.76,
+          7.0574,
+          11.4443,
+          6.7478
+        ],
+        "medianMs": 10.7152,
+        "minMs": 6.7478,
+        "maxMs": 11.4443
+      },
+      "decode": {
+        "runs": 5,
+        "samplesMs": [
+          2.1989,
+          2.0071,
+          1.4111,
+          1.4044,
+          1.362
+        ],
+        "medianMs": 1.4111,
+        "minMs": 1.362,
+        "maxMs": 2.1989
+      },
+      "lookup": {
+        "method": "engine lookup(index, source, offset) over fixed probe offsets, original vs decoded index; outline(index, source) also compared",
+        "probeOffsets": [
+          0,
+          43,
+          87,
+          1160,
+          1246,
+          1248,
+          1251,
+          2315,
+          2316,
+          2317,
+          2321
+        ],
+        "offsetCount": 11,
+        "original": {
+          "runs": 5,
+          "samplesMs": [
+            1.3401,
+            1.61,
+            1.3772,
+            1.3349,
+            1.2952
+          ],
+          "medianMs": 1.3401,
+          "minMs": 1.2952,
+          "maxMs": 1.61
+        },
+        "decoded": {
+          "runs": 5,
+          "samplesMs": [
+            1.2984,
+            1.2921,
+            1.3417,
+            1.515,
+            2.1267
+          ],
+          "medianMs": 1.3417,
+          "minMs": 1.2921,
+          "maxMs": 2.1267
+        },
+        "matches": true,
+        "decodePlusDecodedLookupMedianMs": 2.7528,
+        "outlineOriginal": {
+          "runs": 5,
+          "samplesMs": [
+            0.22,
+            0.2181,
+            0.2291,
+            0.2179,
+            0.2176
+          ],
+          "medianMs": 0.2181,
+          "minMs": 0.2176,
+          "maxMs": 0.2291
+        },
+        "outlineDecoded": {
+          "runs": 5,
+          "samplesMs": [
+            0.2184,
+            0.2187,
+            0.2272,
+            0.2106,
+            0.2188
+          ],
+          "medianMs": 0.2187,
+          "minMs": 0.2106,
+          "maxMs": 0.2272
+        },
+        "outlineMatches": true
+      },
+      "memory": {
+        "caseId": "score",
+        "method": "fresh Node child with --expose-gc; parseSource before baseline; global.gc before baseline, after encode, and after decode; heapUsed deltas include retained encoded buffer and decoded index; maxRSS is process peak including startup/bootstrap compile/parse baseline",
+        "gcAvailable": true,
+        "baselineHeapUsedBytes": 29588208,
+        "afterEncodeHeapUsedBytes": 29523352,
+        "afterDecodeHeapUsedBytes": 29844568,
+        "encodedHeapDeltaBytes": -64856,
+        "encodedAndDecodedHeapDeltaBytes": 256360,
+        "encodedBufferBytes": 54212,
+        "maxRSSKiB": 163120
+      }
+    },
+    {
+      "id": "branches",
+      "kind": "example",
+      "normalization": "LF-normalized branches.simon",
+      "sourceBytes": 971,
+      "sourceLengthUtf16": 971,
+      "nodeCount": 682,
+      "tokenCount": 319,
+      "valid": true,
+      "sourceIdentity": {
+        "length": 971,
+        "encoding": "utf16le",
+        "sha256": "6718030212c370b9b637b01ea71ed702a94fbbc67fd72f7dd7b0f6df1430d73f"
+      },
+      "tokenIdentity": {
+        "count": 319,
+        "encoding": "canonical-json-v1",
+        "sha256": "cbc5cb2c9bc1b4b627f016be8cac0206a22a51451d30f79361fa63d99ab89fc3"
+      },
+      "storage": {
+        "ordinaryJsonIndexBytes": 128568,
+        "ordinaryJsonIndexKiB": 125.5547,
+        "compactTotalBytes": 20552,
+        "metadataBytes": 92,
+        "headerBytes": 92,
+        "errorMetadataBytes": 0,
+        "paddingBytes": 0,
+        "columnBytes": 20460,
+        "columnBytesPerNode": 30,
+        "savingsBytes": 108016,
+        "compactToJsonRatio": 0.1599,
+        "savingsPercent": 84.0147,
+        "shouldUseCompact": true
+      },
+      "encode": {
+        "runs": 5,
+        "samplesMs": [
+          4.0639,
+          4.1112,
+          4.1384,
+          4.0968,
+          4.044
+        ],
+        "medianMs": 4.0968,
+        "minMs": 4.044,
+        "maxMs": 4.1384
+      },
+      "decode": {
+        "runs": 5,
+        "samplesMs": [
+          0.9214,
+          0.9371,
+          0.9152,
+          1.0259,
+          0.9047
+        ],
+        "medianMs": 0.9214,
+        "minMs": 0.9047,
+        "maxMs": 1.0259
+      },
+      "lookup": {
+        "method": "engine lookup(index, source, offset) over fixed probe offsets, original vs decoded index; outline(index, source) also compared",
+        "probeOffsets": [
+          0,
+          116,
+          145,
+          175,
+          485,
+          681,
+          685,
+          689,
+          966,
+          967,
+          968,
+          971
+        ],
+        "offsetCount": 12,
+        "original": {
+          "runs": 5,
+          "samplesMs": [
+            0.5973,
+            0.581,
+            0.5784,
+            0.6001,
+            0.5722
+          ],
+          "medianMs": 0.581,
+          "minMs": 0.5722,
+          "maxMs": 0.6001
+        },
+        "decoded": {
+          "runs": 5,
+          "samplesMs": [
+            0.5722,
+            0.5597,
+            0.5694,
+            0.561,
+            0.5325
+          ],
+          "medianMs": 0.561,
+          "minMs": 0.5325,
+          "maxMs": 0.5722
+        },
+        "matches": true,
+        "decodePlusDecodedLookupMedianMs": 1.4824,
+        "outlineOriginal": {
+          "runs": 5,
+          "samplesMs": [
+            0.0985,
+            0.086,
+            0.0735,
+            0.0563,
+            0.0568
+          ],
+          "medianMs": 0.0735,
+          "minMs": 0.0563,
+          "maxMs": 0.0985
+        },
+        "outlineDecoded": {
+          "runs": 5,
+          "samplesMs": [
+            0.0556,
+            0.0535,
+            0.0553,
+            0.0565,
+            0.0684
+          ],
+          "medianMs": 0.0556,
+          "minMs": 0.0535,
+          "maxMs": 0.0684
+        },
+        "outlineMatches": true
+      },
+      "memory": {
+        "caseId": "branches",
+        "method": "fresh Node child with --expose-gc; parseSource before baseline; global.gc before baseline, after encode, and after decode; heapUsed deltas include retained encoded buffer and decoded index; maxRSS is process peak including startup/bootstrap compile/parse baseline",
+        "gcAvailable": true,
+        "baselineHeapUsedBytes": 28989960,
+        "afterEncodeHeapUsedBytes": 29012248,
+        "afterDecodeHeapUsedBytes": 29205944,
+        "encodedHeapDeltaBytes": 22288,
+        "encodedAndDecodedHeapDeltaBytes": 215984,
+        "encodedBufferBytes": 20552,
+        "maxRSSKiB": 155280
+      }
+    },
+    {
+      "id": "equal-token-shallow",
+      "kind": "fixture",
+      "normalization": "accepted profile fixture",
+      "sourceBytes": 295,
+      "sourceLengthUtf16": 295,
+      "nodeCount": 180,
+      "tokenCount": 136,
+      "valid": true,
+      "sourceIdentity": {
+        "length": 295,
+        "encoding": "utf16le",
+        "sha256": "333cade7bf2c0ed29e8f43f3dbe286effb0b89a8b71a3a123c77fcb8fb1dbda0"
+      },
+      "tokenIdentity": {
+        "count": 136,
+        "encoding": "canonical-json-v1",
+        "sha256": "c811b1e2b68ccef046c245621c809dd298cb4c270c6b546ea63dff1f72dc5e95"
+      },
+      "storage": {
+        "ordinaryJsonIndexBytes": 33062,
+        "ordinaryJsonIndexKiB": 32.2871,
+        "compactTotalBytes": 5492,
+        "metadataBytes": 92,
+        "headerBytes": 92,
+        "errorMetadataBytes": 0,
+        "paddingBytes": 0,
+        "columnBytes": 5400,
+        "columnBytesPerNode": 30,
+        "savingsBytes": 27570,
+        "compactToJsonRatio": 0.1661,
+        "savingsPercent": 83.3888,
+        "shouldUseCompact": true
+      },
+      "encode": {
+        "runs": 5,
+        "samplesMs": [
+          1.1382,
+          1.1466,
+          1.1347,
+          1.1437,
+          1.1483
+        ],
+        "medianMs": 1.1437,
+        "minMs": 1.1347,
+        "maxMs": 1.1483
+      },
+      "decode": {
+        "runs": 5,
+        "samplesMs": [
+          0.3426,
+          0.3636,
+          0.3378,
+          0.3428,
+          0.3431
+        ],
+        "medianMs": 0.3428,
+        "minMs": 0.3378,
+        "maxMs": 0.3636
+      },
+      "lookup": {
+        "method": "engine lookup(index, source, offset) over fixed probe offsets, original vs decoded index; outline(index, source) also compared",
+        "probeOffsets": [
+          0,
+          9,
+          18,
+          147,
+          148,
+          149,
+          290,
+          291,
+          292,
+          295
+        ],
+        "offsetCount": 10,
+        "original": {
+          "runs": 5,
+          "samplesMs": [
+            0.0883,
+            0.0877,
+            0.0861,
+            0.0879,
+            0.0886
+          ],
+          "medianMs": 0.0879,
+          "minMs": 0.0861,
+          "maxMs": 0.0886
+        },
+        "decoded": {
+          "runs": 5,
+          "samplesMs": [
+            0.0875,
+            0.123,
+            0.0865,
+            0.1023,
+            0.1049
+          ],
+          "medianMs": 0.1023,
+          "minMs": 0.0865,
+          "maxMs": 0.123
+        },
+        "matches": true,
+        "decodePlusDecodedLookupMedianMs": 0.4451,
+        "outlineOriginal": {
+          "runs": 5,
+          "samplesMs": [
+            0.0322,
+            0.0316,
+            0.031,
+            0.0307,
+            0.0329
+          ],
+          "medianMs": 0.0316,
+          "minMs": 0.0307,
+          "maxMs": 0.0329
+        },
+        "outlineDecoded": {
+          "runs": 5,
+          "samplesMs": [
+            0.0434,
+            0.0254,
+            0.0282,
+            0.0295,
+            0.0294
+          ],
+          "medianMs": 0.0294,
+          "minMs": 0.0254,
+          "maxMs": 0.0434
+        },
+        "outlineMatches": true
+      },
+      "memory": {
+        "caseId": "equal-token-shallow",
+        "method": "fresh Node child with --expose-gc; parseSource before baseline; global.gc before baseline, after encode, and after decode; heapUsed deltas include retained encoded buffer and decoded index; maxRSS is process peak including startup/bootstrap compile/parse baseline",
+        "gcAvailable": true,
+        "baselineHeapUsedBytes": 28868040,
+        "afterEncodeHeapUsedBytes": 28884104,
+        "afterDecodeHeapUsedBytes": 28934352,
+        "encodedHeapDeltaBytes": 16064,
+        "encodedAndDecodedHeapDeltaBytes": 66312,
+        "encodedBufferBytes": 5492,
+        "maxRSSKiB": 153904
+      }
+    },
+    {
+      "id": "equal-token-deep",
+      "kind": "fixture",
+      "normalization": "accepted profile fixture",
+      "sourceBytes": 147,
+      "sourceLengthUtf16": 147,
+      "nodeCount": 642,
+      "tokenCount": 136,
+      "valid": true,
+      "sourceIdentity": {
+        "length": 147,
+        "encoding": "utf16le",
+        "sha256": "6d2274dc7634124e0035b2728c22ef20f3749466a2e4d30dea94041c6cf2540d"
+      },
+      "tokenIdentity": {
+        "count": 136,
+        "encoding": "canonical-json-v1",
+        "sha256": "53a1ce4a2cdc576003d79f0978324f7a7e5318f70ec7259c072e5e54f74e8d60"
+      },
+      "storage": {
+        "ordinaryJsonIndexBytes": 118840,
+        "ordinaryJsonIndexKiB": 116.0547,
+        "compactTotalBytes": 19352,
+        "metadataBytes": 92,
+        "headerBytes": 92,
+        "errorMetadataBytes": 0,
+        "paddingBytes": 0,
+        "columnBytes": 19260,
+        "columnBytesPerNode": 30,
+        "savingsBytes": 99488,
+        "compactToJsonRatio": 0.1628,
+        "savingsPercent": 83.7159,
+        "shouldUseCompact": true
+      },
+      "encode": {
+        "runs": 5,
+        "samplesMs": [
+          3.4208,
+          3.4305,
+          3.4443,
+          3.4334,
+          3.4602
+        ],
+        "medianMs": 3.4334,
+        "minMs": 3.4208,
+        "maxMs": 3.4602
+      },
+      "decode": {
+        "runs": 5,
+        "samplesMs": [
+          0.5931,
+          0.6008,
+          0.5966,
+          0.5923,
+          0.592
+        ],
+        "medianMs": 0.5931,
+        "minMs": 0.592,
+        "maxMs": 0.6008
+      },
+      "lookup": {
+        "method": "engine lookup(index, source, offset) over fixed probe offsets, original vs decoded index; outline(index, source) also compared",
+        "probeOffsets": [
+          0,
+          48,
+          73,
+          80,
+          81,
+          113,
+          146,
+          147
+        ],
+        "offsetCount": 8,
+        "original": {
+          "runs": 5,
+          "samplesMs": [
+            1.0818,
+            0.9972,
+            1.0427,
+            0.9778,
+            0.9728
+          ],
+          "medianMs": 0.9972,
+          "minMs": 0.9728,
+          "maxMs": 1.0818
+        },
+        "decoded": {
+          "runs": 5,
+          "samplesMs": [
+            0.8619,
+            0.8661,
+            0.8718,
+            2.4381,
+            0.8518
+          ],
+          "medianMs": 0.8661,
+          "minMs": 0.8518,
+          "maxMs": 2.4381
+        },
+        "matches": true,
+        "decodePlusDecodedLookupMedianMs": 1.4592,
+        "outlineOriginal": {
+          "runs": 5,
+          "samplesMs": [
+            0.075,
+            0.0697,
+            0.072,
+            0.0705,
+            0.068
+          ],
+          "medianMs": 0.0705,
+          "minMs": 0.068,
+          "maxMs": 0.075
+        },
+        "outlineDecoded": {
+          "runs": 5,
+          "samplesMs": [
+            0.0693,
+            0.067,
+            0.069,
+            0.067,
+            0.0699
+          ],
+          "medianMs": 0.069,
+          "minMs": 0.067,
+          "maxMs": 0.0699
+        },
+        "outlineMatches": true
+      },
+      "memory": {
+        "caseId": "equal-token-deep",
+        "method": "fresh Node child with --expose-gc; parseSource before baseline; global.gc before baseline, after encode, and after decode; heapUsed deltas include retained encoded buffer and decoded index; maxRSS is process peak including startup/bootstrap compile/parse baseline",
+        "gcAvailable": true,
+        "baselineHeapUsedBytes": 28937928,
+        "afterEncodeHeapUsedBytes": 28958000,
+        "afterDecodeHeapUsedBytes": 29150656,
+        "encodedHeapDeltaBytes": 20072,
+        "encodedAndDecodedHeapDeltaBytes": 212728,
+        "encodedBufferBytes": 19352,
+        "maxRSSKiB": 154920
+      }
+    },
+    {
+      "id": "unicode",
+      "kind": "fixture",
+      "normalization": "literal Unicode fixture",
+      "sourceBytes": 61,
+      "sourceLengthUtf16": 53,
+      "nodeCount": 12,
+      "tokenCount": 10,
+      "valid": true,
+      "sourceIdentity": {
+        "length": 53,
+        "encoding": "utf16le",
+        "sha256": "397a67d7fdd33d9b96b1bfd2b45e6518a59aa51d6e342194ababa187ab440571"
+      },
+      "tokenIdentity": {
+        "count": 10,
+        "encoding": "canonical-json-v1",
+        "sha256": "a855eccec7c51522c4a4a63642363aa40675d790adf363b9b16a56b9c1e860f1"
+      },
+      "storage": {
+        "ordinaryJsonIndexBytes": 2172,
+        "ordinaryJsonIndexKiB": 2.1211,
+        "compactTotalBytes": 452,
+        "metadataBytes": 92,
+        "headerBytes": 92,
+        "errorMetadataBytes": 0,
+        "paddingBytes": 0,
+        "columnBytes": 360,
+        "columnBytesPerNode": 30,
+        "savingsBytes": 1720,
+        "compactToJsonRatio": 0.2081,
+        "savingsPercent": 79.1897,
+        "shouldUseCompact": true
+      },
+      "encode": {
+        "runs": 5,
+        "samplesMs": [
+          0.0753,
+          0.0735,
+          0.0734,
+          0.0736,
+          0.0717
+        ],
+        "medianMs": 0.0735,
+        "minMs": 0.0717,
+        "maxMs": 0.0753
+      },
+      "decode": {
+        "runs": 5,
+        "samplesMs": [
+          0.0561,
+          0.0554,
+          0.0519,
+          0.0519,
+          0.0523
+        ],
+        "medianMs": 0.0523,
+        "minMs": 0.0519,
+        "maxMs": 0.0561
+      },
+      "lookup": {
+        "method": "engine lookup(index, source, offset) over fixed probe offsets, original vs decoded index; outline(index, source) also compared",
+        "probeOffsets": [
+          0,
+          14,
+          26,
+          33,
+          34,
+          42,
+          50,
+          52,
+          53
+        ],
+        "offsetCount": 9,
+        "original": {
+          "runs": 5,
+          "samplesMs": [
+            0.0139,
+            0.013,
+            0.0129,
+            0.0127,
+            0.0128
+          ],
+          "medianMs": 0.0129,
+          "minMs": 0.0127,
+          "maxMs": 0.0139
+        },
+        "decoded": {
+          "runs": 5,
+          "samplesMs": [
+            0.0126,
+            0.0137,
+            0.0127,
+            0.0124,
+            0.0126
+          ],
+          "medianMs": 0.0126,
+          "minMs": 0.0124,
+          "maxMs": 0.0137
+        },
+        "matches": true,
+        "decodePlusDecodedLookupMedianMs": 0.0649,
+        "outlineOriginal": {
+          "runs": 5,
+          "samplesMs": [
+            0.0028,
+            0.0022,
+            0.0022,
+            0.0019,
+            0.0019
+          ],
+          "medianMs": 0.0022,
+          "minMs": 0.0019,
+          "maxMs": 0.0028
+        },
+        "outlineDecoded": {
+          "runs": 5,
+          "samplesMs": [
+            0.002,
+            0.0019,
+            0.0018,
+            0.0018,
+            0.0019
+          ],
+          "medianMs": 0.0019,
+          "minMs": 0.0018,
+          "maxMs": 0.002
+        },
+        "outlineMatches": true
+      },
+      "memory": {
+        "caseId": "unicode",
+        "method": "fresh Node child with --expose-gc; parseSource before baseline; global.gc before baseline, after encode, and after decode; heapUsed deltas include retained encoded buffer and decoded index; maxRSS is process peak including startup/bootstrap compile/parse baseline",
+        "gcAvailable": true,
+        "baselineHeapUsedBytes": 28697976,
+        "afterEncodeHeapUsedBytes": 28635136,
+        "afterDecodeHeapUsedBytes": 28698704,
+        "encodedHeapDeltaBytes": -62840,
+        "encodedAndDecodedHeapDeltaBytes": 728,
+        "encodedBufferBytes": 452,
+        "maxRSSKiB": 154080
+      }
+    },
+    {
+      "id": "empty",
+      "kind": "fixture",
+      "normalization": "literal empty source",
+      "sourceBytes": 0,
+      "sourceLengthUtf16": 0,
+      "nodeCount": 0,
+      "tokenCount": 1,
+      "valid": true,
+      "sourceIdentity": {
+        "length": 0,
+        "encoding": "utf16le",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "tokenIdentity": {
+        "count": 1,
+        "encoding": "canonical-json-v1",
+        "sha256": "80b50dc1c501eac42f5fa1a649c3c0581badacc4707be11130cf6d3ed505eb4b"
+      },
+      "storage": {
+        "ordinaryJsonIndexBytes": 76,
+        "ordinaryJsonIndexKiB": 0.0742,
+        "compactTotalBytes": 92,
+        "metadataBytes": 92,
+        "headerBytes": 92,
+        "errorMetadataBytes": 0,
+        "paddingBytes": 0,
+        "columnBytes": 0,
+        "columnBytesPerNode": 30,
+        "savingsBytes": -16,
+        "compactToJsonRatio": 1.2105,
+        "savingsPercent": -21.0526,
+        "shouldUseCompact": false
+      },
+      "encode": {
+        "runs": 5,
+        "samplesMs": [
+          0.0162,
+          0.0147,
+          0.046,
+          0.0147,
+          0.0146
+        ],
+        "medianMs": 0.0147,
+        "minMs": 0.0146,
+        "maxMs": 0.046
+      },
+      "decode": {
+        "runs": 5,
+        "samplesMs": [
+          0.018,
+          0.0149,
+          0.0176,
+          0.0152,
+          0.0148
+        ],
+        "medianMs": 0.0152,
+        "minMs": 0.0148,
+        "maxMs": 0.018
+      },
+      "lookup": {
+        "method": "engine lookup(index, source, offset) over fixed probe offsets, original vs decoded index; outline(index, source) also compared",
+        "probeOffsets": [
+          0
+        ],
+        "offsetCount": 1,
+        "original": {
+          "runs": 5,
+          "samplesMs": [
+            0.0014,
+            0.0009,
+            0.0009,
+            0.0009,
+            0.0008
+          ],
+          "medianMs": 0.0009,
+          "minMs": 0.0008,
+          "maxMs": 0.0014
+        },
+        "decoded": {
+          "runs": 5,
+          "samplesMs": [
+            0.0011,
+            0.0012,
+            0.0009,
+            0.0008,
+            0.0009
+          ],
+          "medianMs": 0.0009,
+          "minMs": 0.0008,
+          "maxMs": 0.0012
+        },
+        "matches": true,
+        "decodePlusDecodedLookupMedianMs": 0.0161,
+        "outlineOriginal": {
+          "runs": 5,
+          "samplesMs": [
+            0.0008,
+            0.0011,
+            0.0007,
+            0.0005,
+            0.0018
+          ],
+          "medianMs": 0.0008,
+          "minMs": 0.0005,
+          "maxMs": 0.0018
+        },
+        "outlineDecoded": {
+          "runs": 5,
+          "samplesMs": [
+            0.0009,
+            0.0008,
+            0.0006,
+            0.0006,
+            0.0005
+          ],
+          "medianMs": 0.0006,
+          "minMs": 0.0005,
+          "maxMs": 0.0009
+        },
+        "outlineMatches": true
+      },
+      "memory": {
+        "caseId": "empty",
+        "method": "fresh Node child with --expose-gc; parseSource before baseline; global.gc before baseline, after encode, and after decode; heapUsed deltas include retained encoded buffer and decoded index; maxRSS is process peak including startup/bootstrap compile/parse baseline",
+        "gcAvailable": true,
+        "baselineHeapUsedBytes": 28557824,
+        "afterEncodeHeapUsedBytes": 28528504,
+        "afterDecodeHeapUsedBytes": 28567504,
+        "encodedHeapDeltaBytes": -29320,
+        "encodedAndDecodedHeapDeltaBytes": 9680,
+        "encodedBufferBytes": 92,
+        "maxRSSKiB": 152580
+      }
+    }
+  ],
+  "aggregate": {
+    "acceptedExamples": 89,
+    "fileIds": [
+      "examples/baby/connect/demo.simon",
+      "examples/baby/maths/demo.simon",
+      "examples/baby/sound/four_bar_sounds.simon",
+      "examples/baby/sound/glass_field.simon",
+      "examples/baby/sound/tape_break.simon",
+      "examples/baby/sound/velvet_funk.simon",
+      "examples/club27/figure.simon",
+      "examples/club27/plate.simon",
+      "examples/club27/published/figure/source.simon",
+      "examples/club27/published/plate/source.simon",
+      "examples/creative/01_oscillator_animation.simon",
+      "examples/creative/02_adaptive_bezier_art.simon",
+      "examples/creative/03_sprite_edt_prep.simon",
+      "examples/creative/04_polyphonic_synth.simon",
+      "examples/creative/05_cross_media_resonance.simon",
+      "examples/creative/06_voicing_four_part.simon",
+      "examples/creative/07_voicing_guitar.simon",
+      "examples/creative/08_voicing_microtonal_19edo.simon",
+      "examples/creative/09_voicing_animation.simon",
+      "examples/creative/10_voicing_infeasible.simon",
+      "examples/demo_01_first_marks.simon",
+      "examples/demo_02_first_sounds.simon",
+      "examples/demo_03_four_voices.simon",
+      "examples/demo_04_living_geometry.simon",
+      "examples/demo_05_rhythm_made_visible.simon",
+      "examples/demo_06_moving_machine.simon",
+      "examples/ergonomics/configurable_shape.simon",
+      "examples/ergonomics/ergonomic_consumer.simon",
+      "examples/ergonomics/ergonomic_lib.simon",
+      "examples/ergonomics/game_state.simon",
+      "examples/ergonomics/musical_phrase.simon",
+      "examples/ergonomics/safe_calculation.simon",
+      "examples/exhibit_cross_media.simon",
+      "examples/exhibit_polyrhythm_3_4.simon",
+      "examples/exhibit_simon_p_motif.simon",
+      "examples/generative/loom.simon",
+      "examples/greyhound/harmonic_orbit/harmonic_orbit.simon",
+      "examples/greyhound/velvet_funk/velvet_funk_engraving.simon",
+      "examples/interactive/arms.simon",
+      "examples/interactive/arms/source.simon",
+      "examples/interactive/camera.simon",
+      "examples/interactive/camera/source.simon",
+      "examples/interactive/futures.simon",
+      "examples/interactive/futures/source.simon",
+      "examples/language/app_state.simon",
+      "examples/language/graphical_objects.simon",
+      "examples/language/musical_events.simon",
+      "examples/language/safe_math.simon",
+      "examples/language/shapes_consumer.simon",
+      "examples/language/shapes_lib.simon",
+      "examples/modules/cross_media_consumer.simon",
+      "examples/modules/geom_shapes.simon",
+      "examples/modules/music_rhythm.simon",
+      "examples/modules/second_consumer.simon",
+      "examples/plusplus/branches.simon",
+      "examples/plusplus/expression.simon",
+      "examples/plusplus/lexer.simon",
+      "examples/plusplus/score.simon",
+      "examples/plusplus/self/fixtures/alias.simon",
+      "examples/plusplus/self/fixtures/construction.simon",
+      "examples/plusplus/self/fixtures/cue.simon",
+      "examples/plusplus/self/fixtures/patterns.simon",
+      "examples/plusplus/self/fixtures/record-let.simon",
+      "examples/plusplus/self/parse.simon",
+      "examples/plusplus/self/resolver.simon",
+      "examples/print/carrier.simon",
+      "examples/print/echo.simon",
+      "examples/print/fern.simon",
+      "examples/print/filament.simon",
+      "examples/print/loop.simon",
+      "examples/print/medusa.simon",
+      "examples/print/moth.simon",
+      "examples/print/phase.simon",
+      "examples/print/poppies.simon",
+      "examples/print/receiver.simon",
+      "examples/print/sounding.simon",
+      "examples/print/vortex.simon",
+      "examples/print/watch.simon",
+      "examples/publishing/billing/source.simon",
+      "examples/publishing/clock.simon",
+      "examples/publishing/components/workshop/wheel.simon",
+      "examples/publishing/rotations.simon",
+      "examples/publishing/tide-dial/source.simon",
+      "examples/w1_turtle_star.simon",
+      "examples/w2_music_pattern.simon",
+      "examples/w3_stateful_counter.simon",
+      "examples/w4_physics_oscillator.simon",
+      "examples/w5_data_transform.simon",
+      "examples/w6_hole_incomplete.simon"
+    ],
+    "nodeCount": 189057,
+    "tokenCount": 73796,
+    "storage": {
+      "ordinaryJsonIndexBytes": 36928712,
+      "compactTotalBytes": 5679898,
+      "metadataBytes": 8188,
+      "errorMetadataBytes": 0,
+      "paddingBytes": 0,
+      "columnBytes": 5671710,
+      "savingsBytes": 31248814,
+      "compactToJsonRatio": 0.1538,
+      "savingsPercent": 84.6193,
+      "shouldUseCompact": true
+    },
+    "encode": {
+      "runs": 5,
+      "samplesMs": [
+        878.9693,
+        750.1883,
+        966.2824,
+        997.2413,
+        849.37
+      ],
+      "medianMs": 878.9693,
+      "minMs": 750.1883,
+      "maxMs": 997.2413
+    },
+    "decode": {
+      "runs": 5,
+      "samplesMs": [
+        132.2039,
+        146.1414,
+        133.528,
+        166.2422,
+        142.705
+      ],
+      "medianMs": 142.705,
+      "minMs": 132.2039,
+      "maxMs": 166.2422
+    }
+  },
+  "adversarialCase": {
+    "id": "empty",
+    "note": "Empty source has zero nodes, so the 92-byte fixed header/metadata makes compact storage larger than ordinary JSON; the codec remains optional and is only beneficial when compactTotalBytes < ordinaryJsonIndexBytes.",
+    "ordinaryJsonIndexBytes": 76,
+    "compactTotalBytes": 92,
+    "savingsBytes": -16,
+    "shouldUseCompact": false
+  },
+  "decision": {
+    "optional": true,
+    "wiredIntoDefault": false,
+    "ordinaryJsonDefault": true,
+    "savingsObservedOnSelfAndCorpus": true,
+    "emptyInputShowsOverhead": true,
+    "note": "Do not replace ordinary JSON globally: empty/tiny indexes can be larger with fixed metadata, while non-trivial indexes save substantial space; keep the codec opt-in."
+  },
+  "limitations": [
+    "Compact storage is a prototype offline codec; parseSource/index output and ordinary JSON remain the default and are unchanged.",
+    "Source identity uses UTF-16LE SHA-256 plus length; token identity uses canonical token fields including kinds, spellings, values, spans, lines and error metadata.",
+    "Kind dictionary is fixed format version 1 (49 parser node kinds); unknown kind IDs or dictionary version changes are rejected.",
+    "Metadata includes 92-byte header plus variable error strings/padding; fixed header overhead can exceed JSON savings for empty/tiny indexes.",
+    "Decode derives dense IDs, aliases and source bounds from the matching token table; stale tokens or stale source are rejected by identity hashes.",
+    "Encode/decode timing includes identity hashing and full decoded node allocation; lookup timing measures existing engine lookup/outline on original vs decoded indexes.",
+    "Memory probe uses child maxRSS including startup/bootstrap compile and heap delta after GC; not an exact per-allocation profile.",
+    "No production integration, reader-limit change, permission change or reference implementation change."
+  ]
+}
