@@ -5,11 +5,11 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 export const limits = Object.freeze({
-  maxSourceBytes: 32768,
-  maxStringLength: 32768,
+  maxSourceBytes: 34816,
+  maxStringLength: 34816,
   maxListLength: 400000,
   maxAstNodes: 12000,
-  maxFuel: 65000000,
+  maxFuel: 70000000,
   maxStateBytes: 8000000,
   maxAllocations: 1500000,
   maxNesting: 64,

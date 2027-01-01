@@ -1349,6 +1349,54 @@ const diagnosticCases = [
     slice: '"oops}',
   },
   {
+    name: "crlf-tab-escape",
+    source: 'fn test()->text {\r\n\t"abc\\q"\r\n}\r\n',
+    line: 2,
+    column: 6,
+    category: "scanner",
+    code: "INVALID_ESCAPE",
+    expected: "valid token",
+    actual: "\\q",
+    slice: "\\q",
+    message: "Invalid escape sequence \\q",
+  },
+  {
+    name: "valid-prefix-escape",
+    source: 'fn test()->text {"ok\\nnext\\q"}',
+    line: 1,
+    column: null,
+    category: "scanner",
+    code: "INVALID_ESCAPE",
+    expected: "valid token",
+    actual: "\\q",
+    slice: "\\q",
+    message: "Invalid escape sequence \\q",
+  },
+  {
+    name: "unterminated-after-escape",
+    source: 'fn test()->text {"ok\\nmore',
+    line: 1,
+    column: 18,
+    category: "scanner",
+    code: "UNTERMINATED_STRING",
+    expected: "valid token",
+    actual: '"ok\\nmore',
+    slice: '"ok\\nmore',
+    message: "Unterminated string literal",
+  },
+  {
+    name: "malformed-unicode-prefix",
+    source: 'fn test()->text {"🎵ok\\n\\u12ZZ"}',
+    line: 1,
+    column: null,
+    category: "scanner",
+    code: "INVALID_UNICODE_ESCAPE",
+    expected: "valid token",
+    actual: "\\u12ZZ",
+    slice: "\\u12ZZ",
+    message: "Malformed Unicode escape \\u12ZZ",
+  },
+  {
     name: "trailing-operator",
     source: "fn f()->num {1 + }",
     line: 1,
@@ -1409,6 +1457,7 @@ for (const item of diagnosticCases) {
   assert.ok(result.start >= 0 && result.end >= result.start && result.end <= original.length, item.name + " half-open span");
   assert.equal(original.slice(result.start, result.end), item.slice, item.name + " highlighted slice");
   assert.ok(result.message.length > 0, item.name + " message");
+  if (item.message !== undefined) assert.equal(result.message, item.message, item.name + " actionable message");
   const located = lineAt(original, result.start);
   assert.equal(located.line, item.line, item.name + " line");
   if (item.column !== null) assert.equal(located.column, item.column, item.name + " column");
@@ -1476,6 +1525,63 @@ try {
   assert.ok(humanRows[0].includes(":2:15: parser INVALID_SYNTAX: Expected expression, found }"), "human CLI header");
   assert.equal(humanRows[1], "\t\tlet x = 1 + }", "human CLI original line with tabs");
   assert.equal(humanRows[2], "\t\t" + " ".repeat(12) + "^", "human CLI tab-preserving caret");
+  const unicodeSource = 'fn test()->text {\r\n\t"🎵ok\\n\\u12ZZ"\r\n}\r\n';
+  const unicodeStart = unicodeSource.indexOf("\\u12ZZ");
+  const unicodeFile = join(tempDir, "unicode.simon");
+  writeFileSync(unicodeFile, unicodeSource);
+  const unicodeHuman = spawnSync(process.execPath, [cliPath, unicodeFile], { encoding: "utf8" });
+  assert.equal(unicodeHuman.status, 1, "unicode human CLI exits nonzero");
+  assert.equal(unicodeHuman.stdout, "", "unicode human CLI no stdout");
+  assert.ok(!unicodeHuman.stderr.includes("\x1b["), "unicode human CLI no ANSI styling");
+  const unicodeRows = unicodeHuman.stderr.trimEnd().split("\n");
+  assert.equal(unicodeRows.length, 3, "unicode human CLI rows");
+  const unicodeLine = lineAt(unicodeSource, unicodeStart);
+  assert.ok(
+    unicodeRows[0].includes(":" + unicodeLine.line + ":" + unicodeLine.column + ": scanner INVALID_UNICODE_ESCAPE: Malformed Unicode escape \\u12ZZ"),
+    "unicode human CLI header",
+  );
+  assert.equal(unicodeRows[1], unicodeLine.text, "unicode human CLI original line");
+  assert.equal(
+    unicodeRows[2],
+    unicodeSource.slice(unicodeLine.lineStart, unicodeStart).replace(/[^\t]/g, " ") + "^".repeat(6),
+    "unicode human CLI caret",
+  );
+  const unicodeMachine = spawnSync(process.execPath, [cliPath, unicodeFile, "--json"], { encoding: "utf8" });
+  assert.equal(unicodeMachine.status, 1, "unicode machine CLI exits nonzero");
+  assert.equal(unicodeMachine.stderr, "", "unicode machine CLI no human stderr");
+  assert.ok(!unicodeMachine.stdout.includes("\x1b["), "unicode machine CLI no ANSI styling");
+  const unicodeJson = JSON.parse(unicodeMachine.stdout);
+  assert.equal(unicodeJson.code, "INVALID_UNICODE_ESCAPE", "unicode machine code");
+  assert.equal(unicodeJson.category, "scanner", "unicode machine category");
+  assert.deepEqual([unicodeJson.start, unicodeJson.end], [unicodeStart, unicodeStart + 6], "unicode machine span");
+  assert.equal(unicodeJson.actual, "\\u12ZZ", "unicode machine actual");
+  assert.equal(unicodeJson.message, "Malformed Unicode escape \\u12ZZ", "unicode machine message");
+  assert.equal(unicodeSource.slice(unicodeJson.start, unicodeJson.end), "\\u12ZZ", "unicode machine slice");
+  const escapeSource = 'fn test()->text {"ok\\nnext\\q"}';
+  const escapeStart = escapeSource.lastIndexOf("\\q");
+  const escapeFile = join(tempDir, "escape.simon");
+  writeFileSync(escapeFile, escapeSource);
+  const escapeMachine = spawnSync(process.execPath, [cliPath, escapeFile, "--json"], { encoding: "utf8" });
+  assert.equal(escapeMachine.status, 1, "escape machine CLI exits nonzero");
+  assert.equal(escapeMachine.stderr, "", "escape machine CLI no human stderr");
+  const escapeJson = JSON.parse(escapeMachine.stdout);
+  assert.equal(escapeJson.code, "INVALID_ESCAPE", "escape machine code");
+  assert.deepEqual([escapeJson.start, escapeJson.end], [escapeStart, escapeStart + 2], "escape machine span");
+  assert.equal(escapeJson.actual, "\\q", "escape machine actual");
+  assert.equal(escapeSource.slice(escapeJson.start, escapeJson.end), "\\q", "escape machine slice");
+  assert.equal(escapeJson.message, "Invalid escape sequence \\q", "escape machine message");
+  const unterminatedSource = 'fn test()->text {"ok\\nmore';
+  const unterminatedQuote = unterminatedSource.indexOf('"');
+  const unterminatedFile = join(tempDir, "unterminated.simon");
+  writeFileSync(unterminatedFile, unterminatedSource);
+  const unterminatedMachine = spawnSync(process.execPath, [cliPath, unterminatedFile, "--json"], { encoding: "utf8" });
+  assert.equal(unterminatedMachine.status, 1, "unterminated machine CLI exits nonzero");
+  assert.equal(unterminatedMachine.stderr, "", "unterminated machine CLI no human stderr");
+  const unterminatedJson = JSON.parse(unterminatedMachine.stdout);
+  assert.equal(unterminatedJson.code, "UNTERMINATED_STRING", "unterminated machine code");
+  assert.deepEqual([unterminatedJson.start, unterminatedJson.end], [unterminatedQuote, unterminatedSource.length], "unterminated machine span");
+  assert.equal(unterminatedJson.actual, '"ok\\nmore', "unterminated machine actual");
+  assert.equal(unterminatedJson.message, "Unterminated string literal", "unterminated machine message");
   const eofSource = "fn f()->num {1 + 2";
   const eofFile = join(tempDir, "eof.simon");
   writeFileSync(eofFile, eofSource);
@@ -1484,6 +1590,14 @@ try {
   assert.equal(machineRun.stderr, "", "machine CLI no human stderr");
   assert.ok(!machineRun.stdout.includes("\x1b["), "machine CLI no ANSI styling");
   const machine = JSON.parse(machineRun.stdout);
+  const eofHumanRun = spawnSync(process.execPath, [cliPath, eofFile], { encoding: "utf8" });
+  assert.equal(eofHumanRun.status, 1, "human EOF CLI exits nonzero");
+  assert.equal(eofHumanRun.stdout, "", "human EOF CLI no stdout");
+  const eofHumanRows = eofHumanRun.stderr.trimEnd().split("\n");
+  assert.equal(eofHumanRows.length, 3, "human EOF CLI rows");
+  assert.ok(eofHumanRows[0].includes(":1:19: parser UNEXPECTED_TOKEN: Expected }, found EOF"), "human EOF CLI header");
+  assert.equal(eofHumanRows[1], eofSource, "human EOF CLI original line");
+  assert.equal(eofHumanRows[2], " ".repeat(eofSource.length) + "^", "human EOF visible caret");
   assert.equal(machine.ok, false, "machine result refused");
   assert.equal(machine.code, "UNEXPECTED_TOKEN", "machine code");
   assert.equal(machine.category, "parser", "machine category");

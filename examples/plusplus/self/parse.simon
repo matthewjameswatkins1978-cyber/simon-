@@ -1,6 +1,6 @@
 // Source spans are half-open UTF-16 offsets. Retain the original spelling.
-type Token={kind:text,raw:text,value:text,start:num,end:num,line:num}
-type Scan={src:text,i:num,first:num,mode:text,value:text,pending:num,line:num}
+type Token={kind:text,raw:text,value:text,start:num,end:num,line:num,reason:text,errorStart:num,errorEnd:num}
+type Scan={src:text,i:num,first:num,mode:text,value:text,pending:num,line:num,esc:num}
 type Step={done:bool,value:Scan,emit:list<Token>}
 
 fn letter(c:text)->bool {
@@ -199,6 +199,15 @@ fn hex4(src:text,start:num)->text {
   } else {""}
  }
 }
+type UEnd={src:text,i:num,n:num}
+type UEndStep={done:bool,value:UEnd}
+fn uend_step(u:UEnd)->UEndStep {
+ let cur=text.cursor(u.src,u.i)
+ if u.n>=4 || cur.end || cur.char=="\"" || cur.char=="\n" || cur.char=="\\" {{done:true,value:u}} else {{done:false,value:{..u,i:cur.next,n:u.n+1}}}
+}
+fn uend(src:text,start:num)->num {
+ run_steps(5,{src:src,i:start,n:0},uend_step).value.i
+}
 type Braced={src:text,i:num,hex:text,count:num,closed:bool,bad:bool}
 type BracedStep={done:bool,value:Braced}
 fn braced_step(b:Braced)->BracedStep {
@@ -277,43 +286,55 @@ fn move(s:Scan,i:num,mode:text)->Step {
 }
 fn emit_token(s:Scan,j:num,k:text,v:text)->Step {
  let raw=text.slice(s.src,s.first,j)
- let token={kind:k,raw:raw,value:v,start:s.first,end:j,line:s.line}
+ let token={kind:k,raw:raw,value:v,start:s.first,end:j,line:s.line,reason:"",errorStart:s.first,errorEnd:j}
  {done:k=="eof" || k=="invalid",value:{..s,i:j,first:j,mode:"",value:"",pending:0},emit:[token]}
 }
 fn send(s:Scan,j:num,k:text)->Step {
  let raw=text.slice(s.src,s.first,j)
- let kind=if k=="num" && !text.decimal(raw).ok {"invalid"} else {k}
+ let badnum=k=="num" && !text.decimal(raw).ok
+ let kind=if badnum {"invalid"} else {k}
  let value=if kind=="str" || kind=="hole" {s.value} else {raw}
- let token={kind:kind,raw:raw,value:value,start:s.first,end:j,line:s.line}
+ let token={kind:kind,raw:raw,value:value,start:s.first,end:j,line:s.line,reason:if badnum {"number"} else {""},errorStart:s.first,errorEnd:j}
  {done:kind=="eof" || kind=="invalid",value:{..s,i:j,first:j,mode:"",value:"",pending:0},emit:[token]}
 }
+fn bad(s:Scan,j:num,reason:text,from:num,to:num)->Step {
+ let raw=text.slice(s.src,s.first,j)
+ let token={kind:"invalid",raw:raw,value:raw,start:s.first,end:j,line:s.line,reason:reason,errorStart:from,errorEnd:to}
+ {done:true,value:{..s,i:j,first:j,mode:"",value:"",pending:0},emit:[token]}
+}
 fn unicode_escape(s:Scan)->Step {
+ let from=s.esc
  let after=text.cursor(s.src,s.i+1)
  if after.char=="{" {
   let b=run_steps(8,{src:s.src,i:after.next,hex:"",count:0,closed:false,bad:false},braced_step).value
   let cp=hex_value(b.hex)
   if !b.closed || b.bad || b.count<1 || cp<0 || cp>1114111 || (cp>=55296 && cp<=57343) || s.pending>0 {
-   send(s,b.i,"invalid")
+   let cur=text.cursor(s.src,b.i)
+   let end=if b.closed {b.i+1} else {if b.bad && cur.char!="\"" && cur.char!="\n" && !cur.end {cur.next} else {b.i}}
+   bad(s,end,"unicode",from,end)
   } else {
    move({..s,value:s.value++text.from_codepoint(cp),pending:0},b.i+1,"string")
   }
  } else {
   let raw=hex4(s.src,s.i+1)
-  if raw=="" {send(s,s.i+1,"invalid")} else {
+  if raw=="" {
+   let end=uend(s.src,s.i+1)
+   bad(s,end,"unicode",from,end)
+  } else {
    let cp=hex_value(raw)
    let end=s.i+5
    if cp>=55296 && cp<=56319 {
-    if s.pending>0 {send(s,end,"invalid")}
+    if s.pending>0 {bad(s,end,"unicode",from,end)}
     else {move({..s,pending:cp},end,"string")}
    } else {
     if cp>=56320 && cp<=57343 {
-     if s.pending==0 {send(s,end,"invalid")}
+     if s.pending==0 {bad(s,end,"unicode",from,end)}
      else {
       let scalar=65536+(cp-56320)+(s.pending-55296)*1024
       move({..s,value:s.value++text.from_codepoint(scalar),pending:0},end,"string")
      }
     } else {
-     if s.pending>0 {send(s,end,"invalid")}
+     if s.pending>0 {bad(s,end,"unicode",from,end)}
      else {move({..s,value:s.value++text.from_codepoint(cp),pending:0},end,"string")}
     }
    }
@@ -323,12 +344,12 @@ fn unicode_escape(s:Scan)->Step {
 fn rational_step(s:Scan,denStart:num)->Step {
  let r=rational_probe(s.src,denStart)
  if r.kind=="none" {send(s,s.i,"num")} else {
-  if r.kind=="bad" {send(s,r.end,"invalid")} else {
+  if r.kind=="bad" {bad(s,r.end,"rational",s.first,r.end)} else {
    let raw=text.slice(s.src,s.first,r.end)
    let n=text.decimal(text.slice(s.src,s.first,s.i))
    let d=text.decimal(text.slice(s.src,s.i+1,r.end-1))
    if !n.ok || !d.ok || n.value>9007199254740991 || d.value>9007199254740991 || d.value==0 {
-    send(s,r.end,"invalid")
+    bad(s,r.end,"rational",s.first,r.end)
    } else {emit_token(s,r.end,"rat",raw)}
   }
  }
@@ -341,14 +362,14 @@ fn start(s:Scan,c:text,j:num)->Step {
  if c=="\"" {move({..s,value:"",pending:0},j,"string")} else {
  if c=="?" {
   let first=text.cursor(s.src,j)
-  if letter(first.char) {move({..s,value:"",pending:0},j,"holeName")} else {send(s,j,"invalid")}
+  if letter(first.char) {move({..s,value:"",pending:0},j,"holeName")} else {bad(s,j,"token",s.first,j)}
  } else {
  let next=text.cursor(s.src,j)
  let pair=c++next.char
  match pair {
   "//" => move(s,next.next,"comment"),
   "->" | "=>" | "|>" | ".." | "++" | "==" | "!=" | "<=" | ">=" | "&&" | "||" => send(s,next.next,pair),
-  _ => if text.contains("+-*/%<>!=(){}[],:.@|",c) {send(s,j,c)} else {send(s,j,"invalid")}
+  _ => if text.contains("+-*/%<>!=(){}[],:.@|",c) {send(s,j,c)} else {bad(s,j,"token",s.first,j)}
  }
  }}}}}}
 }
@@ -369,29 +390,29 @@ fn advance(s:Scan)->Step {
    if c=="e" || c=="E" {move(s,j,"exp")} else {
    if c=="r" && bad_r(s.src,j) {move(s,j,"badR")} else {send(s,s.i,"num")}
    }},
-  "exp" => if c=="+" || c=="-" {move(s,j,"sign")} else {if digit(c) {move(s,j,"digits")} else {send(s,j,"invalid")}},
-  "sign" => if digit(c) {move(s,j,"digits")} else {send(s,j,"invalid")},
+  "exp" => if c=="+" || c=="-" {move(s,j,"sign")} else {if digit(c) {move(s,j,"digits")} else {bad(s,j,"number",s.first,j)}},
+  "sign" => if digit(c) {move(s,j,"digits")} else {bad(s,j,"number",s.first,j)},
   "digits" => if digit(c) {move(s,j,"digits")} else {
    if c=="r" && bad_r(s.src,j) {move(s,j,"badR")} else {send(s,s.i,"num")}
   },
-  "badR" => if c=="r" {move(s,j,"badR")} else {send(s,s.i,"invalid")},
+  "badR" => if c=="r" {move(s,j,"badR")} else {bad(s,s.i,"rational",s.first,s.i)},
   "string" => if s.pending>0 {
-   if c=="" || c=="\n" || c=="\"" {send(s,j,"invalid")} else {
-    if c=="\\" {move(s,j,"escape")} else {send(s,j,"invalid")}
+   if c=="" || c=="\n" || c=="\"" {bad(s,j,"unicode",s.esc,s.i)} else {
+    if c=="\\" {move({..s,esc:s.i},j,"escape")} else {bad(s,j,"unicode",s.esc,j)}
    }
   } else {
    match c {
-    "" | "\n" => send(s,j,"invalid"),
+    "" | "\n" => bad(s,j,"unterminated",s.first,s.i),
     "\"" => send(s,j,"str"),
-    "\\" => move(s,j,"escape"),
+    "\\" => move({..s,esc:s.i},j,"escape"),
     _ => move({..s,value:s.value++c},j,"string")
    }
   },
   "escape" => if contains(["n","t","r","\"","\\"],c) {
-   if s.pending>0 {send(s,j,"invalid")}
+   if s.pending>0 {bad(s,j,"unicode",s.esc,j)}
    else {move({..s,value:s.value++escaped(c)},j,"string")}
   } else {
-   if c=="u" {unicode_escape(s)} else {send(s,j,"invalid")}
+   if c=="u" {unicode_escape(s)} else {bad(s,j,"escape",s.esc,j)}
   },
   "comment" => if c=="" {move({..s,first:j},j,"")} else {
    if c=="\n" {move({..s,line:s.line+1,first:j},j,"")} else {move(s,j,"comment")}
@@ -400,7 +421,7 @@ fn advance(s:Scan)->Step {
  }
 }
 fn tokenize(source:text)->list<Token> {
- let initial={src:source,i:0,first:0,mode:"",value:"",pending:0,line:1}
+ let initial={src:source,i:0,first:0,mode:"",value:"",pending:0,line:1,esc:0}
  let scanResult=collect_steps(2*str_len(source)+2,initial,advance)
  scanResult.items
 }
@@ -665,15 +686,24 @@ on parse(ev:{source:text})->{state:Result,actions:list<action>} {
  }}
  let w=at_or(res.value.pending,0,"")
  let is=fin.kind=="invalid"
- let qu=is && text.cursor(fin.raw,0).char=="\""
- let es=qu && text.contains(fin.raw,"\\")
- let ds=if es {fin.start+1} else {fin.start}
- let ac=if fin.kind=="eof" {"EOF"} else {if es {text.slice(ev.source,ds,fin.end)} else {fin.raw}}
+ let ds=fin.errorStart
+ let de=fin.errorEnd
+ let ac=if fin.kind=="eof" {"EOF"} else {text.slice(ev.source,ds,de)}
+ let rs=fin.reason
  let cd=if ok {""} else {if is {
-  if es {"INVALID_ESCAPE"} else {if qu {"UNTERMINATED_STRING"} else {if text.contains(fin.raw,"/") {"INVALID_RATIONAL"} else {"INVALID_TOKEN"}}}
+  match rs {
+   "escape" => "INVALID_ESCAPE",
+   "unicode" => "INVALID_UNICODE_ESCAPE",
+   "unterminated" => "UNTERMINATED_STRING",
+   "number" => "INVALID_NUMBER",
+   "rational" => "INVALID_RATIONAL",
+   _ => "INVALID_TOKEN"
+  }
  } else {if !res.finished {"STEP_LIMIT"} else {if w=="unsupported syntax" {"UNSUPPORTED_SYNTAX"} else {if w=="valid syntax" {"INVALID_SYNTAX"} else {"UNEXPECTED_TOKEN"}}}}}
  let cat=if ok {""} else {if is {"scanner"} else {if !res.finished {"budget"} else {if w=="unsupported syntax" {"unsupported"} else {"parser"}}}}
  let ex=if ok {""} else {if is {"valid token"} else {if !res.finished {"parser budget"} else {if w=="unsupported syntax" {"supported syntax"} else {if w=="valid syntax" {"expression"} else {w}}}}}
- let ms=if ok {""} else {if is {"Invalid token"} else {if !res.finished {"Step limit"} else {if w=="unsupported syntax" {"Unsupported syntax"} else {"Expected "++ex++", found "++ac}}}}
- {state:{tokens:ts,events:res.items,ok:ok,problem:pr,offset:fin.start,diagnostic:{code:cd,category:cat,start:ds,end:fin.end,expected:ex,actual:ac,message:ms}},actions:[]}
+ let ms=if ok {""} else {if is {
+  if rs=="unterminated" {"Unterminated string literal"} else {if rs=="unicode" {"Malformed Unicode escape "++ac} else {if rs=="escape" {"Invalid escape sequence "++ac} else {if rs=="number" {"Invalid number "++ac} else {if rs=="rational" {"Invalid rational literal "++ac} else {"Invalid token "++ac}}}}}
+ } else {if !res.finished {"Step limit"} else {if w=="unsupported syntax" {"Unsupported syntax"} else {"Expected "++ex++", found "++ac}}}}
+ {state:{tokens:ts,events:res.items,ok:ok,problem:pr,offset:fin.start,diagnostic:{code:cd,category:cat,start:ds,end:de,expected:ex,actual:ac,message:ms}},actions:[]}
 }
