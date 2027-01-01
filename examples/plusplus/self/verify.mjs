@@ -455,6 +455,304 @@ function normalizeRefImport(module) {
     span: refSpan(module),
   };
 }
+const expressionChainKinds = new Set([
+  "Or",
+  "And",
+  "Equality",
+  "Compare",
+  "Sum",
+  "Product",
+]);
+const operatorTokens = new Set([
+  "+", "-", "++", "*", "/", "%", "||", "&&", "==", "!=", "<", ">", "<=", ">=",
+]);
+function firstExprChild(node) {
+  return node.children.find((child) => child.kind !== "token");
+}
+function isGroupAtom(node) {
+  if (node.kind !== "Atom") return false;
+  const toks = tokensIn(node);
+  return (
+    toks.length >= 2 &&
+    toks[0].raw === "(" &&
+    toks[toks.length - 1].raw === ")" &&
+    node.children.some((child) => child.kind !== "token")
+  );
+}
+function selfExprSpan(node) {
+  if (node.kind === "Expr") {
+    const pipes = direct(node, "PipeRhs");
+    if (pipes.length) {
+      const firstNode = node.children.find(
+        (child) => child.kind !== "token" && child.kind !== "PipeRhs",
+      );
+      const lastTarget = firstExprChild(pipes[pipes.length - 1]);
+      return [selfExprSpan(firstNode)[0], selfExprSpan(lastTarget)[1]];
+    }
+    const child = firstExprChild(node);
+    return child ? selfExprSpan(child) : selfSpan(node);
+  }
+  if (isGroupAtom(node)) return selfExprSpan(firstExprChild(node));
+  if (expressionChainKinds.has(node.kind)) {
+    const children = node.children.filter((child) => child.kind !== "token");
+    if (children.length) {
+      return [
+        selfExprSpan(children[0])[0],
+        selfExprSpan(children[children.length - 1])[1],
+      ];
+    }
+  }
+  if (node.kind === "Unary") {
+    const toks = tokensIn(node);
+    const child = firstExprChild(node);
+    if (!toks.length) return selfExprSpan(child);
+    const op = toks.find((token) => token.raw === "-" || token.raw === "!");
+    if (!op) return selfSpan(node);
+    return [op.start, selfExprSpan(child)[1]];
+  }
+  if (node.kind === "Range") {
+    const children = node.children.filter((child) => child.kind !== "token");
+    if (children.length) {
+      return [
+        selfExprSpan(children[0])[0],
+        selfExprSpan(children[children.length - 1])[1],
+      ];
+    }
+  }
+  return selfSpan(node);
+}
+function selfCallHeader(node) {
+  const toks = tokensIn(node);
+  if (node.kind === "SimpleCall")
+    return { kind: "CallExpr", name: toks[0].raw, span: selfSpan(node) };
+  if (node.kind === "QualifiedCall")
+    return {
+      kind: "CapCallExpr",
+      name: toks[0].raw + "." + toks[2].raw,
+      span: selfSpan(node),
+    };
+  return {
+    kind: "CallExpr",
+    name: toks[1].raw,
+    span: [toks[1].start, node.end],
+  };
+}
+function normalizeSelfCallSummary(node) {
+  const header = selfCallHeader(node);
+  const args = direct(node, "PositionalArg").map((arg) => {
+    const expr = firstExprChild(arg);
+    const span = expr ? selfExprSpan(expr) : selfSpan(arg);
+    return { span, valueSpan: span };
+  });
+  const namedArgs = direct(node, "NamedArg").map((arg) => {
+    const label = tokensIn(arg)[0];
+    const expr = firstExprChild(arg);
+    const valueSpan = expr ? selfExprSpan(expr) : selfSpan(arg);
+    return { name: label.raw, span: [label.start, valueSpan[1]], valueSpan };
+  });
+  return { ...header, args, namedArgs };
+}
+function normalizeRefCallSummary(node) {
+  return {
+    kind: node.kind,
+    name: node.kind === "CallExpr" ? node.callee : node.capability,
+    args: node.args.map((arg) => {
+      const span = refSpan(arg);
+      return { span, valueSpan: span };
+    }),
+    namedArgs: (node.namedArgs ?? []).map((arg) => ({
+      name: arg.name,
+      span: refSpan(arg),
+      valueSpan: refSpan(arg.value),
+    })),
+    span: refSpan(node),
+  };
+}
+function normalizeSelfOperatorCall(node) {
+  const header = selfCallHeader(node);
+  const args = direct(node, "PositionalArg").map((arg) =>
+    normalizeSelfOperator(firstExprChild(arg)),
+  );
+  const namedArgs = direct(node, "NamedArg").map((arg) => {
+    const label = tokensIn(arg)[0];
+    const value = normalizeSelfOperator(firstExprChild(arg));
+    return {
+      name: label.raw,
+      value,
+      span: [label.start, value.span[1]],
+    };
+  });
+  return { ...header, args, namedArgs };
+}
+function normalizeSelfOperator(node) {
+  if (node.kind === "Expr" || node.kind === "PipeRhs") {
+    if (node.kind === "Expr") {
+      const pipes = direct(node, "PipeRhs");
+      if (pipes.length) {
+        const firstNode = node.children.find(
+          (child) => child.kind !== "token" && child.kind !== "PipeRhs",
+        );
+        let acc = normalizeSelfOperator(firstNode);
+        for (const rhs of pipes) {
+          const target = normalizeSelfOperator(firstExprChild(rhs));
+          acc = {
+            kind: "PipeExpr",
+            left: acc,
+            target,
+            span: [acc.span[0], target.span[1]],
+          };
+        }
+        return acc;
+      }
+    }
+    return normalizeSelfOperator(firstExprChild(node));
+  }
+  if (node.kind === "Range") {
+    const children = node.children.filter((child) => child.kind !== "token");
+    if (children.length === 1) return normalizeSelfOperator(children[0]);
+    return {
+      kind: "RangeExpr",
+      start: normalizeSelfOperator(children[0]),
+      end: normalizeSelfOperator(children[1]),
+      span: selfSpan(node),
+    };
+  }
+  if (node.kind === "Atom") {
+    if (isGroupAtom(node)) return normalizeSelfOperator(firstExprChild(node));
+    const toks = tokensIn(node);
+    if (toks.length === 1) {
+      const token = toks[0];
+      if (token.tokenKind === "id")
+        return { kind: "Ident", name: token.raw, span: selfSpan(token) };
+      if (token.tokenKind === "num") {
+        const value = Number(token.raw);
+        return {
+          kind: "NumLit",
+          value: value === 0 ? 0 : value,
+          span: selfSpan(token),
+        };
+      }
+      if (token.tokenKind === "bool")
+        return { kind: "BoolLit", value: token.raw === "true", span: selfSpan(token) };
+      if (token.tokenKind === "str")
+        return { kind: "TextLit", value: token.value, span: selfSpan(token) };
+      if (token.tokenKind === "rat") {
+        const slash = token.raw.indexOf("/");
+        return {
+          kind: "RatLit",
+          num: Number(token.raw.slice(0, slash)),
+          den: Number(token.raw.slice(slash + 1, -1)),
+          raw: token.raw,
+          span: selfSpan(token),
+        };
+      }
+      if (token.tokenKind === "hole")
+        return { kind: "HoleExpr", name: token.value, span: selfSpan(token) };
+    }
+    if (toks.length === 2 && toks[0].raw === "(" && toks[1].raw === ")")
+      return { kind: "UnitLit", span: selfSpan(node) };
+    return { kind: "Other:" + node.kind, span: selfExprSpan(node) };
+  }
+  if (node.kind === "Unary") {
+    const toks = tokensIn(node);
+    const op = toks.find((token) => token.raw === "-" || token.raw === "!");
+    const operand = firstExprChild(node);
+    if (!op) return normalizeSelfOperator(operand);
+    return {
+      kind: "UnaryExpr",
+      op: op.raw,
+      operand: normalizeSelfOperator(operand),
+      span: selfSpan(node),
+    };
+  }
+  if (expressionChainKinds.has(node.kind)) {
+    let acc = null;
+    let op = null;
+    for (const child of node.children) {
+      if (child.kind === "token") {
+        if (operatorTokens.has(child.raw)) op = child.raw;
+        continue;
+      }
+      const term = normalizeSelfOperator(child);
+      if (!acc) acc = term;
+      else {
+        acc = {
+          kind: "BinaryExpr",
+          op,
+          left: acc,
+          right: term,
+          span: [acc.span[0], term.span[1]],
+        };
+      }
+    }
+    return acc;
+  }
+  if (node.kind === "SimpleCall" || node.kind === "QualifiedCall" || node.kind === "ParenCall")
+    return normalizeSelfOperatorCall(node);
+  return { kind: "Other:" + node.kind, span: selfExprSpan(node) };
+}
+function normalizeRefOperatorCall(node) {
+  return {
+    kind: node.kind,
+    name: node.kind === "CallExpr" ? node.callee : node.capability,
+    args: node.args.map(normalizeRefOperator),
+    namedArgs: (node.namedArgs ?? []).map((arg) => ({
+      name: arg.name,
+      value: normalizeRefOperator(arg.value),
+      span: refSpan(arg),
+    })),
+    span: refSpan(node),
+  };
+}
+function normalizeRefOperator(node) {
+  if (node.kind === "Ident")
+    return { kind: node.kind, name: node.name, span: refSpan(node) };
+  if (node.kind === "NumLit" || node.kind === "BoolLit" || node.kind === "TextLit")
+    return { kind: node.kind, value: node.value, span: refSpan(node) };
+  if (node.kind === "RatLit")
+    return {
+      kind: node.kind,
+      num: node.num,
+      den: node.den,
+      raw: node.raw,
+      span: refSpan(node),
+    };
+  if (node.kind === "HoleExpr")
+    return { kind: node.kind, name: node.name, span: refSpan(node) };
+  if (node.kind === "UnitLit") return { kind: node.kind, span: refSpan(node) };
+  if (node.kind === "UnaryExpr")
+    return {
+      kind: node.kind,
+      op: node.op,
+      operand: normalizeRefOperator(node.operand),
+      span: refSpan(node),
+    };
+  if (node.kind === "BinaryExpr")
+    return {
+      kind: node.kind,
+      op: node.op,
+      left: normalizeRefOperator(node.left),
+      right: normalizeRefOperator(node.right),
+      span: refSpan(node),
+    };
+  if (node.kind === "RangeExpr")
+    return {
+      kind: node.kind,
+      start: normalizeRefOperator(node.start),
+      end: normalizeRefOperator(node.end),
+      span: refSpan(node),
+    };
+  if (node.kind === "PipeExpr")
+    return {
+      kind: node.kind,
+      left: normalizeRefOperator(node.left),
+      target: normalizeRefOperator(node.target),
+      span: refSpan(node),
+    };
+  if (node.kind === "CallExpr" || node.kind === "CapCallExpr")
+    return normalizeRefOperatorCall(node);
+  return { kind: "Other:" + node.kind, span: refSpan(node) };
+}
 function verifyDeep(name, ast, roots) {
   const actualModule = roots.find((node) => node.kind === "Module");
   assert.deepEqual(
@@ -515,12 +813,79 @@ function verifyDeep(name, ast, roots) {
     astNodes(ast, "HoleExpr").map(normalizeRefHole),
     name + " typed holes",
   );
+  const uniqueCalls = (calls) =>
+    [
+      ...new Map(
+        calls.map((call) => [
+          call.kind + ":" + call.span[0] + ":" + call.span[1],
+          call,
+        ]),
+      ).values(),
+    ];
+  const selfCalls = uniqueCalls(
+    ["SimpleCall", "QualifiedCall", "ParenCall"]
+      .flatMap((kind) => syntaxNodes(roots, kind))
+      .map(normalizeSelfCallSummary),
+  ).sort((a, b) => a.span[0] - b.span[0]);
+  const refCalls = uniqueCalls([
+    ...astNodes(ast, "CallExpr"),
+    ...astNodes(ast, "CapCallExpr"),
+  ].map(normalizeRefCallSummary)).sort((a, b) => a.span[0] - b.span[0]);
+  assert.deepEqual(selfCalls, refCalls, name + " calls and arguments");
+  const selfUnits = syntaxNodes(roots, "Atom")
+    .filter((node) => {
+      const toks = tokensIn(node);
+      return (
+        toks.length === 2 &&
+        toks[0].raw === "(" &&
+        toks[1].raw === ")" &&
+        node.children.every((child) => child.kind === "token")
+      );
+    })
+    .map(selfSpan);
+  assert.deepEqual(
+    selfUnits,
+    astNodes(ast, "UnitLit").map(refSpan),
+    name + " unit literals",
+  );
+}
+function verifyOperatorCase(name, text) {
+  const result = verify("op-" + name, text);
+  const fn = result.roots.find((node) => node.kind === "Function");
+  const refFn = result.ast.functions[0];
+  const block = direct(fn, "Block")[0];
+  const selfExpr = block ? direct(block, "Expr")[0] : direct(fn, "Expr")[0];
+  assert.ok(selfExpr, name + " expression body");
+  assert.deepEqual(
+    normalizeSelfOperator(selfExpr),
+    normalizeRefOperator(refFn.body.result),
+    name + " normalized operator structure",
+  );
 }
 
 const self = verify("self", source);
 // Reconstruct from the token spellings alone, without comments or source gaps.
-// Whitespace between tokens prevents adjacent operators from fusing.
-const rebuilt = self.tokens.map((t) => t.raw).join(" ");
+// Insert a separator only where adjacent spellings would otherwise fuse.
+const fusionOps = new Set([
+  "->", "=>", "|>", "..", "++", "==", "!=", "<=", ">=", "&&", "||", "//",
+]);
+const isWordChar = (ch) => /[A-Za-z0-9_]/.test(ch);
+function needsSeparator(previous, next) {
+  const left = previous.raw.at(-1);
+  const right = next.raw[0];
+  if (isWordChar(left) && isWordChar(right)) return true;
+  if (fusionOps.has(left + right)) return true;
+  if (previous.kind === "num" && right === ".") return true;
+  return false;
+}
+let rebuilt = "";
+let previous = null;
+for (const token of self.tokens) {
+  if (!token.raw) continue;
+  if (previous && needsSeparator(previous, token)) rebuilt += " ";
+  rebuilt += token.raw;
+  previous = token;
+}
 const replay = verify("round trip", rebuilt);
 assert.deepEqual(replay.events, self.events);
 assert.deepEqual(
@@ -570,6 +935,44 @@ const moduleCases = [
   ],
 ];
 for (const [name, text] of moduleCases) verify(name, text);
+
+const expressionCases = [
+  ["calls-named", "fn f()->num {clamp(x:2,lo:0,hi:1)}"],
+  ["calls-mixed", "fn f()->num {add(1,x:2,lo:0)}"],
+  ["nested-call-args", "fn f()->num {outer(inner(x:1), y:2)}"],
+  ["nested-call-positional", "fn f()->num {outer(inner(x:1), 2)}"],
+  ["calls-trailing-comma", "fn f()->num {add(1,x:2,)}"],
+  ["calls-newline-value", "fn f()->num {add(x:\n1)}"],
+  ["calls-newline-comma", "fn f()->num {add(1\n, x:2)}"],
+  ["qualified-pipeline", "fn f()->num {4 |> lib.scaled_step(scale:3)}"],
+  ["pipeline-chain", "fn f()->num {x |> g |> m.f(a:1) |> h(2)}"],
+  ["pipeline-expr-target", "fn f()->num {x |> a + b}"],
+  ["unit", "fn f()->unit {()}"],
+  ["unit-newline", "fn f()->unit {(\n)}"],
+  ["record-update", "fn f(x:{a:num})->{a:num} {{..x, a:1}}"],
+  ["record-update-newline", "fn f(x:{a:num})->{a:num} {{..\nx, a:1}}"],
+  ["paren-call", "fn f()->num {(g)(2)}"],
+  ["newline-in-group", "fn f()->num {(a\n+ b)}"],
+  ["newline-in-call", "fn f()->num {h(a\n+ b)}"],
+  ["newline-range-group", "fn f()->num {(a\n..b)}"],
+  ["operator-after-newline", "fn f()->num {a +\nb}"],
+  ["pipeline-before-newline", "fn f()->num {x\n|> g}"],
+  ["pipeline-after-newline", "fn f()->num {x |>\ng}"],
+  ["crlf-call", "fn f()->num {\r\n  h(1,\r\n    x:2)\r\n}"],
+];
+for (const [name, text] of expressionCases) verify(name, text);
+
+const operatorCases = [
+  ["precedence", "fn f(a:num,b:num,c:num)->num = a+b*c"],
+  ["grouping", "fn f(a:num,b:num,c:num)->num = (a+b)*c"],
+  ["left-assoc", "fn f(a:num,b:num,c:num)->num = a-b-c"],
+  ["unary", "fn f(a:num,b:num)->num = -a+b"],
+  ["range", "fn f(a:num,b:num)->num = a..b"],
+  ["range-compare", "fn f(a:num,b:num,c:num)->num = a..b < c"],
+  ["pipe-chain", "fn f(x:num)->num = x |> g |> m.f(1)"],
+  ["named-tree", "fn f(x:num)->num = g(x:1+2, y:(x+3)*4)"],
+];
+for (const [name, text] of operatorCases) verifyOperatorCase(name, text);
 
 const literalCases = [
   ["rational", "fn pulse()->num = 1/4r"],
@@ -641,6 +1044,50 @@ const math = "fn calc()->num {2+3*4}";
 const { actual } = verify("precedence", math);
 assert.ok(actual.has(key("Product", math.indexOf("3"), math.indexOf("4") + 1)));
 verify("unicode", '// a comment\r\nfn note()->text {"🎵\\n\\"x\\""}');
+const expressionInvalid = [
+  ["fn f()->num {add(x:2, 1)}", "POSITIONAL_AFTER_NAMED"],
+  ["fn f()->num {outer(a:1, inner(2))}", "POSITIONAL_AFTER_NAMED"],
+  ["fn f()->num {(1+2)(3)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {f\r\n(2)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {a\r\n+ b}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {add(x:)}", "EXPECTED_EXPR"],
+  ["fn f()->num {1(2)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {g()(2)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {a.b()(2)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {a.b.c(2)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {a..}", "MALFORMED_RANGE"],
+  ["fn f()->num {a..b..c}", "CHAINED_RANGE"],
+  ["fn f()->num {{a:1, ..x}}", "MULTIPLE_RECORD_BASES"],
+  ["fn f()->num {{..x, ..y}}", "MULTIPLE_RECORD_BASES"],
+  ["fn f()->num {{..x, a:1, ..y}}", "MULTIPLE_RECORD_BASES"],
+  ["fn f()->num {{..x}}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {{..x,\n}}", "EMPTY_RECORD_UPDATE"],
+  ["fn f()->num {x |>}", "EXPECTED_EXPR"],
+  ["fn f()->num {x |> |> g}", "EXPECTED_EXPR"],
+  ["fn f()->num {add(x\n:1)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {f\n(2)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {m.f\n(2)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {m\n.f(2)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {m.\nf(2)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {a\n+ b}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {a\n..b}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {Flash\n{level:1}}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {f // comment\n(2)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {f // comment\r\n(2)}", "UNEXPECTED_TOKEN"],
+  ["fn f()->num {a // comment\n+ b}", "UNEXPECTED_TOKEN"],
+];
+for (const [text, code] of expressionInvalid) {
+  assert.ok(
+    parse(text, referenceLimits).diagnostics.some(
+      (diagnostic) => diagnostic.code === code,
+    ),
+    "reference did not reject expression case " + text,
+  );
+  const r = parseSource(text);
+  assert.equal(r.ok, false, text);
+  assert.ok(r.problem && r.offset >= 0 && r.offset <= text.length);
+}
+
 const moduleInvalid = [
   ["module a\nmodule b", "DUPLICATE_MODULE_DECL"],
   ["import a\nmodule b", "MODULE_DECL_ORDER"],
@@ -752,6 +1199,6 @@ for (const text of invalid) {
   assert.ok(r.problem && r.offset >= 0 && r.offset <= text.length);
 }
 console.log(
-  invalid.length + moduleInvalid.length,
+  invalid.length + moduleInvalid.length + expressionInvalid.length,
   "negative fixtures rejected",
 );

@@ -27,6 +27,82 @@ fn type_rule(tokens:list<Token>,i:num)->text {
  let second=at_or(tokens,i+4,eof)
  if first.kind=="|" || (first.kind=="id" && (second.kind=="|" || second.kind=="{")) {"Variant"} else {"Alias"}
 }
+type ArgScan={tokens:list<Token>,j:num,depth:num,found:bool}
+type ArgScanStep={done:bool,value:ArgScan}
+fn arg_scan_step(a:ArgScan)->ArgScanStep {
+ if a.j<0 {{done:true,value:a}} else {
+  let eof=at(a.tokens,len(a.tokens)-1)
+  let t=at_or(a.tokens,a.j,eof)
+  if a.depth==0 && (t.kind=="," || t.kind=="(") {
+   let name=at_or(a.tokens,a.j+1,eof)
+   let colon=at_or(a.tokens,a.j+2,eof)
+   {done:true,value:{..a,found:name.kind=="id" && colon.kind==":" && name.line==colon.line}}
+  } else {
+   if t.kind==")" || t.kind=="]" || t.kind=="}" {
+    {done:false,value:{..a,j:a.j-1,depth:a.depth+1}}
+   } else {
+    if t.kind=="(" || t.kind=="[" || t.kind=="{" {
+     if a.depth==0 {{done:true,value:{..a,found:false}}}
+     else {{done:false,value:{..a,j:a.j-1,depth:a.depth-1}}}
+    } else {{done:false,value:{..a,j:a.j-1}}}
+   }
+  }
+ }
+}
+fn previous_arg_named(tokens:list<Token>,i:num)->bool {
+ let eof=at(tokens,len(tokens)-1)
+ let prev=at_or(tokens,i-1,eof)
+ if prev.kind!="," {false} else {
+  run_steps(i,{tokens:tokens,j:i-2,depth:0,found:false},arg_scan_step).value.found
+ }
+}
+fn tail_op(rule:text,k:text)->bool {
+ match rule {
+  "OrTail" | "NoCtorOrTail" => k=="||",
+  "AndTail" | "NoCtorAndTail" => k=="&&",
+  "EqualTail" | "NoCtorEqualTail" => k=="==" || k=="!=",
+  "CompareTail" | "NoCtorCompareTail" => contains(["<",">","<=",">="],k),
+  "RangeTail" | "NoCtorRangeTail" => k=="..",
+  "HoldTail" | "NoCtorHoldTail" => k=="@",
+  "SumTail" | "NoCtorSumTail" => contains(["+","-","++"],k),
+  "ProductTail" | "NoCtorProductTail" => contains(["*","/","%"],k),
+  _ => false
+ }
+}
+type OpenScan={tokens:list<Token>,j:num,depth:num,found:bool}
+type OpenScanStep={done:bool,value:OpenScan}
+fn open_scan_step(o:OpenScan)->OpenScanStep {
+ if o.j<0 {{done:true,value:o}} else {
+  let t=at_or(o.tokens,o.j,at(o.tokens,0))
+  if t.kind==")" || t.kind=="]" {
+   {done:false,value:{..o,j:o.j-1,depth:o.depth+1}}
+  } else {
+   if t.kind=="(" || t.kind=="[" {
+    if o.depth==0 {{done:true,value:{..o,found:true}}}
+    else {{done:false,value:{..o,j:o.j-1,depth:o.depth-1}}}
+   } else {{done:false,value:{..o,j:o.j-1}}}
+  }
+ }
+}
+fn inside_delims(tokens:list<Token>,i:num)->bool {
+ run_steps(i+1,{tokens:tokens,j:i-1,depth:0,found:false},open_scan_step).value.found
+}
+fn call_rule(rule:text,tokens:list<Token>,i:num)->text {
+ let eof=at(tokens,len(tokens)-1)
+ let a=at_or(tokens,i,eof)
+ let b=at_or(tokens,i+1,eof)
+ let c=at_or(tokens,i+2,eof)
+ let d=at_or(tokens,i+3,eof)
+ if a.kind=="id" {
+  if b.kind=="(" && a.line==b.line {"SimpleCall"} else {
+   if b.kind=="." && a.line==b.line && c.kind=="id" && b.line==c.line && d.kind=="(" && c.line==d.line {"QualifiedCall"} else {
+    if rule=="Atom" && upper(a.raw) && b.kind=="{" && a.line!=b.line {"InvalidNewline"} else {rule}
+   }
+  }
+ } else {
+  if rule=="Atom" && a.kind=="(" && b.kind=="id" && c.kind==")" && d.kind=="(" && c.line==d.line {"ParenCall"} else {rule}
+ }
+}
 fn contextual_rule(rule:text,tokens:list<Token>,i:num)->text {
  let eof=at(tokens,len(tokens)-1)
  let t=at_or(tokens,i,eof)
@@ -47,15 +123,24 @@ fn contextual_rule(rule:text,tokens:list<Token>,i:num)->text {
   "ImportItemsOpt" => if same && t.kind=="{" {"ImportItems"} else {"NoImportItems"},
   "ExportedDecl" => if same {"ExportedDecl"} else {"InvalidExportedDecl"},
   "Body" => if t.kind=="=" && next.kind=="id" && contains(["module","import","export"],next.raw) {"InvalidExprBody"} else {"Body"},
+  "Atom" | "NoCtorAtom" => call_rule(rule,tokens,i),
+  "Suffix" => if t.kind=="." && !same {"NoSuffix"} else {"Suffix"},
+  "MemberName" => if same && t.kind=="id" {"MemberName"} else {"InvalidMemberName"},
+  "Arg" => if t.kind=="id" && next.kind==":" && t.line==next.line {"NamedArg"} else {
+   if previous_arg_named(tokens,i) {"InvalidArg"} else {"PositionalArg"}
+  },
+  "RecordBaseName" => if t.kind=="id" {"RecordBaseName"} else {"InvalidMemberName"},
+  "OrTail" | "AndTail" | "EqualTail" | "CompareTail" | "RangeTail" | "HoldTail" | "SumTail" | "ProductTail" | "NoCtorOrTail" | "NoCtorAndTail" | "NoCtorEqualTail" | "NoCtorCompareTail" | "NoCtorRangeTail" | "NoCtorHoldTail" | "NoCtorSumTail" | "NoCtorProductTail" => if tail_op(rule,t.kind) && !same && !inside_delims(tokens,i) {"StopTail"} else {rule},
   _ => rule
  }
 }
 fn qualified_construction(tokens:list<Token>,i:num)->bool {
  let eof=at(tokens,len(tokens)-1)
+ let first=at_or(tokens,i,eof)
  let dot=at_or(tokens,i+1,eof)
  let tag=at_or(tokens,i+2,eof)
  let brace=at_or(tokens,i+3,eof)
- dot.kind=="." && tag.kind=="id" && upper(tag.raw) && brace.kind=="{"
+ dot.kind=="." && first.line==dot.line && tag.kind=="id" && upper(tag.raw) && dot.line==tag.line && brace.kind=="{" && tag.line==brace.line
 }
 type NegScan={tokens:list<Token>,i:num,depth:num,mode:text,ok:bool}
 type NegStep={done:bool,value:NegScan}
@@ -431,7 +516,7 @@ fn atom(k:text,raw:text,next:text,ctor:bool)->list<text> {
   "str" | "num" | "bool" | "rat" | "hole" => [k],
   "if" => ["If"],
   "match" => ["Match"],
-  "(" => ["(","Expr",")"],
+  "(" => if next==")" {["(",")"]} else {["(","Expr",")"]},
   "[" => ["[","Elements","]"],
   "{" => ["Record"],
   _ => fail()
@@ -442,20 +527,28 @@ fn data(r:text,k:text,raw:text,next:text)->list<text> {
   "Atom" => atom(k,raw,next,true),
   "NoCtorAtom" => atom(k,raw,next,false),
   "Suffix" => match k {
-   "." => [".","id","Suffix"],
-   "(" => ["Call","Suffix"],
+   "." => [".","MemberName","Suffix"],
    _ => skip()
   },
-  "Call" => ["(","Arguments",")"],
-  "Arguments" => if k==")" {skip()} else {["Expr","MoreArgs"]},
-  "MoreArgs" => if k=="," {[",","Arguments"]} else {skip()},
+  "NoSuffix" => skip(),
+  "MemberName" => ["id"],
+  "SimpleCall" => ["id","(","CallArgs",")"],
+  "QualifiedCall" => ["id",".","id","(","CallArgs",")"],
+  "ParenCall" => ["(","id",")","(","CallArgs",")"],
+  "CallArgs" => if k==")" {skip()} else {["Arg","MoreArgs"]},
+  "NamedArg" => ["id",":","Expr"],
+  "PositionalArg" => ["Expr"],
+  "MoreArgs" => if k=="," {[",","NextArg"]} else {skip()},
+  "NextArg" => if k==")" {skip()} else {["Arg","MoreArgs"]},
   "Elements" => if k=="]" {skip()} else {["Expr","MoreElements"]},
   "MoreElements" => if k=="," {[",","Elements"]} else {skip()},
-  "Record" => ["{","Members","}"],
+  "Record" => if next==".." {["{","RecordBase","UpdateFields","}"]} else {["{","Members","}"]},
+  "RecordBase" => ["..","RecordBaseName",","],
+  "RecordBaseName" => ["id"],
+  "UpdateFields" => if k=="}" {fail()} else {["Member","MoreMembers"]},
   "VariantConstruction" => if next=="." {["id",".","id","{","Members","}"]} else {["id","{","Members","}"]},
   "Members" => match k {
    "}" => skip(),
-   ".." => ["..","id","MoreMembers"],
    _ => ["Member","MoreMembers"]
   },
   "Member" => ["id","MemberValue"],
@@ -475,7 +568,8 @@ fn grammar(r:text,k:text,raw:text,next:text)->list<text> {
   "Alias" | "Variant" | "Constructors" | "MoreConstructors" | "Constructor" | "ConstructorPayload" | "Function" | "Handler" | "Signature" | "Parameters" | "Parameter" | "Default" | "MoreParams" | "Type" | "Generic" | "Fields" | "Field" | "MoreFields" => types(r,k),
   "Body" | "Block" | "Bindings" | "Binding" | "If" | "Match" | "Arm" | "Alternatives" | "ArmBody" | "MoreArms" | "NextArm" | "Pattern" | "LiteralPattern" | "IdentifierPattern" | "WildcardPattern" | "VariantPattern" | "QualifiedTag" | "Payload" | "RecordPattern" | "PatternFields" | "PatternField" | "PatternFieldValue" | "MorePatternFields" => blocks(r,k,raw,next),
   "Expr" => ["Or","PipeTail"],
-  "PipeTail" => if k=="|>" {["|>","id","Call","PipeTail"]} else {skip()},
+  "PipeTail" => if k=="|>" {["|>","PipeRhs","PipeTail"]} else {skip()},
+  "PipeRhs" => ["Or"],
   "Or" => ["And","OrTail"],
   "OrTail" => if k=="||" {[k,"And","OrTail"]} else {skip()},
   "And" => ["Equality","AndTail"],
@@ -485,7 +579,7 @@ fn grammar(r:text,k:text,raw:text,next:text)->list<text> {
   "Compare" => ["Range","CompareTail"],
   "CompareTail" => if contains(["<",">","<=",">="],k) {[k,"Range","CompareTail"]} else {skip()},
   "Range" => ["Hold","RangeTail"],
-  "RangeTail" => if k==".." {[k,"Hold","RangeTail"]} else {skip()},
+  "RangeTail" => if k==".." {[k,"Hold"]} else {skip()},
   "Hold" => ["Sum","HoldTail"],
   "HoldTail" => if k=="@" {[k,"Sum","HoldTail"]} else {skip()},
   "Sum" => ["Product","SumTail"],
@@ -495,7 +589,8 @@ fn grammar(r:text,k:text,raw:text,next:text)->list<text> {
   "Unary" => if k=="!" || k=="-" {[k,"Unary"]} else {["Atom","Suffix"]},
   "InvalidUnary" => fail(),
   "NoCtorExpr" => ["NoCtorOr","NoCtorPipeTail"],
-  "NoCtorPipeTail" => if k=="|>" {["|>","id","Call","NoCtorPipeTail"]} else {skip()},
+  "NoCtorPipeTail" => if k=="|>" {["|>","NoCtorPipeRhs","NoCtorPipeTail"]} else {skip()},
+  "NoCtorPipeRhs" => ["NoCtorOr"],
   "NoCtorOr" => ["NoCtorAnd","NoCtorOrTail"],
   "NoCtorOrTail" => if k=="||" {[k,"NoCtorAnd","NoCtorOrTail"]} else {skip()},
   "NoCtorAnd" => ["NoCtorEquality","NoCtorAndTail"],
@@ -505,7 +600,8 @@ fn grammar(r:text,k:text,raw:text,next:text)->list<text> {
   "NoCtorCompare" => ["NoCtorRange","NoCtorCompareTail"],
   "NoCtorCompareTail" => if contains(["<",">","<=",">="],k) {[k,"NoCtorRange","NoCtorCompareTail"]} else {skip()},
   "NoCtorRange" => ["NoCtorHold","NoCtorRangeTail"],
-  "NoCtorRangeTail" => if k==".." {[k,"NoCtorHold","NoCtorRangeTail"]} else {skip()},
+  "NoCtorRangeTail" => if k==".." {[k,"NoCtorHold"]} else {skip()},
+  "StopTail" => skip(),
   "NoCtorHold" => ["NoCtorSum","NoCtorHoldTail"],
   "NoCtorHoldTail" => if k=="@" {[k,"NoCtorSum","NoCtorHoldTail"]} else {skip()},
   "NoCtorSum" => ["NoCtorProduct","NoCtorSumTail"],
@@ -514,12 +610,12 @@ fn grammar(r:text,k:text,raw:text,next:text)->list<text> {
   "NoCtorProductTail" => if contains(["*","/","%"],k) {[k,"NoCtorUnary","NoCtorProductTail"]} else {skip()},
   "NoCtorUnary" => if k=="!" || k=="-" {[k,"NoCtorUnary"]} else {["NoCtorAtom","Suffix"]},
   "Module" | "ModuleName" | "ModuleSegment" | "ModuleDots" | "NoModuleDots" | "NoVersion" | "Version" | "VersionString" | "InvalidVersion" | "Import" | "ImportId" | "NoPin" | "Pin" | "PinString" | "InvalidPin" | "NoImportAlias" | "ImportAlias" | "ImportAliasName" | "NoItemAlias" | "ItemAlias" | "NoImportItems" | "ImportItems" | "ImportItemList" | "ImportItem" | "MoreImportItems" | "NextImportItem" | "Export" | "ExportedDecl" | "QualifiedType" => modules(r,k,raw),
-  "InvalidModuleSegment" | "InvalidImportAliasName" | "InvalidExportedDecl" | "InvalidExprBody" => fail(),
+  "InvalidModuleSegment" | "InvalidImportAliasName" | "InvalidExportedDecl" | "InvalidExprBody" | "InvalidArg" | "InvalidMemberName" | "InvalidNewline" => fail(),
   _ => data(r,k,raw,next)
  }
 }
 fn node(r:text)->bool {
- contains(["Alias","Variant","Constructor","Field","Function","Handler","Parameter","Binding","Block","If","Match","Arm","LiteralPattern","IdentifierPattern","WildcardPattern","VariantPattern","RecordPattern","PatternField","Expr","Call","Record","VariantConstruction","Member","Module","ModuleName","Version","Import","ImportId","Pin","ImportAlias","ImportItems","ImportItem","ItemAlias","Export","QualifiedType","Or","And","Equality","Compare","Sum","Product","Unary","Atom"],r)
+ contains(["Alias","Variant","Constructor","Field","Function","Handler","Parameter","Binding","Block","If","Match","Arm","LiteralPattern","IdentifierPattern","WildcardPattern","VariantPattern","RecordPattern","PatternField","Expr","Range","PipeRhs","SimpleCall","QualifiedCall","ParenCall","NamedArg","PositionalArg","Record","VariantConstruction","Member","Module","ModuleName","Version","Import","ImportId","Pin","ImportAlias","ImportItems","ImportItem","ItemAlias","Export","QualifiedType","Or","And","Equality","Compare","Sum","Product","Unary","Atom"],r)
 }
 fn step(p:Parse)->ParseStep {
  let t=at(p.tokens,p.i)
