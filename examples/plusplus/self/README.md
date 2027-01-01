@@ -77,6 +77,19 @@ node examples/plusplus/self/stage-artifacts-measure.mjs --output examples/pluspl
 
 [stage-artifacts-check.mjs](stage-artifacts-check.mjs) verifies direct-combined, direct-artifact and serialized runs produce identical bindings/diagnostics for score, branches, Unicode, empty, malformed, unbound, ambiguous-pattern and self, and checks revision/schema/expiry/release/budget/events-opt-in contracts. [stage-artifacts-measure.mjs](stage-artifacts-measure.mjs) records timing, cumulative fuel/allocations, boundary copy counts, serialized bytes, child `maxRSS`, repeated-run retention and events-opt-in sizes in [stage-artifacts-report.json](stage-artifacts-report.json); the contract, measurements, adversarial cases and limitations are in [STAGE-ARTIFACTS.md](STAGE-ARTIFACTS.md).
 
+## Compiler collection experiments (008D)
+
+[collection-program.mjs](collection-program.mjs) is an offline SIMON benchmark of compiler collection representations: existing slice/concat lists, a persistent chunked tail stack with structural sharing, a bounded small flat list (capacity 64), a 4-level 32-way vector, and the existing `collect_steps` append builder. [collection-traces.mjs](collection-traces.mjs) derives per-step pending push counts and index node depths from the seven 008A fixtures without changing accepted `parse.simon`; [collection-experiments.mjs](collection-experiments.mjs) measures cold and warm runs, copied slots, fuel and allocations in [collection-report.json](collection-report.json). No collection is adopted and no shared runtime, reader budget or host permission is changed; the offline driver locally overrides `maxActionPayloadBytes` only for fixture-derived trace payloads.
+
+`collection-check.mjs` verifies order, old-version persistence, bounds, capacity refusals, empty cases, branching (including 1,025-element vector paths), fixture-derived pending/index equality and the report contract. Measured findings and limitations are in [COLLECTIONS.md](COLLECTIONS.md): the existing builder remains best for append-only output; the persistent tail stack cuts copies on deep pending/index stacks but adds fuel/allocations/time on self pending; the bounded flat list refuses self/deep stacks above 64; and the 32-way vector is not warranted for these compiler stacks or append-only output.
+
+Commands (run separately from `npm test`):
+
+```sh
+node examples/plusplus/self/collection-experiments.mjs --output examples/plusplus/self/collection-report.json
+node examples/plusplus/self/collection-check.mjs
+```
+
 ## Local name resolution
 
 A successful `parseSource(text)` result exposes a lazy enumerable `resolution` getter; `resolveSource(text)` computes and returns it eagerly; `definitionAt(result, offset)` returns the reference containing an offset and its resolved declaration. Resolution is implemented in SIMON by `on resolve` in [resolver.simon](resolver.simon), concatenated with `parse.simon` as the bootstrap programme; it re-tokenizes, parses and indexes the raw source in one evaluation, reusing the scanner/parser/index functions. The JavaScript driver only projects field names and caches the result; no host parser, module loader, action execution or partial syntax success is involved.
