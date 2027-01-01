@@ -1,0 +1,2424 @@
+{
+  "format": "pi-simon-008c-stage-report-v1",
+  "acceptedBase": "d3b6b7325eb8a19ffa312e4eadf6ac568d814020",
+  "schema": "pi-simon-008c-stage-artifact-v1",
+  "schemaVersion": 1,
+  "node": "v24.22.3",
+  "runtime": {
+    "node": "v24.22.3",
+    "platform": "win32",
+    "architecture": "x64",
+    "osRelease": "10.0.26320",
+    "cpuModel": "AMD Ryzen 9 3900X 12-Core Processor            ",
+    "cpuCount": 24,
+    "totalMemoryBytes": 34265292800,
+    "v8Version": "13.6.233.17-node.63"
+  },
+  "config": {
+    "runs": 5,
+    "runsByCase": {
+      "self": 2
+    },
+    "warmups": 1,
+    "ttlMs": 600000,
+    "measuredMemory": true,
+    "measuredRetention": true
+  },
+  "methods": {
+    "directCombined": "single stage_combined plan() evaluation: tokenize/parse/index/buildres share immutable SIMON values internally; no host artifact export/import.",
+    "directArtifact": "stage_syntax plan() -> frozen artifact -> stage_resolve plan() event snapshot; no JSON serialization.",
+    "serialized": "stage_syntax plan() -> JSON.stringify -> JSON.parse -> stage_resolve plan() event snapshot; includes serialization bytes and one extra copy.",
+    "copies": "Boundary-level transfer counts: artifact export (syntax state -> host JS), JSON serialization/parse, and resolver event snapshot (host JS -> SIMON). Direct combined has zero syntax->resolution boundary copies; internal evaluator allocations are reported separately by fuel/allocations. Not an allocator-level instrumentation.",
+    "timing": "performance.now() wall-clock around one warmup + measured runs per case/mode; self uses 2 runs, other cases 5 runs; raw samples retained.",
+    "memory": "fresh Node child with --expose-gc; maxRSS includes startup/bootstrap parse baseline; heapUsed after GC before, after one run, and after release/drop.",
+    "retention": "fresh Node child with --expose-gc; artifact created once, repeated resolutions with GC after each, heap samples retained, then release/drop and final GC; release:false controls show retained artifact memory.",
+    "limits": "Reader/live/default limits unchanged. Offline stage driver overrides maxActionPayloadBytes to 12,000,000 (local maxStateBytes) only for stage plan() event payloads carrying tokens/index; DEFAULT_LIMITS.maxActionPayloadBytes remains 65,536.",
+    "sourceNormalization": "self uses the accepted CRLF profile fixture; score/branches are LF-normalized for reproducible report bytes. Codec/artifact semantics are exact for supplied code units.",
+    "aggregate": "Aggregate copy/fuel/alloc sums are sums across independent case runs, not one shared cumulative budget."
+  },
+  "limits": {
+    "readerDefaults": {
+      "maxSourceBytes": 32768,
+      "maxStringLength": 8192,
+      "maxNesting": 32,
+      "maxAstNodes": 2000,
+      "maxActionPayloadBytes": 65536
+    },
+    "localStageLimits": {
+      "maxSourceBytes": 90112,
+      "maxStringLength": 90112,
+      "maxListLength": 400000,
+      "maxAstNodes": 18000,
+      "maxFuel": 150000000,
+      "maxStateBytes": 12000000,
+      "maxAllocations": 5000000,
+      "maxNesting": 64,
+      "maxActionPayloadBytes": 12000000
+    },
+    "stageProgramBytes": 82322,
+    "stageProgramMaxSourceBytes": 90112,
+    "readerBudgetsChanged": false,
+    "permissionsChanged": false,
+    "offlineActionPayloadOverride": {
+      "from": 65536,
+      "to": 12000000,
+      "scope": "offline stage driver plan() event payloads only",
+      "reason": "serialized/direct-artifact resolver event carries tokens+index; self index/tokens exceed 65,536-byte default; 12,000,000 matches local maxStateBytes"
+    }
+  },
+  "cases": [
+    {
+      "id": "self",
+      "kind": "self",
+      "sourceBytes": 40198,
+      "sourceLength": 40198,
+      "modes": {
+        "direct-combined": {
+          "mode": "direct-combined",
+          "runs": 2,
+          "samplesMs": [
+            13385.1224,
+            13716.412
+          ],
+          "medianMs": 13550.7672,
+          "minMs": 13385.1224,
+          "maxMs": 13716.412,
+          "cumulative": {
+            "calls": 1,
+            "fuelUsed": 131329609,
+            "allocationsUsed": 3528802,
+            "maxCallDepthReached": 9,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 131329609,
+            "fuelLimit": 150000000,
+            "allocationsUsed": 3528802,
+            "allocationsLimit": 5000000,
+            "maxCallDepthReached": 9,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 1,
+            "artifactExports": 0,
+            "artifactImports": 0,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 0,
+            "nodeCopies": 0,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 0,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 676956,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 3128,
+          "memory": {
+            "caseId": "self",
+            "mode": "direct-combined",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49590960,
+            "afterRunHeapUsedBytes": 50548080,
+            "afterReleaseHeapUsedBytes": 49896344,
+            "runHeapDeltaBytes": 957120,
+            "afterReleaseHeapDeltaBytes": 305384,
+            "maxRSSKiB": 450920,
+            "artifactJsonBytes": 0,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 676956
+          }
+        },
+        "direct-artifact": {
+          "mode": "direct-artifact",
+          "runs": 2,
+          "samplesMs": [
+            14603.0414,
+            14946.6872
+          ],
+          "medianMs": 14774.8643,
+          "minMs": 14603.0414,
+          "maxMs": 14946.6872,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 132487972,
+            "allocationsUsed": 3528803,
+            "maxCallDepthReached": 9,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 32953861,
+            "fuelLimit": 50465889,
+            "allocationsUsed": 1405973,
+            "allocationsLimit": 2877170,
+            "maxCallDepthReached": 9,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 25590,
+            "nodeCopies": 60162,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 7650406,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 676956,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 3128,
+          "memory": {
+            "caseId": "self",
+            "mode": "direct-artifact",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49588624,
+            "afterRunHeapUsedBytes": 57724248,
+            "afterReleaseHeapUsedBytes": 49965088,
+            "runHeapDeltaBytes": 8135624,
+            "afterReleaseHeapDeltaBytes": 376464,
+            "maxRSSKiB": 429008,
+            "artifactJsonBytes": 7650406,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 676956
+          }
+        },
+        "serialized": {
+          "mode": "serialized",
+          "runs": 2,
+          "samplesMs": [
+            14513.0625,
+            14956.7044
+          ],
+          "medianMs": 14734.8835,
+          "minMs": 14513.0625,
+          "maxMs": 14956.7044,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 132487972,
+            "allocationsUsed": 3528803,
+            "maxCallDepthReached": 9,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 32953861,
+            "fuelLimit": 50465889,
+            "allocationsUsed": 1405973,
+            "allocationsLimit": 2877170,
+            "maxCallDepthReached": 9,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 1,
+            "jsonParses": 1,
+            "tokenCopies": 38385,
+            "nodeCopies": 90243,
+            "eventCopies": 0,
+            "serializedBytes": 7650406
+          },
+          "artifactJsonBytes": 7650406,
+          "serializedBytes": 7650406,
+          "resolutionJsonBytes": 676956,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 3128,
+          "memory": {
+            "caseId": "self",
+            "mode": "serialized",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49599928,
+            "afterRunHeapUsedBytes": 56362000,
+            "afterReleaseHeapUsedBytes": 50005920,
+            "runHeapDeltaBytes": 6762072,
+            "afterReleaseHeapDeltaBytes": 405992,
+            "maxRSSKiB": 433796,
+            "artifactJsonBytes": 7650406,
+            "serializedBytes": 7650406,
+            "resolutionJsonBytes": 676956
+          }
+        }
+      }
+    },
+    {
+      "id": "score",
+      "kind": "example",
+      "sourceBytes": 2321,
+      "sourceLength": 2321,
+      "modes": {
+        "direct-combined": {
+          "mode": "direct-combined",
+          "runs": 5,
+          "samplesMs": [
+            766.4093,
+            776.0926,
+            773.0517,
+            765.7789,
+            765.8921
+          ],
+          "medianMs": 766.4093,
+          "minMs": 765.7789,
+          "maxMs": 776.0926,
+          "cumulative": {
+            "calls": 1,
+            "fuelUsed": 8075537,
+            "allocationsUsed": 194212,
+            "maxCallDepthReached": 9,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 8075537,
+            "fuelLimit": 150000000,
+            "allocationsUsed": 194212,
+            "allocationsLimit": 5000000,
+            "maxCallDepthReached": 9,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 1,
+            "artifactExports": 0,
+            "artifactImports": 0,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 0,
+            "nodeCopies": 0,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 0,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 50089,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 251,
+          "memory": {
+            "caseId": "score",
+            "mode": "direct-combined",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49548968,
+            "afterRunHeapUsedBytes": 49964536,
+            "afterReleaseHeapUsedBytes": 49877232,
+            "runHeapDeltaBytes": 415568,
+            "afterReleaseHeapDeltaBytes": 328264,
+            "maxRSSKiB": 246292,
+            "artifactJsonBytes": 0,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 50089
+          }
+        },
+        "direct-artifact": {
+          "mode": "direct-artifact",
+          "runs": 5,
+          "samplesMs": [
+            846.4372,
+            842.3891,
+            840.8436,
+            854.6905,
+            847.3724
+          ],
+          "medianMs": 846.4372,
+          "minMs": 840.8436,
+          "maxMs": 854.6905,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 8146430,
+            "allocationsUsed": 194213,
+            "maxCallDepthReached": 9,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 1785618,
+            "fuelLimit": 143639188,
+            "allocationsUsed": 68543,
+            "allocationsLimit": 4874330,
+            "maxCallDepthReached": 9,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 1674,
+            "nodeCopies": 3608,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 445150,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 50089,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 251,
+          "memory": {
+            "caseId": "score",
+            "mode": "direct-artifact",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49548544,
+            "afterRunHeapUsedBytes": 50434960,
+            "afterReleaseHeapUsedBytes": 49906376,
+            "runHeapDeltaBytes": 886416,
+            "afterReleaseHeapDeltaBytes": 357832,
+            "maxRSSKiB": 251196,
+            "artifactJsonBytes": 445150,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 50089
+          }
+        },
+        "serialized": {
+          "mode": "serialized",
+          "runs": 5,
+          "samplesMs": [
+            848.2297,
+            854.3506,
+            849.7836,
+            853.4567,
+            849.1043
+          ],
+          "medianMs": 849.7836,
+          "minMs": 848.2297,
+          "maxMs": 854.3506,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 8146430,
+            "allocationsUsed": 194213,
+            "maxCallDepthReached": 9,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 1785618,
+            "fuelLimit": 143639188,
+            "allocationsUsed": 68543,
+            "allocationsLimit": 4874330,
+            "maxCallDepthReached": 9,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 1,
+            "jsonParses": 1,
+            "tokenCopies": 2511,
+            "nodeCopies": 5412,
+            "eventCopies": 0,
+            "serializedBytes": 445150
+          },
+          "artifactJsonBytes": 445150,
+          "serializedBytes": 445150,
+          "resolutionJsonBytes": 50089,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 251,
+          "memory": {
+            "caseId": "score",
+            "mode": "serialized",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49548808,
+            "afterRunHeapUsedBytes": 50357808,
+            "afterReleaseHeapUsedBytes": 49912224,
+            "runHeapDeltaBytes": 809000,
+            "afterReleaseHeapDeltaBytes": 363416,
+            "maxRSSKiB": 251044,
+            "artifactJsonBytes": 445150,
+            "serializedBytes": 445150,
+            "resolutionJsonBytes": 50089
+          }
+        }
+      }
+    },
+    {
+      "id": "branches",
+      "kind": "example",
+      "sourceBytes": 971,
+      "sourceLength": 971,
+      "modes": {
+        "direct-combined": {
+          "mode": "direct-combined",
+          "runs": 5,
+          "samplesMs": [
+            259.9293,
+            290.4297,
+            264.9291,
+            264.596,
+            260.7072
+          ],
+          "medianMs": 264.596,
+          "minMs": 259.9293,
+          "maxMs": 290.4297,
+          "cumulative": {
+            "calls": 1,
+            "fuelUsed": 2452568,
+            "allocationsUsed": 68768,
+            "maxCallDepthReached": 9,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 2452568,
+            "fuelLimit": 150000000,
+            "allocationsUsed": 68768,
+            "allocationsLimit": 5000000,
+            "maxCallDepthReached": 9,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 1,
+            "artifactExports": 0,
+            "artifactImports": 0,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 0,
+            "nodeCopies": 0,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 0,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 17941,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 83,
+          "memory": {
+            "caseId": "branches",
+            "mode": "direct-combined",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49548400,
+            "afterRunHeapUsedBytes": 49928736,
+            "afterReleaseHeapUsedBytes": 49866432,
+            "runHeapDeltaBytes": 380336,
+            "afterReleaseHeapDeltaBytes": 318032,
+            "maxRSSKiB": 236840,
+            "artifactJsonBytes": 0,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 17941
+          }
+        },
+        "direct-artifact": {
+          "mode": "direct-artifact",
+          "runs": 5,
+          "samplesMs": [
+            289.8218,
+            289.0141,
+            288.9023,
+            288.6852,
+            288.7988
+          ],
+          "medianMs": 288.9023,
+          "minMs": 288.6852,
+          "maxMs": 289.8218,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 2479441,
+            "allocationsUsed": 68769,
+            "maxCallDepthReached": 9,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 509372,
+            "fuelLimit": 148029931,
+            "allocationsUsed": 21770,
+            "allocationsLimit": 4953001,
+            "maxCallDepthReached": 9,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 638,
+            "nodeCopies": 1364,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 166427,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 17941,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 83,
+          "memory": {
+            "caseId": "branches",
+            "mode": "direct-artifact",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49548888,
+            "afterRunHeapUsedBytes": 50140224,
+            "afterReleaseHeapUsedBytes": 49903248,
+            "runHeapDeltaBytes": 591336,
+            "afterReleaseHeapDeltaBytes": 354360,
+            "maxRSSKiB": 243360,
+            "artifactJsonBytes": 166427,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 17941
+          }
+        },
+        "serialized": {
+          "mode": "serialized",
+          "runs": 5,
+          "samplesMs": [
+            304.4347,
+            291.5619,
+            291.5385,
+            293.2633,
+            307.1739
+          ],
+          "medianMs": 293.2633,
+          "minMs": 291.5385,
+          "maxMs": 307.1739,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 2479441,
+            "allocationsUsed": 68769,
+            "maxCallDepthReached": 9,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 509372,
+            "fuelLimit": 148029931,
+            "allocationsUsed": 21770,
+            "allocationsLimit": 4953001,
+            "maxCallDepthReached": 9,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 1,
+            "jsonParses": 1,
+            "tokenCopies": 957,
+            "nodeCopies": 2046,
+            "eventCopies": 0,
+            "serializedBytes": 166427
+          },
+          "artifactJsonBytes": 166427,
+          "serializedBytes": 166427,
+          "resolutionJsonBytes": 17941,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 83,
+          "memory": {
+            "caseId": "branches",
+            "mode": "serialized",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49548832,
+            "afterRunHeapUsedBytes": 50114040,
+            "afterReleaseHeapUsedBytes": 49908816,
+            "runHeapDeltaBytes": 565208,
+            "afterReleaseHeapDeltaBytes": 359984,
+            "maxRSSKiB": 244000,
+            "artifactJsonBytes": 166427,
+            "serializedBytes": 166427,
+            "resolutionJsonBytes": 17941
+          }
+        }
+      }
+    },
+    {
+      "id": "equal-token-shallow",
+      "kind": "fixture",
+      "sourceBytes": 295,
+      "sourceLength": 295,
+      "modes": {
+        "direct-combined": {
+          "mode": "direct-combined",
+          "runs": 5,
+          "samplesMs": [
+            72.2114,
+            72.9202,
+            79.2344,
+            73.5838,
+            72.6296
+          ],
+          "medianMs": 72.9202,
+          "minMs": 72.2114,
+          "maxMs": 79.2344,
+          "cumulative": {
+            "calls": 1,
+            "fuelUsed": 616228,
+            "allocationsUsed": 20187,
+            "maxCallDepthReached": 7,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 616228,
+            "fuelLimit": 150000000,
+            "allocationsUsed": 20187,
+            "allocationsLimit": 5000000,
+            "maxCallDepthReached": 7,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 1,
+            "artifactExports": 0,
+            "artifactImports": 0,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 0,
+            "nodeCopies": 0,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 0,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 8245,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 15,
+          "memory": {
+            "caseId": "equal-token-shallow",
+            "mode": "direct-combined",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49550416,
+            "afterRunHeapUsedBytes": 49901200,
+            "afterReleaseHeapUsedBytes": 49867232,
+            "runHeapDeltaBytes": 350784,
+            "afterReleaseHeapDeltaBytes": 316816,
+            "maxRSSKiB": 225060,
+            "artifactJsonBytes": 0,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 8245
+          }
+        },
+        "direct-artifact": {
+          "mode": "direct-artifact",
+          "runs": 5,
+          "samplesMs": [
+            82.3205,
+            82.1688,
+            83.592,
+            81.3307,
+            83.6055
+          ],
+          "medianMs": 82.3205,
+          "minMs": 81.3307,
+          "maxMs": 83.6055,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 624381,
+            "allocationsUsed": 20188,
+            "maxCallDepthReached": 7,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 138506,
+            "fuelLimit": 149514125,
+            "allocationsUsed": 6554,
+            "allocationsLimit": 4986366,
+            "maxCallDepthReached": 7,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 272,
+            "nodeCopies": 360,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 48854,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 8245,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 15,
+          "memory": {
+            "caseId": "equal-token-shallow",
+            "mode": "direct-artifact",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49549360,
+            "afterRunHeapUsedBytes": 50073784,
+            "afterReleaseHeapUsedBytes": 49995696,
+            "runHeapDeltaBytes": 524424,
+            "afterReleaseHeapDeltaBytes": 446336,
+            "maxRSSKiB": 236824,
+            "artifactJsonBytes": 48854,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 8245
+          }
+        },
+        "serialized": {
+          "mode": "serialized",
+          "runs": 5,
+          "samplesMs": [
+            103.522,
+            101.412,
+            111.2526,
+            104.0305,
+            99.8384
+          ],
+          "medianMs": 103.522,
+          "minMs": 99.8384,
+          "maxMs": 111.2526,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 624381,
+            "allocationsUsed": 20188,
+            "maxCallDepthReached": 7,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 138506,
+            "fuelLimit": 149514125,
+            "allocationsUsed": 6554,
+            "allocationsLimit": 4986366,
+            "maxCallDepthReached": 7,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 1,
+            "jsonParses": 1,
+            "tokenCopies": 408,
+            "nodeCopies": 540,
+            "eventCopies": 0,
+            "serializedBytes": 48854
+          },
+          "artifactJsonBytes": 48854,
+          "serializedBytes": 48854,
+          "resolutionJsonBytes": 8245,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 15,
+          "memory": {
+            "caseId": "equal-token-shallow",
+            "mode": "serialized",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49548576,
+            "afterRunHeapUsedBytes": 50105664,
+            "afterReleaseHeapUsedBytes": 50037912,
+            "runHeapDeltaBytes": 557088,
+            "afterReleaseHeapDeltaBytes": 489336,
+            "maxRSSKiB": 235504,
+            "artifactJsonBytes": 48854,
+            "serializedBytes": 48854,
+            "resolutionJsonBytes": 8245
+          }
+        }
+      }
+    },
+    {
+      "id": "equal-token-deep",
+      "kind": "fixture",
+      "sourceBytes": 147,
+      "sourceLength": 147,
+      "modes": {
+        "direct-combined": {
+          "mode": "direct-combined",
+          "runs": 5,
+          "samplesMs": [
+            386.8926,
+            364.939,
+            368.2751,
+            364.5362,
+            368.0507
+          ],
+          "medianMs": 368.0507,
+          "minMs": 364.5362,
+          "maxMs": 386.8926,
+          "cumulative": {
+            "calls": 1,
+            "fuelUsed": 6507582,
+            "allocationsUsed": 55924,
+            "maxCallDepthReached": 7,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 6507582,
+            "fuelLimit": 150000000,
+            "allocationsUsed": 55924,
+            "allocationsLimit": 5000000,
+            "maxCallDepthReached": 7,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 1,
+            "artifactExports": 0,
+            "artifactImports": 0,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 0,
+            "nodeCopies": 0,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 0,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 818,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 1,
+          "memory": {
+            "caseId": "equal-token-deep",
+            "mode": "direct-combined",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49590464,
+            "afterRunHeapUsedBytes": 51754880,
+            "afterReleaseHeapUsedBytes": 51739576,
+            "runHeapDeltaBytes": 2164416,
+            "afterReleaseHeapDeltaBytes": 2149112,
+            "maxRSSKiB": 236664,
+            "artifactJsonBytes": 0,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 818
+          }
+        },
+        "direct-artifact": {
+          "mode": "direct-artifact",
+          "runs": 5,
+          "samplesMs": [
+            401.0267,
+            422.4575,
+            392.2927,
+            391.6701,
+            391.3042
+          ],
+          "medianMs": 392.2927,
+          "minMs": 391.3042,
+          "maxMs": 422.4575,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 6529595,
+            "allocationsUsed": 55925,
+            "maxCallDepthReached": 7,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 1118828,
+            "fuelLimit": 144589233,
+            "allocationsUsed": 15682,
+            "allocationsLimit": 4959757,
+            "maxCallDepthReached": 7,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 272,
+            "nodeCopies": 1284,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 134007,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 818,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 1,
+          "memory": {
+            "caseId": "equal-token-deep",
+            "mode": "direct-artifact",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49567960,
+            "afterRunHeapUsedBytes": 51986856,
+            "afterReleaseHeapUsedBytes": 51829152,
+            "runHeapDeltaBytes": 2418896,
+            "afterReleaseHeapDeltaBytes": 2261192,
+            "maxRSSKiB": 242628,
+            "artifactJsonBytes": 134007,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 818
+          }
+        },
+        "serialized": {
+          "mode": "serialized",
+          "runs": 5,
+          "samplesMs": [
+            386.8368,
+            388.6573,
+            385.6136,
+            399.0604,
+            395.0975
+          ],
+          "medianMs": 388.6573,
+          "minMs": 385.6136,
+          "maxMs": 399.0604,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 6529595,
+            "allocationsUsed": 55925,
+            "maxCallDepthReached": 7,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 1118828,
+            "fuelLimit": 144589233,
+            "allocationsUsed": 15682,
+            "allocationsLimit": 4959757,
+            "maxCallDepthReached": 7,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 1,
+            "jsonParses": 1,
+            "tokenCopies": 408,
+            "nodeCopies": 1926,
+            "eventCopies": 0,
+            "serializedBytes": 134007
+          },
+          "artifactJsonBytes": 134007,
+          "serializedBytes": 134007,
+          "resolutionJsonBytes": 818,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 1,
+          "memory": {
+            "caseId": "equal-token-deep",
+            "mode": "serialized",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49544184,
+            "afterRunHeapUsedBytes": 51960416,
+            "afterReleaseHeapUsedBytes": 51827440,
+            "runHeapDeltaBytes": 2416232,
+            "afterReleaseHeapDeltaBytes": 2283256,
+            "maxRSSKiB": 241912,
+            "artifactJsonBytes": 134007,
+            "serializedBytes": 134007,
+            "resolutionJsonBytes": 818
+          }
+        }
+      }
+    },
+    {
+      "id": "unicode",
+      "kind": "fixture",
+      "sourceBytes": 61,
+      "sourceLength": 53,
+      "modes": {
+        "direct-combined": {
+          "mode": "direct-combined",
+          "runs": 5,
+          "samplesMs": [
+            6.1125,
+            7.0402,
+            6.4333,
+            5.7808,
+            6.3746
+          ],
+          "medianMs": 6.3746,
+          "minMs": 5.7808,
+          "maxMs": 7.0402,
+          "cumulative": {
+            "calls": 1,
+            "fuelUsed": 44876,
+            "allocationsUsed": 1602,
+            "maxCallDepthReached": 7,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 44876,
+            "fuelLimit": 150000000,
+            "allocationsUsed": 1602,
+            "allocationsLimit": 5000000,
+            "maxCallDepthReached": 7,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 1,
+            "artifactExports": 0,
+            "artifactImports": 0,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 0,
+            "nodeCopies": 0,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 0,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 811,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 1,
+          "memory": {
+            "caseId": "unicode",
+            "mode": "direct-combined",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49555992,
+            "afterRunHeapUsedBytes": 49863936,
+            "afterReleaseHeapUsedBytes": 49837200,
+            "runHeapDeltaBytes": 307944,
+            "afterReleaseHeapDeltaBytes": 281208,
+            "maxRSSKiB": 202944,
+            "artifactJsonBytes": 0,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 811
+          }
+        },
+        "direct-artifact": {
+          "mode": "direct-artifact",
+          "runs": 5,
+          "samplesMs": [
+            6.433,
+            6.377,
+            6.3617,
+            7.1847,
+            6.3209
+          ],
+          "medianMs": 6.377,
+          "minMs": 6.3209,
+          "maxMs": 7.1847,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 45469,
+            "allocationsUsed": 1603,
+            "maxCallDepthReached": 7,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 8390,
+            "fuelLimit": 149962921,
+            "allocationsUsed": 436,
+            "allocationsLimit": 4998833,
+            "maxCallDepthReached": 7,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 20,
+            "nodeCopies": 24,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 3768,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 811,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 1,
+          "memory": {
+            "caseId": "unicode",
+            "mode": "direct-artifact",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49548752,
+            "afterRunHeapUsedBytes": 49917696,
+            "afterReleaseHeapUsedBytes": 49878928,
+            "runHeapDeltaBytes": 368944,
+            "afterReleaseHeapDeltaBytes": 330176,
+            "maxRSSKiB": 233132,
+            "artifactJsonBytes": 3768,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 811
+          }
+        },
+        "serialized": {
+          "mode": "serialized",
+          "runs": 5,
+          "samplesMs": [
+            6.4996,
+            6.3621,
+            6.6313,
+            6.4212,
+            8.2442
+          ],
+          "medianMs": 6.4996,
+          "minMs": 6.3621,
+          "maxMs": 8.2442,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 45469,
+            "allocationsUsed": 1603,
+            "maxCallDepthReached": 7,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 8390,
+            "fuelLimit": 149962921,
+            "allocationsUsed": 436,
+            "allocationsLimit": 4998833,
+            "maxCallDepthReached": 7,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 1,
+            "jsonParses": 1,
+            "tokenCopies": 30,
+            "nodeCopies": 36,
+            "eventCopies": 0,
+            "serializedBytes": 3768
+          },
+          "artifactJsonBytes": 3768,
+          "serializedBytes": 3768,
+          "resolutionJsonBytes": 811,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 1,
+          "memory": {
+            "caseId": "unicode",
+            "mode": "serialized",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49548336,
+            "afterRunHeapUsedBytes": 49922656,
+            "afterReleaseHeapUsedBytes": 49884712,
+            "runHeapDeltaBytes": 374320,
+            "afterReleaseHeapDeltaBytes": 336376,
+            "maxRSSKiB": 222256,
+            "artifactJsonBytes": 3768,
+            "serializedBytes": 3768,
+            "resolutionJsonBytes": 811
+          }
+        }
+      }
+    },
+    {
+      "id": "empty",
+      "kind": "fixture",
+      "sourceBytes": 0,
+      "sourceLength": 0,
+      "modes": {
+        "direct-combined": {
+          "mode": "direct-combined",
+          "runs": 5,
+          "samplesMs": [
+            0.4155,
+            0.4046,
+            0.4589,
+            0.4026,
+            0.4014
+          ],
+          "medianMs": 0.4046,
+          "minMs": 0.4014,
+          "maxMs": 0.4589,
+          "cumulative": {
+            "calls": 1,
+            "fuelUsed": 2826,
+            "allocationsUsed": 142,
+            "maxCallDepthReached": 5,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 2826,
+            "fuelLimit": 150000000,
+            "allocationsUsed": 142,
+            "allocationsLimit": 5000000,
+            "maxCallDepthReached": 5,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 1,
+            "artifactExports": 0,
+            "artifactImports": 0,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 0,
+            "nodeCopies": 0,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 0,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 303,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 0,
+          "memory": {
+            "caseId": "empty",
+            "mode": "direct-combined",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49550784,
+            "afterRunHeapUsedBytes": 49788248,
+            "afterReleaseHeapUsedBytes": 49777216,
+            "runHeapDeltaBytes": 237464,
+            "afterReleaseHeapDeltaBytes": 226432,
+            "maxRSSKiB": 202444,
+            "artifactJsonBytes": 0,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 303
+          }
+        },
+        "direct-artifact": {
+          "mode": "direct-artifact",
+          "runs": 5,
+          "samplesMs": [
+            0.4954,
+            0.5038,
+            0.4837,
+            0.516,
+            0.4865
+          ],
+          "medianMs": 0.4954,
+          "minMs": 0.4837,
+          "maxMs": 0.516,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 2879,
+            "allocationsUsed": 143,
+            "maxCallDepthReached": 5,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 416,
+            "fuelLimit": 149997537,
+            "allocationsUsed": 59,
+            "allocationsLimit": 4999916,
+            "maxCallDepthReached": 4,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 2,
+            "nodeCopies": 0,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 587,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 303,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 0,
+          "memory": {
+            "caseId": "empty",
+            "mode": "direct-artifact",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49548728,
+            "afterRunHeapUsedBytes": 49849256,
+            "afterReleaseHeapUsedBytes": 49831744,
+            "runHeapDeltaBytes": 300528,
+            "afterReleaseHeapDeltaBytes": 283016,
+            "maxRSSKiB": 222132,
+            "artifactJsonBytes": 587,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 303
+          }
+        },
+        "serialized": {
+          "mode": "serialized",
+          "runs": 5,
+          "samplesMs": [
+            0.6513,
+            0.5661,
+            0.5521,
+            0.5429,
+            0.5429
+          ],
+          "medianMs": 0.5521,
+          "minMs": 0.5429,
+          "maxMs": 0.6513,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 2879,
+            "allocationsUsed": 143,
+            "maxCallDepthReached": 5,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 416,
+            "fuelLimit": 149997537,
+            "allocationsUsed": 59,
+            "allocationsLimit": 4999916,
+            "maxCallDepthReached": 4,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 1,
+            "jsonParses": 1,
+            "tokenCopies": 3,
+            "nodeCopies": 0,
+            "eventCopies": 0,
+            "serializedBytes": 587
+          },
+          "artifactJsonBytes": 587,
+          "serializedBytes": 587,
+          "resolutionJsonBytes": 303,
+          "parseOk": true,
+          "resolutionValid": true,
+          "resolutionReferences": 0,
+          "memory": {
+            "caseId": "empty",
+            "mode": "serialized",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49548248,
+            "afterRunHeapUsedBytes": 49850672,
+            "afterReleaseHeapUsedBytes": 49834088,
+            "runHeapDeltaBytes": 302424,
+            "afterReleaseHeapDeltaBytes": 285840,
+            "maxRSSKiB": 222784,
+            "artifactJsonBytes": 587,
+            "serializedBytes": 587,
+            "resolutionJsonBytes": 303
+          }
+        }
+      }
+    },
+    {
+      "id": "malformed",
+      "kind": "fixture",
+      "sourceBytes": 18,
+      "sourceLength": 18,
+      "modes": {
+        "direct-combined": {
+          "mode": "direct-combined",
+          "runs": 5,
+          "samplesMs": [
+            2.7745,
+            2.5853,
+            2.5918,
+            2.7099,
+            2.5997
+          ],
+          "medianMs": 2.5997,
+          "minMs": 2.5853,
+          "maxMs": 2.7745,
+          "cumulative": {
+            "calls": 1,
+            "fuelUsed": 23273,
+            "allocationsUsed": 588,
+            "maxCallDepthReached": 6,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 23273,
+            "fuelLimit": 150000000,
+            "allocationsUsed": 588,
+            "allocationsLimit": 5000000,
+            "maxCallDepthReached": 6,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 1,
+            "artifactExports": 0,
+            "artifactImports": 0,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 0,
+            "nodeCopies": 0,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 0,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 211,
+          "parseOk": false,
+          "resolutionValid": false,
+          "resolutionReferences": 0,
+          "memory": {
+            "caseId": "malformed",
+            "mode": "direct-combined",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49548072,
+            "afterRunHeapUsedBytes": 49803680,
+            "afterReleaseHeapUsedBytes": 49784352,
+            "runHeapDeltaBytes": 255608,
+            "afterReleaseHeapDeltaBytes": 236280,
+            "maxRSSKiB": 222696,
+            "artifactJsonBytes": 0,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 211
+          }
+        },
+        "direct-artifact": {
+          "mode": "direct-artifact",
+          "runs": 5,
+          "samplesMs": [
+            2.8874,
+            2.8767,
+            3.0547,
+            3.2727,
+            2.8101
+          ],
+          "medianMs": 2.8874,
+          "minMs": 2.8101,
+          "maxMs": 3.2727,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 23514,
+            "allocationsUsed": 589,
+            "maxCallDepthReached": 6,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 169,
+            "fuelLimit": 149976655,
+            "allocationsUsed": 8,
+            "allocationsLimit": 4999419,
+            "maxCallDepthReached": 2,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 22,
+            "nodeCopies": 0,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 1758,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 211,
+          "parseOk": false,
+          "resolutionValid": false,
+          "resolutionReferences": 0,
+          "memory": {
+            "caseId": "malformed",
+            "mode": "direct-artifact",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49548112,
+            "afterRunHeapUsedBytes": 49841224,
+            "afterReleaseHeapUsedBytes": 49813992,
+            "runHeapDeltaBytes": 293112,
+            "afterReleaseHeapDeltaBytes": 265880,
+            "maxRSSKiB": 222356,
+            "artifactJsonBytes": 1758,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 211
+          }
+        },
+        "serialized": {
+          "mode": "serialized",
+          "runs": 5,
+          "samplesMs": [
+            4.3673,
+            4.3749,
+            4.25,
+            4.2809,
+            4.2826
+          ],
+          "medianMs": 4.2826,
+          "minMs": 4.25,
+          "maxMs": 4.3749,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 23514,
+            "allocationsUsed": 589,
+            "maxCallDepthReached": 6,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 169,
+            "fuelLimit": 149976655,
+            "allocationsUsed": 8,
+            "allocationsLimit": 4999419,
+            "maxCallDepthReached": 2,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 1,
+            "jsonParses": 1,
+            "tokenCopies": 33,
+            "nodeCopies": 0,
+            "eventCopies": 0,
+            "serializedBytes": 1758
+          },
+          "artifactJsonBytes": 1758,
+          "serializedBytes": 1758,
+          "resolutionJsonBytes": 211,
+          "parseOk": false,
+          "resolutionValid": false,
+          "resolutionReferences": 0,
+          "memory": {
+            "caseId": "malformed",
+            "mode": "serialized",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49545064,
+            "afterRunHeapUsedBytes": 49851944,
+            "afterReleaseHeapUsedBytes": 49825728,
+            "runHeapDeltaBytes": 306880,
+            "afterReleaseHeapDeltaBytes": 280664,
+            "maxRSSKiB": 197272,
+            "artifactJsonBytes": 1758,
+            "serializedBytes": 1758,
+            "resolutionJsonBytes": 211
+          }
+        }
+      }
+    },
+    {
+      "id": "unbound",
+      "kind": "fixture",
+      "sourceBytes": 23,
+      "sourceLength": 23,
+      "modes": {
+        "direct-combined": {
+          "mode": "direct-combined",
+          "runs": 5,
+          "samplesMs": [
+            5.7886,
+            5.7331,
+            5.6894,
+            6.3134,
+            5.73
+          ],
+          "medianMs": 5.7331,
+          "minMs": 5.6894,
+          "maxMs": 6.3134,
+          "cumulative": {
+            "calls": 1,
+            "fuelUsed": 46186,
+            "allocationsUsed": 1625,
+            "maxCallDepthReached": 11,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 46186,
+            "fuelLimit": 150000000,
+            "allocationsUsed": 1625,
+            "allocationsLimit": 5000000,
+            "maxCallDepthReached": 11,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 1,
+            "artifactExports": 0,
+            "artifactImports": 0,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 0,
+            "nodeCopies": 0,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 0,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 1087,
+          "parseOk": true,
+          "resolutionValid": false,
+          "resolutionReferences": 2,
+          "memory": {
+            "caseId": "unbound",
+            "mode": "direct-combined",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49549688,
+            "afterRunHeapUsedBytes": 49854600,
+            "afterReleaseHeapUsedBytes": 49832608,
+            "runHeapDeltaBytes": 304912,
+            "afterReleaseHeapDeltaBytes": 282920,
+            "maxRSSKiB": 222604,
+            "artifactJsonBytes": 0,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 1087
+          }
+        },
+        "direct-artifact": {
+          "mode": "direct-artifact",
+          "runs": 5,
+          "samplesMs": [
+            6.6424,
+            6.7139,
+            6.7134,
+            6.5121,
+            7.0812
+          ],
+          "medianMs": 6.7134,
+          "minMs": 6.5121,
+          "maxMs": 7.0812,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 46779,
+            "allocationsUsed": 1626,
+            "maxCallDepthReached": 11,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 11945,
+            "fuelLimit": 149965166,
+            "allocationsUsed": 621,
+            "allocationsLimit": 4998995,
+            "maxCallDepthReached": 11,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 20,
+            "nodeCopies": 24,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 3667,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 1087,
+          "parseOk": true,
+          "resolutionValid": false,
+          "resolutionReferences": 2,
+          "memory": {
+            "caseId": "unbound",
+            "mode": "direct-artifact",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49549024,
+            "afterRunHeapUsedBytes": 49906992,
+            "afterReleaseHeapUsedBytes": 49873312,
+            "runHeapDeltaBytes": 357968,
+            "afterReleaseHeapDeltaBytes": 324288,
+            "maxRSSKiB": 189664,
+            "artifactJsonBytes": 3667,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 1087
+          }
+        },
+        "serialized": {
+          "mode": "serialized",
+          "runs": 5,
+          "samplesMs": [
+            6.7294,
+            6.8007,
+            6.7659,
+            6.6103,
+            6.4471
+          ],
+          "medianMs": 6.7294,
+          "minMs": 6.4471,
+          "maxMs": 6.8007,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 46779,
+            "allocationsUsed": 1626,
+            "maxCallDepthReached": 11,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 11945,
+            "fuelLimit": 149965166,
+            "allocationsUsed": 621,
+            "allocationsLimit": 4998995,
+            "maxCallDepthReached": 11,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 1,
+            "jsonParses": 1,
+            "tokenCopies": 30,
+            "nodeCopies": 36,
+            "eventCopies": 0,
+            "serializedBytes": 3667
+          },
+          "artifactJsonBytes": 3667,
+          "serializedBytes": 3667,
+          "resolutionJsonBytes": 1087,
+          "parseOk": true,
+          "resolutionValid": false,
+          "resolutionReferences": 2,
+          "memory": {
+            "caseId": "unbound",
+            "mode": "serialized",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49586456,
+            "afterRunHeapUsedBytes": 49942184,
+            "afterReleaseHeapUsedBytes": 49975600,
+            "runHeapDeltaBytes": 355728,
+            "afterReleaseHeapDeltaBytes": 389144,
+            "maxRSSKiB": 221016,
+            "artifactJsonBytes": 3667,
+            "serializedBytes": 3667,
+            "resolutionJsonBytes": 1087
+          }
+        }
+      }
+    },
+    {
+      "id": "ambiguous-pattern",
+      "kind": "fixture",
+      "sourceBytes": 81,
+      "sourceLength": 81,
+      "modes": {
+        "direct-combined": {
+          "mode": "direct-combined",
+          "runs": 5,
+          "samplesMs": [
+            20.5262,
+            20.0877,
+            19.5331,
+            20.1433,
+            19.5954
+          ],
+          "medianMs": 20.0877,
+          "minMs": 19.5331,
+          "maxMs": 20.5262,
+          "cumulative": {
+            "calls": 1,
+            "fuelUsed": 170224,
+            "allocationsUsed": 5233,
+            "maxCallDepthReached": 9,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 170224,
+            "fuelLimit": 150000000,
+            "allocationsUsed": 5233,
+            "allocationsLimit": 5000000,
+            "maxCallDepthReached": 9,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 1,
+            "artifactExports": 0,
+            "artifactImports": 0,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 0,
+            "nodeCopies": 0,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 0,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 3748,
+          "parseOk": true,
+          "resolutionValid": false,
+          "resolutionReferences": 12,
+          "memory": {
+            "caseId": "ambiguous-pattern",
+            "mode": "direct-combined",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49553288,
+            "afterRunHeapUsedBytes": 50000704,
+            "afterReleaseHeapUsedBytes": 49878824,
+            "runHeapDeltaBytes": 447416,
+            "afterReleaseHeapDeltaBytes": 325536,
+            "maxRSSKiB": 233248,
+            "artifactJsonBytes": 0,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 3748
+          }
+        },
+        "direct-artifact": {
+          "mode": "direct-artifact",
+          "runs": 5,
+          "samplesMs": [
+            21.4314,
+            27.5862,
+            28.5675,
+            24.1569,
+            22.3418
+          ],
+          "medianMs": 24.1569,
+          "minMs": 21.4314,
+          "maxMs": 28.5675,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 172217,
+            "allocationsUsed": 5234,
+            "maxCallDepthReached": 9,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 40409,
+            "fuelLimit": 149868192,
+            "allocationsUsed": 1785,
+            "allocationsLimit": 4996551,
+            "maxCallDepthReached": 9,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 0,
+            "jsonParses": 0,
+            "tokenCopies": 88,
+            "nodeCopies": 72,
+            "eventCopies": 0,
+            "serializedBytes": 0
+          },
+          "artifactJsonBytes": 11811,
+          "serializedBytes": 0,
+          "resolutionJsonBytes": 3748,
+          "parseOk": true,
+          "resolutionValid": false,
+          "resolutionReferences": 12,
+          "memory": {
+            "caseId": "ambiguous-pattern",
+            "mode": "direct-artifact",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49550888,
+            "afterRunHeapUsedBytes": 49938952,
+            "afterReleaseHeapUsedBytes": 49887728,
+            "runHeapDeltaBytes": 388064,
+            "afterReleaseHeapDeltaBytes": 336840,
+            "maxRSSKiB": 232672,
+            "artifactJsonBytes": 11811,
+            "serializedBytes": 0,
+            "resolutionJsonBytes": 3748
+          }
+        },
+        "serialized": {
+          "mode": "serialized",
+          "runs": 5,
+          "samplesMs": [
+            23.8707,
+            23.4509,
+            21.8765,
+            23.1413,
+            22.8524
+          ],
+          "medianMs": 23.1413,
+          "minMs": 21.8765,
+          "maxMs": 23.8707,
+          "cumulative": {
+            "calls": 2,
+            "fuelUsed": 172217,
+            "allocationsUsed": 5234,
+            "maxCallDepthReached": 9,
+            "actionCount": 0,
+            "fuelLimit": 150000000,
+            "allocationsLimit": 5000000
+          },
+          "metrics": {
+            "fuelUsed": 40409,
+            "fuelLimit": 149868192,
+            "allocationsUsed": 1785,
+            "allocationsLimit": 4996551,
+            "maxCallDepthReached": 9,
+            "actionCount": 0
+          },
+          "copies": {
+            "planCalls": 2,
+            "artifactExports": 1,
+            "artifactImports": 1,
+            "jsonSerializations": 1,
+            "jsonParses": 1,
+            "tokenCopies": 132,
+            "nodeCopies": 108,
+            "eventCopies": 0,
+            "serializedBytes": 11811
+          },
+          "artifactJsonBytes": 11811,
+          "serializedBytes": 11811,
+          "resolutionJsonBytes": 3748,
+          "parseOk": true,
+          "resolutionValid": false,
+          "resolutionReferences": 12,
+          "memory": {
+            "caseId": "ambiguous-pattern",
+            "mode": "serialized",
+            "gcAvailable": true,
+            "baselineHeapUsedBytes": 49549800,
+            "afterRunHeapUsedBytes": 49945384,
+            "afterReleaseHeapUsedBytes": 49895536,
+            "runHeapDeltaBytes": 395584,
+            "afterReleaseHeapDeltaBytes": 345736,
+            "maxRSSKiB": 235364,
+            "artifactJsonBytes": 11811,
+            "serializedBytes": 11811,
+            "resolutionJsonBytes": 3748
+          }
+        }
+      }
+    }
+  ],
+  "aggregate": {
+    "cases": 10,
+    "modes": [
+      "direct-combined",
+      "direct-artifact",
+      "serialized"
+    ],
+    "copies": {
+      "direct-combined": {
+        "tokenCopies": 0,
+        "nodeCopies": 0,
+        "eventCopies": 0,
+        "serializedBytes": 0,
+        "planCalls": 10,
+        "artifactExports": 0,
+        "artifactImports": 0
+      },
+      "direct-artifact": {
+        "tokenCopies": 28598,
+        "nodeCopies": 66898,
+        "eventCopies": 0,
+        "serializedBytes": 0,
+        "planCalls": 20,
+        "artifactExports": 10,
+        "artifactImports": 10
+      },
+      "serialized": {
+        "tokenCopies": 42897,
+        "nodeCopies": 100347,
+        "eventCopies": 0,
+        "serializedBytes": 8466435,
+        "planCalls": 20,
+        "artifactExports": 10,
+        "artifactImports": 10
+      }
+    },
+    "cumulative": {
+      "direct-combined": {
+        "fuelUsed": 149268909,
+        "allocationsUsed": 3877083
+      },
+      "direct-artifact": {
+        "fuelUsed": 150558677,
+        "allocationsUsed": 3877093
+      },
+      "serialized": {
+        "fuelUsed": 150558677,
+        "allocationsUsed": 3877093
+      }
+    }
+  },
+  "eventsOptIn": [
+    {
+      "caseId": "score",
+      "withoutEvents": {
+        "eventsIncluded": false,
+        "eventsCount": 0,
+        "artifactJsonBytes": 445150,
+        "tokens": 837,
+        "nodes": 1804,
+        "revision": "sha256:2e8e2a95e03e496704bfddbb98e501f1f899f8dbef78510a323f75f135691cb9"
+      },
+      "withEvents": {
+        "eventsIncluded": true,
+        "eventsCount": 4445,
+        "artifactJsonBytes": 574272,
+        "tokens": 837,
+        "nodes": 1804,
+        "revision": "sha256:baab98c2aacd0a44d9a51ff820f3a9845ae33aab16c07072bceb2d025508e54f"
+      },
+      "artifactBytesDelta": 129122,
+      "eventsMatchAccepted": true
+    },
+    {
+      "caseId": "branches",
+      "withoutEvents": {
+        "eventsIncluded": false,
+        "eventsCount": 0,
+        "artifactJsonBytes": 166427,
+        "tokens": 319,
+        "nodes": 682,
+        "revision": "sha256:e3432b558817cf3e40d47730706a72be137c64300f0d3de6bd4ec9fcbff07f01"
+      },
+      "withEvents": {
+        "eventsIncluded": true,
+        "eventsCount": 1683,
+        "artifactJsonBytes": 215131,
+        "tokens": 319,
+        "nodes": 682,
+        "revision": "sha256:5c109c681876acf9fc2b3078b6d3ee99f8ed345750811655314d539721b61cf7"
+      },
+      "artifactBytesDelta": 48704,
+      "eventsMatchAccepted": true
+    },
+    {
+      "caseId": "self",
+      "withoutEvents": {
+        "eventsIncluded": false,
+        "eventsCount": 0,
+        "artifactJsonBytes": 7650406,
+        "tokens": 12795,
+        "nodes": 30081,
+        "revision": "sha256:e5e6f88e77b561a569d2fd1bdee08669dd1bbd00ffccaefdb3f721b9ee8d57d8"
+      },
+      "withEvents": {
+        "eventsIncluded": true,
+        "eventsCount": 72957,
+        "artifactJsonBytes": 9855023,
+        "tokens": 12795,
+        "nodes": 30081,
+        "revision": "sha256:563cbf9dd302d32f81bcf78516ff3c5688156565d3be0dd41338857951d0eaec"
+      },
+      "artifactBytesDelta": 2204617,
+      "eventsMatchAccepted": true
+    }
+  ],
+  "retention": [
+    {
+      "caseId": "score",
+      "mode": "direct-combined",
+      "runs": 8,
+      "release": true,
+      "gcAvailable": true,
+      "beforeCreateHeapUsedBytes": 49558400,
+      "afterCreateHeapUsedBytes": 49508288,
+      "artifactHeapBytes": -50112,
+      "heapSamplesBytes": [
+        49920576,
+        49898288,
+        49902440,
+        49908256,
+        49917256,
+        49934192,
+        49924384,
+        49929128
+      ],
+      "afterRunsHeapUsedBytes": 49929288,
+      "afterReleaseHeapUsedBytes": 49908696,
+      "retainedAfterRunsBytes": 421000,
+      "retainedAfterReleaseBytes": 400408,
+      "releasedVsBeforeCreateBytes": 350296,
+      "maxRSSKiB": 249264,
+      "artifactJsonBytes": 0,
+      "serializedBytes": 0
+    },
+    {
+      "caseId": "score",
+      "mode": "direct-artifact",
+      "runs": 8,
+      "release": true,
+      "gcAvailable": true,
+      "beforeCreateHeapUsedBytes": 49548032,
+      "afterCreateHeapUsedBytes": 50376336,
+      "artifactHeapBytes": 828304,
+      "heapSamplesBytes": [
+        50371448,
+        50373264,
+        50374528,
+        50345096,
+        50386232,
+        50404512,
+        50393464,
+        50397528
+      ],
+      "afterRunsHeapUsedBytes": 50397688,
+      "afterReleaseHeapUsedBytes": 49930976,
+      "retainedAfterRunsBytes": 21352,
+      "retainedAfterReleaseBytes": -445360,
+      "releasedVsBeforeCreateBytes": 382944,
+      "maxRSSKiB": 250604,
+      "artifactJsonBytes": 445150,
+      "serializedBytes": 0
+    },
+    {
+      "caseId": "score",
+      "mode": "direct-artifact",
+      "runs": 8,
+      "release": false,
+      "gcAvailable": true,
+      "beforeCreateHeapUsedBytes": 49555960,
+      "afterCreateHeapUsedBytes": 50385664,
+      "artifactHeapBytes": 829704,
+      "heapSamplesBytes": [
+        50379088,
+        50380488,
+        50381920,
+        50350928,
+        50394656,
+        50412936,
+        50401456,
+        50397776
+      ],
+      "afterRunsHeapUsedBytes": 50409944,
+      "afterReleaseHeapUsedBytes": 50385272,
+      "retainedAfterRunsBytes": 24280,
+      "retainedAfterReleaseBytes": -392,
+      "releasedVsBeforeCreateBytes": 829312,
+      "maxRSSKiB": 250852,
+      "artifactJsonBytes": 445150,
+      "serializedBytes": 0
+    },
+    {
+      "caseId": "score",
+      "mode": "serialized",
+      "runs": 8,
+      "release": true,
+      "gcAvailable": true,
+      "beforeCreateHeapUsedBytes": 49549600,
+      "afterCreateHeapUsedBytes": 50379504,
+      "artifactHeapBytes": 829904,
+      "heapSamplesBytes": [
+        50379472,
+        50392728,
+        50402024,
+        50369480,
+        50412688,
+        50429480,
+        50418400,
+        50431008
+      ],
+      "afterRunsHeapUsedBytes": 50431168,
+      "afterReleaseHeapUsedBytes": 49949400,
+      "retainedAfterRunsBytes": 51664,
+      "retainedAfterReleaseBytes": -430104,
+      "releasedVsBeforeCreateBytes": 399800,
+      "maxRSSKiB": 251600,
+      "artifactJsonBytes": 445150,
+      "serializedBytes": 445150
+    },
+    {
+      "caseId": "score",
+      "mode": "serialized",
+      "runs": 8,
+      "release": false,
+      "gcAvailable": true,
+      "beforeCreateHeapUsedBytes": 49551992,
+      "afterCreateHeapUsedBytes": 50381360,
+      "artifactHeapBytes": 829368,
+      "heapSamplesBytes": [
+        50381296,
+        50395128,
+        50403424,
+        50372648,
+        50414120,
+        50430032,
+        50419816,
+        50426576
+      ],
+      "afterRunsHeapUsedBytes": 50426736,
+      "afterReleaseHeapUsedBytes": 50396688,
+      "retainedAfterRunsBytes": 45376,
+      "retainedAfterReleaseBytes": 15328,
+      "releasedVsBeforeCreateBytes": 844696,
+      "maxRSSKiB": 250992,
+      "artifactJsonBytes": 445150,
+      "serializedBytes": 445150
+    },
+    {
+      "caseId": "empty",
+      "mode": "direct-artifact",
+      "runs": 20,
+      "release": true,
+      "gcAvailable": true,
+      "beforeCreateHeapUsedBytes": 49551000,
+      "afterCreateHeapUsedBytes": 49798368,
+      "artifactHeapBytes": 247368,
+      "heapSamplesBytes": [
+        50115504,
+        49818264,
+        49818440,
+        49818568,
+        49823016,
+        49837120,
+        49839496,
+        50128512,
+        49876680,
+        49879088,
+        49885904,
+        49885904,
+        49887344,
+        49887344,
+        49892344,
+        49895720,
+        49892896,
+        49895736,
+        49892648,
+        49893752
+      ],
+      "afterRunsHeapUsedBytes": 49894008,
+      "afterReleaseHeapUsedBytes": 49888728,
+      "retainedAfterRunsBytes": 95640,
+      "retainedAfterReleaseBytes": 90360,
+      "releasedVsBeforeCreateBytes": 337728,
+      "maxRSSKiB": 222112,
+      "artifactJsonBytes": 587,
+      "serializedBytes": 0
+    },
+    {
+      "caseId": "empty",
+      "mode": "serialized",
+      "runs": 20,
+      "release": true,
+      "gcAvailable": true,
+      "beforeCreateHeapUsedBytes": 49551152,
+      "afterCreateHeapUsedBytes": 49798592,
+      "artifactHeapBytes": 247440,
+      "heapSamplesBytes": [
+        50068112,
+        49831744,
+        49837424,
+        49838240,
+        49842848,
+        49841816,
+        49843408,
+        49891560,
+        49885936,
+        49888688,
+        49896288,
+        49896320,
+        49953376,
+        49897760,
+        49897696,
+        49901136,
+        49898312,
+        49901152,
+        49898064,
+        49899800
+      ],
+      "afterRunsHeapUsedBytes": 49900056,
+      "afterReleaseHeapUsedBytes": 49895208,
+      "retainedAfterRunsBytes": 101464,
+      "retainedAfterReleaseBytes": 96616,
+      "releasedVsBeforeCreateBytes": 344056,
+      "maxRSSKiB": 223016,
+      "artifactJsonBytes": 587,
+      "serializedBytes": 587
+    },
+    {
+      "caseId": "self",
+      "mode": "direct-combined",
+      "runs": 2,
+      "release": true,
+      "gcAvailable": true,
+      "beforeCreateHeapUsedBytes": 49591088,
+      "afterCreateHeapUsedBytes": 49541448,
+      "artifactHeapBytes": -49640,
+      "heapSamplesBytes": [
+        49971008,
+        49968080
+      ],
+      "afterRunsHeapUsedBytes": 49968320,
+      "afterReleaseHeapUsedBytes": 49886424,
+      "retainedAfterRunsBytes": 426872,
+      "retainedAfterReleaseBytes": 344976,
+      "releasedVsBeforeCreateBytes": 295336,
+      "maxRSSKiB": 451040,
+      "artifactJsonBytes": 0,
+      "serializedBytes": 0
+    },
+    {
+      "caseId": "self",
+      "mode": "direct-artifact",
+      "runs": 2,
+      "release": true,
+      "gcAvailable": true,
+      "beforeCreateHeapUsedBytes": 49587704,
+      "afterCreateHeapUsedBytes": 57169320,
+      "artifactHeapBytes": 7581616,
+      "heapSamplesBytes": [
+        57177216,
+        57225936
+      ],
+      "afterRunsHeapUsedBytes": 57226176,
+      "afterReleaseHeapUsedBytes": 49988976,
+      "retainedAfterRunsBytes": 56856,
+      "retainedAfterReleaseBytes": -7180344,
+      "releasedVsBeforeCreateBytes": 401272,
+      "maxRSSKiB": 409296,
+      "artifactJsonBytes": 7650406,
+      "serializedBytes": 0
+    }
+  ],
+  "adversarial": {
+    "wrongRevision": {
+      "ok": false,
+      "code": "REVISION_MISMATCH",
+      "category": "contract"
+    },
+    "wrongSchema": {
+      "ok": false,
+      "code": "INCOMPATIBLE_SCHEMA",
+      "category": "contract"
+    },
+    "expired": {
+      "ok": false,
+      "code": "ARTIFACT_EXPIRED",
+      "category": "contract"
+    },
+    "released": {
+      "ok": false,
+      "code": "ARTIFACT_RELEASED",
+      "category": "contract"
+    },
+    "cumulativeBudget": {
+      "syntaxFuel": 6360812,
+      "note": "Cumulative second-stage budget check is covered in stage-artifacts-check.mjs with a shared budget object.",
+      "secondStage": {
+        "ok": false,
+        "code": "CUMULATIVE_BUDGET_EXHAUSTED"
+      }
+    }
+  },
+  "limitations": [
+    "Cross-plan zero-copy sharing is not available: plan() deep-copies/freezes event payloads and exports fresh plain state. Direct sharing is confined to one SIMON evaluation (stage_combined); direct-artifact/serialized paths necessarily copy at host boundaries.",
+    "No global handle registry: ownership is the explicit frozen artifact + local lease; release drops the lease reference; expiry is explicit expiresAt.",
+    "Copy counts are boundary-level transfers (tokens/nodes/events/serialized bytes), not runtime allocator instrumentation.",
+    "Offline stage driver overrides maxActionPayloadBytes locally for artifact event payloads; reader/live/default limits and permissions are unchanged.",
+    "Artifact revision hashes source, tokens, events (when included), index, and parse metadata; events are opt-in for new internal calls; existing parseSource/on parse still return full events.",
+    "Cumulative resource charging is enforced across stages by subtracting spent fuel/allocations from the local limits; exact refusal codes can differ between one-call direct and two-call serialized paths when the budget cuts between stages.",
+    "Peak memory is child maxRSS including startup/bootstrap compile/parse baseline; heap deltas are GC-influenced.",
+    "No production driver, parser, resolver, TypeScript reference, module loading or permission changes."
+  ]
+}
