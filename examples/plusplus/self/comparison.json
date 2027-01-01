@@ -1,0 +1,2803 @@
+{
+  "format": "pi-simon-006-comparison-v1",
+  "acceptedBase": "f593eaafbc15aaf36166aa0439e9e2793f45f93f",
+  "counts": {
+    "missed-valid": 0,
+    "accepted-invalid": 0,
+    "agreement": 132,
+    "execution-error": 0,
+    "both-accept": 88,
+    "both-reject": 44,
+    "total": 132
+  },
+  "nonStandaloneCount": 44,
+  "nonStandalone": [
+    {
+      "path": "examples/baby/connect/recipes/blend.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/connect/recipes/envelope.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/connect/recipes/flight.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/connect/recipes/gate.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/connect/recipes/scent.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/connect/recipes/timing.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/connect/recipes/wire.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/ants.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/archive.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/bindery.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/bloom.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/canopy.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/capacity.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/chorus.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/colour.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/cues.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/dice.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/edition.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/fade.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/fireflies.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/garden.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/inbox.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/latency.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/loom90.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/murmuration.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/orchard.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/pulse.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/rain.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/reef.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/route.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/silence.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/soundcheck.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/studio.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/tempo.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/traffic.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/trigger.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/turn.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/twins.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/wings.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/wood.simon",
+      "role": "baby-recipe",
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/generative/bells.simon",
+      "role": "repl-sketch",
+      "reason": "REPL sketch with top-level expression/let, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/generative/garden.simon",
+      "role": "repl-sketch",
+      "reason": "REPL sketch with top-level expression/let, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/generative/orbit.simon",
+      "role": "repl-sketch",
+      "reason": "REPL sketch with top-level expression/let, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/generative/tide.simon",
+      "role": "repl-sketch",
+      "reason": "REPL sketch with top-level expression/let, not a standalone kernel programme"
+    }
+  ],
+  "paths": [
+    {
+      "path": "examples/baby/connect/demo.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/baby/connect/recipes/blend.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 97,
+          "end": 100,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/connect/recipes/envelope.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 105,
+          "end": 108,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/connect/recipes/flight.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 365,
+          "end": 368,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/connect/recipes/gate.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 47
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 105,
+          "end": 108,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/connect/recipes/scent.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 104,
+          "end": 107,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/connect/recipes/timing.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 49
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 106,
+          "end": 109,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/connect/recipes/wire.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 110,
+          "end": 113,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/demo.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/baby/maths/recipes/ants.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 44
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 104,
+          "end": 107,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/archive.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 45
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 148,
+          "end": 151,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/bindery.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 160,
+          "end": 163,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/bloom.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 46
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 97,
+          "end": 100,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/canopy.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 44
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 105,
+          "end": 108,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/capacity.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 157,
+          "end": 160,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/chorus.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 451,
+          "end": 454,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/colour.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 175,
+          "end": 178,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/cues.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 43
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 144,
+          "end": 147,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/dice.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 157,
+          "end": 160,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/edition.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 162,
+          "end": 165,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/fade.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 139,
+          "end": 142,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/fireflies.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 154,
+          "end": 157,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/garden.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 42
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 161,
+          "end": 164,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/inbox.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 36
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 152,
+          "end": 155,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/latency.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 164,
+          "end": 167,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/loom90.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 48
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 139,
+          "end": 142,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/murmuration.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 104,
+          "end": 107,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/orchard.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 162,
+          "end": 165,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/pulse.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 33
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 540,
+          "end": 543,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/rain.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 36
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 172,
+          "end": 175,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/reef.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 44
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 122,
+          "end": 125,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/route.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 155,
+          "end": 158,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/silence.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 164,
+          "end": 167,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/soundcheck.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 158,
+          "end": 161,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/studio.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 146,
+          "end": 149,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/tempo.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 125,
+          "end": 128,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/traffic.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 48
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 165,
+          "end": 168,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/trigger.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 155,
+          "end": 158,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/turn.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 164,
+          "end": 167,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/twins.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 121,
+          "end": 124,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/wings.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 164,
+          "end": 167,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/maths/recipes/wood.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 46
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 104,
+          "end": 107,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "baby-recipe",
+      "nonStandalone": true,
+      "reason": "REPL recipe snippet with top-level let/expression, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/baby/sound/four_bar_sounds.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/baby/sound/glass_field.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/baby/sound/tape_break.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/baby/sound/velvet_funk.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/club27/figure.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/club27/plate.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/club27/published/figure/source.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "published-source",
+      "nonStandalone": false,
+      "reason": "published source copy"
+    },
+    {
+      "path": "examples/club27/published/plate/source.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "published-source",
+      "nonStandalone": false,
+      "reason": "published source copy"
+    },
+    {
+      "path": "examples/creative/01_oscillator_animation.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/creative/02_adaptive_bezier_art.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/creative/03_sprite_edt_prep.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/creative/04_polyphonic_synth.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/creative/05_cross_media_resonance.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/creative/06_voicing_four_part.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/creative/07_voicing_guitar.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/creative/08_voicing_microtonal_19edo.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/creative/09_voicing_animation.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/creative/10_voicing_infeasible.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/demo_01_first_marks.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/demo_02_first_sounds.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/demo_03_four_voices.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/demo_04_living_geometry.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/demo_05_rhythm_made_visible.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/demo_06_moving_machine.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/ergonomics/configurable_shape.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/ergonomics/ergonomic_consumer.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/ergonomics/ergonomic_lib.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "module-library",
+      "nonStandalone": false,
+      "reason": "standalone module unit imported by other examples"
+    },
+    {
+      "path": "examples/ergonomics/game_state.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/ergonomics/musical_phrase.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/ergonomics/safe_calculation.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/exhibit_cross_media.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/exhibit_polyrhythm_3_4.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/exhibit_simon_p_motif.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/generative/bells.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 12
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 351,
+          "end": 352,
+          "expected": "expression",
+          "actual": "0",
+          "message": "Expected expression, found 0"
+        }
+      },
+      "role": "repl-sketch",
+      "nonStandalone": true,
+      "reason": "REPL sketch with top-level expression/let, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/generative/garden.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 8
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 281,
+          "end": 282,
+          "expected": "expression",
+          "actual": "0",
+          "message": "Expected expression, found 0"
+        }
+      },
+      "role": "repl-sketch",
+      "nonStandalone": true,
+      "reason": "REPL sketch with top-level expression/let, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/generative/loom.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/generative/orbit.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 50
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 482,
+          "end": 485,
+          "expected": "expression",
+          "actual": "let",
+          "message": "Expected expression, found let"
+        }
+      },
+      "role": "repl-sketch",
+      "nonStandalone": true,
+      "reason": "REPL sketch with top-level expression/let, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/generative/tide.simon",
+      "verdict": "agreement",
+      "detail": "both-reject",
+      "reference": {
+        "accepted": false,
+        "code": "EXPECTED_DECL",
+        "diagnosticCount": 12
+      },
+      "candidate": {
+        "accepted": false,
+        "code": "INVALID_SYNTAX",
+        "category": "parser",
+        "problem": "expected valid syntax",
+        "diagnostic": {
+          "code": "INVALID_SYNTAX",
+          "category": "parser",
+          "start": 342,
+          "end": 343,
+          "expected": "expression",
+          "actual": "0",
+          "message": "Expected expression, found 0"
+        }
+      },
+      "role": "repl-sketch",
+      "nonStandalone": true,
+      "reason": "REPL sketch with top-level expression/let, not a standalone kernel programme"
+    },
+    {
+      "path": "examples/greyhound/harmonic_orbit/harmonic_orbit.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/greyhound/velvet_funk/velvet_funk_engraving.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/interactive/arms.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/interactive/arms/source.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "published-source",
+      "nonStandalone": false,
+      "reason": "published source copy"
+    },
+    {
+      "path": "examples/interactive/camera.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/interactive/camera/source.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "published-source",
+      "nonStandalone": false,
+      "reason": "published source copy"
+    },
+    {
+      "path": "examples/interactive/futures.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/interactive/futures/source.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "published-source",
+      "nonStandalone": false,
+      "reason": "published source copy"
+    },
+    {
+      "path": "examples/language/app_state.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/language/graphical_objects.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/language/musical_events.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/language/safe_math.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/language/shapes_consumer.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/language/shapes_lib.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "module-library",
+      "nonStandalone": false,
+      "reason": "standalone module unit imported by other examples"
+    },
+    {
+      "path": "examples/modules/cross_media_consumer.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/modules/geom_shapes.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "module-library",
+      "nonStandalone": false,
+      "reason": "standalone module unit imported by other examples"
+    },
+    {
+      "path": "examples/modules/music_rhythm.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "module-library",
+      "nonStandalone": false,
+      "reason": "standalone module unit imported by other examples"
+    },
+    {
+      "path": "examples/modules/second_consumer.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/plusplus/branches.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/plusplus/expression.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/plusplus/lexer.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/plusplus/score.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/plusplus/self/fixtures/alias.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/plusplus/self/fixtures/construction.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/plusplus/self/fixtures/cue.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/plusplus/self/fixtures/patterns.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/plusplus/self/fixtures/record-let.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/plusplus/self/parse.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/print/carrier.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/print/echo.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/print/fern.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/print/filament.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/print/loop.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/print/medusa.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/print/moth.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/print/phase.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/print/poppies.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/print/receiver.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/print/sounding.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/print/vortex.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/print/watch.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/publishing/billing/source.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "published-source",
+      "nonStandalone": false,
+      "reason": "published source copy"
+    },
+    {
+      "path": "examples/publishing/clock.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/publishing/components/workshop/wheel.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "module-library",
+      "nonStandalone": false,
+      "reason": "standalone module unit imported by other examples"
+    },
+    {
+      "path": "examples/publishing/rotations.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/publishing/tide-dial/source.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "published-source",
+      "nonStandalone": false,
+      "reason": "published source copy"
+    },
+    {
+      "path": "examples/w1_turtle_star.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/w2_music_pattern.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/w3_stateful_counter.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/w4_physics_oscillator.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/w5_data_transform.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "kernel-program",
+      "nonStandalone": false
+    },
+    {
+      "path": "examples/w6_hole_incomplete.simon",
+      "verdict": "agreement",
+      "detail": "both-accept",
+      "reference": {
+        "accepted": true,
+        "code": null,
+        "diagnosticCount": 0
+      },
+      "candidate": {
+        "accepted": true
+      },
+      "role": "incomplete-hole",
+      "nonStandalone": false,
+      "reason": "syntax-valid standalone input containing a typed hole"
+    }
+  ]
+}

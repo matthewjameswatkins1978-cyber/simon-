@@ -456,7 +456,7 @@ fn blocks(r:text,k:text,raw:text,next:text)->list<text> {
   "Arm" => ["Pattern","Alternatives","=>","ArmBody"],
   "Alternatives" => if k=="|" {["|","Pattern","Alternatives"]} else {skip()},
   "ArmBody" => if k=="{" {["Block"]} else {["Expr"]},
-  "MoreArms" => if k=="," {[",","NextArm"]} else {skip()},
+  "MoreArms" => if k=="}" {skip()} else {if k=="," {[",","NextArm"]} else {["Arm","MoreArms"]}},
   "NextArm" => if k=="}" {skip()} else {["Arm","MoreArms"]},
   "Pattern" => match k {
     "{" => ["RecordPattern"],
@@ -506,7 +506,7 @@ fn modules(r:text,k:text,raw:text)->list<text> {
   "MoreImportItems" => if k=="," {[",","NextImportItem"]} else {skip()},
   "NextImportItem" => if k=="}" {skip()} else {["ImportItem","MoreImportItems"]},
   "Export" => ["id","ExportedDecl"],
-  "ExportedDecl" => if k=="type" {["TypeDeclaration"]} else {if k=="fn" {["Function"]} else {fail()}},
+  "ExportedDecl" => if k=="type" {["TypeDeclaration"]} else {if k=="fn" {["Function"]} else {if k=="on" {["unsupported syntax"]} else {fail()}}},
   "QualifiedType" => ["id",".","id"],
   _ => fail()
  }
@@ -590,7 +590,7 @@ fn grammar(r:text,k:text,raw:text,next:text)->list<text> {
   "Product" => ["Unary","ProductTail"],
   "ProductTail" => if contains(["*","/","%"],k) {[k,"Unary","ProductTail"]} else {skip()},
   "Unary" => if k=="!" || k=="-" {[k,"Unary"]} else {["Atom","Suffix"]},
-  "InvalidUnary" => fail(),
+  "InvalidUnary" => ["unsupported syntax"],
   "NoCtorExpr" => ["NoCtorOr","NoCtorPipeTail"],
   "NoCtorPipeTail" => if k=="|>" {["|>","NoCtorPipeRhs","NoCtorPipeTail"]} else {skip()},
   "NoCtorPipeRhs" => ["NoCtorOr"],
@@ -653,16 +653,27 @@ fn step(p:Parse)->ParseStep {
   {done:true,value:p,emit:[{name:"expected "++r,index:p.i}]}
  }}}
 }
-type Result={tokens:list<Token>,events:list<Event>,ok:bool,problem:text,offset:num}
-on parse(e:{source:text})->{state:Result,actions:list<action>} {
- let tokens=tokenize(e.source)
- let initial={tokens:tokens,i:0,pending:["Program"],delims:slice(["expr"],0,0)}
- let result=collect_steps(min(64*len(tokens)+8,400000),initial,step)
- let ok=result.finished && result.value.i==len(tokens)
- let final=at_or(tokens,result.value.i,at(tokens,len(tokens)-1))
- let last=at(result.items,len(result.items)-1)
- let problem=if ok {""} else {if final.kind=="invalid" {"invalid token"} else {
-  if result.finished {last.name} else {"parser step limit"}
+type Result={tokens:list<Token>,events:list<Event>,ok:bool,problem:text,offset:num,diagnostic:{code:text,category:text,start:num,end:num,expected:text,actual:text,message:text}}
+on parse(ev:{source:text})->{state:Result,actions:list<action>} {
+ let ts=tokenize(ev.source)
+ let init={tokens:ts,i:0,pending:["Program"],delims:slice(["expr"],0,0)}
+ let res=collect_steps(min(64*len(ts)+8,400000),init,step)
+ let ok=res.finished && res.value.i==len(ts)
+ let fin=at_or(ts,res.value.i,at(ts,len(ts)-1))
+ let pr=if ok {""} else {if fin.kind=="invalid" {"invalid token"} else {
+  if res.finished {at(res.items,len(res.items)-1).name} else {"parser step limit"}
  }}
- {state:{tokens:tokens,events:result.items,ok:ok,problem:problem,offset:final.start},actions:[]}
+ let w=at_or(res.value.pending,0,"")
+ let is=fin.kind=="invalid"
+ let qu=is && text.cursor(fin.raw,0).char=="\""
+ let es=qu && text.contains(fin.raw,"\\")
+ let ds=if es {fin.start+1} else {fin.start}
+ let ac=if fin.kind=="eof" {"EOF"} else {if es {text.slice(ev.source,ds,fin.end)} else {fin.raw}}
+ let cd=if ok {""} else {if is {
+  if es {"INVALID_ESCAPE"} else {if qu {"UNTERMINATED_STRING"} else {if text.contains(fin.raw,"/") {"INVALID_RATIONAL"} else {"INVALID_TOKEN"}}}
+ } else {if !res.finished {"STEP_LIMIT"} else {if w=="unsupported syntax" {"UNSUPPORTED_SYNTAX"} else {if w=="valid syntax" {"INVALID_SYNTAX"} else {"UNEXPECTED_TOKEN"}}}}}
+ let cat=if ok {""} else {if is {"scanner"} else {if !res.finished {"budget"} else {if w=="unsupported syntax" {"unsupported"} else {"parser"}}}}
+ let ex=if ok {""} else {if is {"valid token"} else {if !res.finished {"parser budget"} else {if w=="unsupported syntax" {"supported syntax"} else {if w=="valid syntax" {"expression"} else {w}}}}}
+ let ms=if ok {""} else {if is {"Invalid token"} else {if !res.finished {"Step limit"} else {if w=="unsupported syntax" {"Unsupported syntax"} else {"Expected "++ex++", found "++ac}}}}
+ {state:{tokens:ts,events:res.items,ok:ok,problem:pr,offset:fin.start,diagnostic:{code:cd,category:cat,start:ds,end:fin.end,expected:ex,actual:ac,message:ms}},actions:[]}
 }

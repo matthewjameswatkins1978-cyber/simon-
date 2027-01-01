@@ -1,9 +1,16 @@
 // The TypeScript front end is only an oracle here. No reference data enters parseSource.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { DEFAULT_LIMITS, checkPure, plan } from "../../../dist/src/runtime.js";
 import { parse } from "../../../dist/src/core/parser.js";
 import { lex } from "../../../dist/src/core/lexer.js";
-import { limits, parseSource, read, source } from "./engine.mjs";
+import { formatDiagnostic, limits, parseSource, read, source } from "./engine.mjs";
+import { acceptedBase as mutationBase, buildMutations, mutationFormat, runMutations } from "./mutations.mjs";
+import { acceptedBase as comparisonBase, buildComparison, comparisonFormat } from "./compare.mjs";
 const referenceLimits = { ...DEFAULT_LIMITS, ...limits };
 const key = (kind, a, b) => kind + " " + a + ".." + b;
 function verify(name, text) {
@@ -960,6 +967,7 @@ const expressionCases = [
   ["nested-paren-newline", "fn test()->num {((f)\n)(2)}"],
   ["if-paren-call", "fn test()->num {if (f)(1) {1} else {2}}"],
   ["match-paren-call", "fn test()->num {match (g)(x) {_ => 0}}"],
+  ["match-arms-no-comma", "fn f()->num {match 2 {1 => 1 _ => 0}}"],
   ["member-newline-call", "fn test(body:text)->num {f(a.\nb)}"],
   ["member-newline-crlf", "fn test()->num {f(a.\r\nb)}"],
   ["member-newline-group", "fn test()->num {(a.\nb)}"],
@@ -1234,3 +1242,328 @@ console.log(
   invalid.length + moduleInvalid.length + expressionInvalid.length,
   "negative fixtures rejected",
 );
+const sourceBytes = Buffer.byteLength(source, "utf8");
+assert.ok(sourceBytes <= limits.maxSourceBytes, "bootstrap source fits maxSourceBytes");
+console.log("bootstrap source", JSON.stringify({ bytes: sourceBytes, limit: limits.maxSourceBytes, headroom: limits.maxSourceBytes - sourceBytes }));
+
+// Diagnostics: stable category/code/span/message contract, original-source rendering and refusal categories.
+const diagnosticFormat = "pi-simon-006-diagnostics-v1";
+const diagnosticCases = [
+  {
+    name: "crlf",
+    source: "fn f()->num {\r\n  let x = 1 +\r\n}\r\n",
+    line: 3,
+    column: 1,
+    category: "parser",
+    code: "INVALID_SYNTAX",
+    expected: "expression",
+    actual: "}",
+    slice: "}",
+  },
+  {
+    name: "tabs",
+    source: "fn f()->num {\n\t\tlet x = 1 + }\n",
+    line: 2,
+    column: 15,
+    category: "parser",
+    code: "INVALID_SYNTAX",
+    expected: "expression",
+    actual: "}",
+    slice: "}",
+  },
+  {
+    name: "emoji",
+    source: 'fn f()->text {"🎵" + }\n',
+    line: 1,
+    column: null,
+    category: "parser",
+    code: "INVALID_SYNTAX",
+    expected: "expression",
+    actual: "}",
+    slice: "}",
+  },
+  {
+    name: "broken-escape",
+    source: 'fn note()->text {"\\q"}',
+    line: 1,
+    column: 19,
+    category: "scanner",
+    code: "INVALID_ESCAPE",
+    expected: "valid token",
+    actual: "\\q",
+    slice: "\\q",
+  },
+  {
+    name: "missing-close",
+    source: "fn f()->num {1 + 2",
+    line: 1,
+    column: 19,
+    category: "parser",
+    code: "UNEXPECTED_TOKEN",
+    expected: "}",
+    actual: "EOF",
+    slice: "",
+  },
+  {
+    name: "missing-bracket",
+    source: "fn f()->num {[1,2}",
+    line: 1,
+    column: 18,
+    category: "parser",
+    code: "UNEXPECTED_TOKEN",
+    expected: "]",
+    actual: "}",
+    slice: "}",
+  },
+  {
+    name: "invalid-rational",
+    source: "fn pulse()->num {1/0r}",
+    line: 1,
+    column: 18,
+    category: "scanner",
+    code: "INVALID_RATIONAL",
+    expected: "valid token",
+    actual: "1/0r",
+    slice: "1/0r",
+  },
+  {
+    name: "invalid-token",
+    source: "fn f()->num {1 ~ 2}",
+    line: 1,
+    column: 16,
+    category: "scanner",
+    code: "INVALID_TOKEN",
+    expected: "valid token",
+    actual: "~",
+    slice: "~",
+  },
+  {
+    name: "unterminated-string",
+    source: 'fn note()->text {"oops}',
+    line: 1,
+    column: 18,
+    category: "scanner",
+    code: "UNTERMINATED_STRING",
+    expected: "valid token",
+    actual: '"oops}',
+    slice: '"oops}',
+  },
+  {
+    name: "trailing-operator",
+    source: "fn f()->num {1 + }",
+    line: 1,
+    column: 18,
+    category: "parser",
+    code: "INVALID_SYNTAX",
+    expected: "expression",
+    actual: "}",
+    slice: "}",
+  },
+  {
+    name: "unsupported",
+    source: "fn pulse()->num {-1/2r}",
+    line: 1,
+    column: 18,
+    category: "unsupported",
+    code: "UNSUPPORTED_SYNTAX",
+    expected: "supported syntax",
+    actual: "-",
+    slice: "-",
+  },
+];
+function lineAt(text, offset) {
+  let line = 1;
+  let lineStart = 0;
+  for (let i = 0; i < offset; i++) {
+    if (text.charCodeAt(i) === 10) {
+      line++;
+      lineStart = i + 1;
+    }
+  }
+  let lineEnd = text.indexOf("\n", lineStart);
+  if (lineEnd < 0) lineEnd = text.length;
+  if (lineEnd > lineStart && text.charCodeAt(lineEnd - 1) === 13) lineEnd--;
+  return { line, column: offset - lineStart + 1, lineStart, lineEnd, text: text.slice(lineStart, lineEnd) };
+}
+const seenDiagnosticCodes = new Set();
+const seenDiagnosticCategories = new Set();
+for (const item of diagnosticCases) {
+  const original = item.source;
+  const result = parseSource(original);
+  assert.equal(original, item.source, item.name + " original source preserved");
+  assert.equal(result.ok, false, item.name);
+  assert.deepEqual(result.diagnostic, {
+    code: result.code,
+    category: result.category,
+    start: result.start,
+    end: result.end,
+    expected: result.expected,
+    actual: result.actual,
+    message: result.message,
+  }, item.name + " flat diagnostic mirror");
+  assert.equal(result.category, item.category, item.name + " category");
+  assert.equal(result.code, item.code, item.name + " code");
+  assert.equal(result.expected, item.expected, item.name + " expected");
+  assert.equal(result.actual, item.actual, item.name + " actual");
+  assert.ok(Number.isInteger(result.start) && Number.isInteger(result.end), item.name + " integer span");
+  assert.ok(result.start >= 0 && result.end >= result.start && result.end <= original.length, item.name + " half-open span");
+  assert.equal(original.slice(result.start, result.end), item.slice, item.name + " highlighted slice");
+  assert.ok(result.message.length > 0, item.name + " message");
+  const located = lineAt(original, result.start);
+  assert.equal(located.line, item.line, item.name + " line");
+  if (item.column !== null) assert.equal(located.column, item.column, item.name + " column");
+  const rendered = formatDiagnostic(result, original, "case-" + item.name + ".simon");
+  const rows = rendered.split("\n");
+  assert.equal(rows.length, 3, item.name + " rendered rows");
+  assert.equal(
+    rows[0],
+    "case-" + item.name + ".simon:" + located.line + ":" + located.column + ": " + result.category + " " + result.code + ": " + result.message,
+    item.name + " rendered header",
+  );
+  assert.equal(rows[1], located.text, item.name + " original line");
+  const caretPrefix = original.slice(located.lineStart, result.start).replace(/[^\t]/g, " ");
+  const caretWidth = Math.max(1, Math.min(result.end, located.lineEnd) - Math.min(result.start, located.lineEnd));
+  assert.equal(rows[2], caretPrefix + "^".repeat(caretWidth), item.name + " underline");
+  assert.equal(original, item.source, item.name + " source unchanged after render");
+  seenDiagnosticCodes.add(result.code);
+  seenDiagnosticCategories.add(result.category);
+}
+const refusalSource = "fn f()->num {1}";
+assert.equal(parseSource(refusalSource).ok, true, "refusal source normally accepts");
+const lowFuel = parseSource(refusalSource, { maxFuel: 100 });
+assert.equal(lowFuel.ok, false, "low fuel refused");
+assert.equal(lowFuel.code, "FUEL_EXHAUSTED", "low fuel code");
+assert.equal(lowFuel.category, "budget", "low fuel category");
+assert.deepEqual([lowFuel.start, lowFuel.end], [0, 0], "low fuel span");
+assert.equal(lowFuel.tokens.length, 0, "low fuel no partial tokens");
+assert.equal(lowFuel.events.length, 0, "low fuel no partial events");
+assert.equal(lowFuel.diagnostic.category, "budget", "low fuel nested diagnostic");
+assert.equal(lowFuel.metrics.fuelLimit, 100, "low fuel measured limit");
+assert.ok(formatDiagnostic(lowFuel, refusalSource, "low.simon").startsWith("low.simon:1:1: budget FUEL_EXHAUSTED:"), "low fuel CLI header");
+seenDiagnosticCodes.add(lowFuel.code);
+seenDiagnosticCategories.add(lowFuel.category);
+const throwingOverrides = Object.defineProperty({}, "maxFuel", {
+  enumerable: true,
+  get() {
+    throw new Error("boom");
+  },
+});
+const internal = parseSource(refusalSource, throwingOverrides);
+assert.equal(internal.ok, false, "internal error refused");
+assert.equal(internal.code, "INTERNAL_ERROR", "internal code");
+assert.equal(internal.category, "internal", "internal category");
+assert.deepEqual([internal.start, internal.end], [0, 0], "internal span");
+assert.equal(internal.tokens.length, 0, "internal no partial tokens");
+assert.equal(internal.events.length, 0, "internal no partial events");
+assert.ok(internal.message.includes("boom"), "internal detail");
+assert.ok(formatDiagnostic(internal, refusalSource, "internal.simon").includes("internal INTERNAL_ERROR:"), "internal CLI header");
+seenDiagnosticCodes.add(internal.code);
+seenDiagnosticCategories.add(internal.category);
+
+// Real CLI: human line/column/caret for CRLF/tabs and unstyled machine JSON with an EOF caret.
+const cliPath = fileURLToPath(new URL("./engine.mjs", import.meta.url));
+const tempDir = mkdtempSync(join(tmpdir(), "simon-006-"));
+try {
+  const humanSource = "fn f()->num {\r\n\t\tlet x = 1 + }\r\n";
+  const humanFile = join(tempDir, "human.simon");
+  writeFileSync(humanFile, humanSource);
+  const humanRun = spawnSync(process.execPath, [cliPath, humanFile], { encoding: "utf8" });
+  assert.equal(humanRun.status, 1, "human CLI exits nonzero");
+  assert.equal(humanRun.stdout, "", "human CLI no stdout");
+  assert.ok(!humanRun.stderr.includes("\x1b["), "human CLI no ANSI styling");
+  const humanRows = humanRun.stderr.trimEnd().split("\n");
+  assert.equal(humanRows.length, 3, "human CLI rows");
+  assert.ok(humanRows[0].includes(":2:15: parser INVALID_SYNTAX: Expected expression, found }"), "human CLI header");
+  assert.equal(humanRows[1], "\t\tlet x = 1 + }", "human CLI original line with tabs");
+  assert.equal(humanRows[2], "\t\t" + " ".repeat(12) + "^", "human CLI tab-preserving caret");
+  const eofSource = "fn f()->num {1 + 2";
+  const eofFile = join(tempDir, "eof.simon");
+  writeFileSync(eofFile, eofSource);
+  const machineRun = spawnSync(process.execPath, [cliPath, eofFile, "--json"], { encoding: "utf8" });
+  assert.equal(machineRun.status, 1, "machine CLI exits nonzero");
+  assert.equal(machineRun.stderr, "", "machine CLI no human stderr");
+  assert.ok(!machineRun.stdout.includes("\x1b["), "machine CLI no ANSI styling");
+  const machine = JSON.parse(machineRun.stdout);
+  assert.equal(machine.ok, false, "machine result refused");
+  assert.equal(machine.code, "UNEXPECTED_TOKEN", "machine code");
+  assert.equal(machine.category, "parser", "machine category");
+  assert.deepEqual([machine.start, machine.end], [eofSource.length, eofSource.length], "machine EOF span");
+  assert.equal(machine.actual, "EOF", "machine actual EOF");
+  assert.equal(machine.expected, "}", "machine expected");
+  assert.deepEqual(machine.diagnostic, {
+    code: machine.code,
+    category: machine.category,
+    start: machine.start,
+    end: machine.end,
+    expected: machine.expected,
+    actual: machine.actual,
+    message: machine.message,
+  }, "machine nested diagnostic");
+  const successFile = join(tempDir, "ok.simon");
+  writeFileSync(successFile, "fn f()->num {1}");
+  const successRun = spawnSync(process.execPath, [cliPath, successFile], { encoding: "utf8" });
+  assert.equal(successRun.status, 0, "success CLI exits zero");
+  assert.equal(successRun.stderr, "", "success CLI no stderr");
+  assert.ok(successRun.stdout.includes("tokens,") && successRun.stdout.includes("1 declarations,"), "success CLI output preserved");
+} finally {
+  rmSync(tempDir, { recursive: true, force: true });
+}
+
+// Bounded deterministic mutation test and retained reduced disagreement regression.
+const mutationReport = runMutations(referenceLimits);
+assert.equal(mutationReport.format, mutationFormat, "mutation report format");
+assert.equal(mutationReport.acceptedBase, mutationBase, "mutation accepted base");
+assert.ok(mutationReport.generated <= mutationReport.maxMutations, "mutation bound");
+assert.equal(mutationReport.counts.executionErrors, 0, "mutation execution errors");
+assert.equal(mutationReport.counts.disagreements, 0, "mutation disagreements");
+assert.equal(mutationReport.results.length, mutationReport.generated, "recorded mutation results");
+assert.ok(mutationReport.seeds.every((seed) => seed.id && seed.source.length > 0), "recorded mutation seeds");
+for (const seed of mutationReport.seeds) {
+  assert.equal(parse(seed.source, referenceLimits).diagnostics.length, 0, "mutation seed reference accepts " + seed.id);
+  assert.equal(parseSource(seed.source).ok, true, "mutation seed candidate accepts " + seed.id);
+}
+assert.ok(
+  mutationReport.results.some((row) => row.id === "variants:82:delete" && row.expectedAcceptance && row.candidate.ok),
+  "reduced optional-comma disagreement retained",
+);
+const mutationOrder = buildMutations().map((item) => item.id);
+assert.deepEqual(buildMutations().map((item) => item.id), mutationOrder, "repeatable mutation ordering");
+assert.equal(new Set(mutationOrder).size, mutationOrder.length, "unique mutation ids");
+
+// Machine-readable comparison by path.
+const comparison = buildComparison();
+assert.equal(comparison.format, comparisonFormat, "comparison format");
+assert.equal(comparison.acceptedBase, comparisonBase, "comparison accepted base");
+assert.deepEqual(comparison.counts, {
+  "missed-valid": 0,
+  "accepted-invalid": 0,
+  agreement: 132,
+  "execution-error": 0,
+  "both-accept": 88,
+  "both-reject": 44,
+  total: 132,
+}, "comparison counts");
+assert.equal(comparison.nonStandaloneCount, 44, "non-standalone count");
+assert.equal(comparison.paths.length, 132, "comparison paths");
+assert.ok(comparison.paths.every((row) => row.role && row.path && row.verdict && row.detail), "comparison rows");
+assert.ok(comparison.nonStandalone.every((row) => row.path && row.role && row.reason), "non-standalone details");
+assert.ok(!comparison.nonStandalone.some((row) => row.path === "examples/generative/loom.simon"), "loom remains standalone");
+console.log("diagnostics", JSON.stringify({
+  format: diagnosticFormat,
+  acceptedBase: mutationBase,
+  cases: diagnosticCases.length + 2,
+  codes: [...seenDiagnosticCodes].sort(),
+  categories: [...seenDiagnosticCategories].sort(),
+}));
+console.log("mutations", JSON.stringify({
+  format: mutationFormat,
+  acceptedBase: mutationReport.acceptedBase,
+  generated: mutationReport.generated,
+  counts: mutationReport.counts,
+}));
+console.log("comparison", JSON.stringify({
+  format: comparisonFormat,
+  acceptedBase: comparison.acceptedBase,
+  counts: comparison.counts,
+  nonStandalone: comparison.nonStandaloneCount,
+}));
