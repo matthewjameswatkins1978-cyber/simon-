@@ -162,7 +162,10 @@ export function resolveSource(text, overrideLimits) {
 export function definitionAt(result, offset) {
   const res = result.resolution;
   const refs = res?.references ?? [];
-  const reference = refs.find((r) => r.start <= offset && offset < r.end) ?? null;
+  // Record shorthand shares one span between a field label and its value use.
+  const covers = (r) => r.start <= offset && offset < r.end;
+  const reference = refs.find((r) => r.role !== "field-label" && covers(r))
+    ?? refs.find(covers) ?? null;
   const declaration = reference && reference.category === "resolved" && reference.target >= 0
     ? (res.declarations.find((d) => d.id === reference.target) ?? null)
     : null;

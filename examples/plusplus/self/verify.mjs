@@ -1892,6 +1892,13 @@ assert.equal(sRefs.length, 1, "basic s ref count");
 assert.equal(sRefs[0].target, sLet.id, "basic s target");
 assert.equal(definitionAt(basicBinding.r, sRefs[0].start).declaration.nameStart, sLet.nameStart, "basic definition lookup");
 
+const shorthandSource = "fn mapped(x:num)->{x:num} { {x} }";
+const shorthandResult = resolveSource(shorthandSource);
+const shorthandUse = definitionAt(shorthandResult, shorthandSource.lastIndexOf("x"));
+assert.equal(shorthandUse.reference.role, "value");
+assert.equal(shorthandUse.declaration.nameStart, shorthandSource.indexOf("x:num"));
+assert.equal(definitionAt(shorthandResult, shorthandSource.indexOf("{x:num}") + 1).declaration, null);
+
 const shadowText = "fn f(x:num)->num { let x = x + 1 x }";
 const shadow = checkBindingCase("binding-shadow-param-let", shadowText, true);
 const shadowParam = bindingDecl(shadow.res, "x", "Parameter");
