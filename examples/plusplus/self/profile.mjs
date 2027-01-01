@@ -75,7 +75,7 @@ function requirePlan(program, handler, text) {
 
 function requireEvaluationPlan(program, handler, text) {
   const p = plan(program, handler, { source: text }, null, { ...limits, maxStateBytes: 1 });
-  if (!p.ok && p.error?.code !== "STATE_TOO_LARGE") {
+  if (p.ok || p.error?.code !== "STATE_TOO_LARGE") {
     throw Error("Evaluation probe failed for " + handler + ": " + JSON.stringify(p.error));
   }
   return p;
@@ -238,7 +238,7 @@ function measureStage(caseItem, definition, options) {
 function runMemoryProbe(caseId, stageId) {
   const fixture = profileCases().find((item) => item.id === caseId);
   const definition = stageDefinitions.find((item) => item.id === stageId);
-  if (!fixture) throw Error("Unknown memory-probe case: " + stageId);
+  if (!fixture) throw Error("Unknown memory-probe case: " + caseId);
   if (!definition) throw Error("Unknown memory-probe stage: " + stageId);
   const p = requirePlan(programFor(definition.program), definition.handler, fixture.source);
   return {
@@ -414,7 +414,7 @@ function countOutputs(caseItem, neededStages, fullState, resolutionMeta) {
     resolution: resolveCounts
       ? { references: resolveCounts.refs, errors: resolveCounts.errors, valid: resolveCounts.valid }
       : null,
-    verification: { ok: checks.every((item) => item.ok), checks },
+    verification: { ok: checks.length ? checks.every((item) => item.ok) : null, checks },
   };
 }
 
@@ -455,6 +455,9 @@ function runCase(caseItem, selectedStages, options) {
       const accepted = parseSource(caseItem.source);
       verifyFullAgainstAccepted(caseItem, measured.row, fullState, accepted);
     }
+  } else if (options.verifyBaselines) {
+    // Keep a comparison baseline outside the timed stages.
+    fullState = parseSource(caseItem.source);
   }
 
   for (const definition of selected) {
@@ -467,7 +470,11 @@ function runCase(caseItem, selectedStages, options) {
         errors: measured.state.errs?.length ?? 0,
       };
     }
-    if (fullState) verifySharedStage(caseItem, measured.row, definition, measured.state, fullState);
+    if (definition.id === "resolve" && !options.verifyBaselines) {
+      measured.row.verification = { skipped: "accepted driver checks disabled" };
+    } else {
+      verifySharedStage(caseItem, measured.row, definition, measured.state, fullState);
+    }
     rows.set(definition.id, measured.row);
   }
 
@@ -518,7 +525,7 @@ function scoreStages(measurements) {
 function buildEqualTokenCheck(cases) {
   const shallow = cases.find((item) => item.id === "equal-token-shallow");
   const deep = cases.find((item) => item.id === "equal-token-deep");
-  if (!shallow || !deep) return null;
+  if (!shallow || !deep || shallow.tokens == null || deep.tokens == null) return null;
   const row = (item, stage) => item.measurements.find((m) => m.stage === stage);
   const shallowFull = row(shallow, "full");
   const deepFull = row(deep, "full");
@@ -539,7 +546,7 @@ function buildEqualTokenCheck(cases) {
       fullEvaluationWorkEstimateMs: shallowFull?.evaluationWorkEstimateMs ?? null,
       resolveMedianMs: shallowResolve?.medianMs ?? null,
       pendingListElements: shallowFull?.stackCopies?.pendingListElements ?? null,
-      indexStackElements: shallowFull
+      indexStackElements: shallowFull?.stackCopies
         ? shallowFull.stackCopies.indexReverseStackElements + shallowFull.stackCopies.indexBuildStackElements
         : null,
     },
@@ -553,7 +560,7 @@ function buildEqualTokenCheck(cases) {
       fullEvaluationWorkEstimateMs: deepFull?.evaluationWorkEstimateMs ?? null,
       resolveMedianMs: deepResolve?.medianMs ?? null,
       pendingListElements: deepFull?.stackCopies?.pendingListElements ?? null,
-      indexStackElements: deepFull
+      indexStackElements: deepFull?.stackCopies
         ? deepFull.stackCopies.indexReverseStackElements + deepFull.stackCopies.indexBuildStackElements
         : null,
     },
@@ -643,10 +650,11 @@ export function runProfile(options = {}) {
     stages: null,
     ...options,
   };
-  if (!Number.isInteger(opts.runs) || opts.runs < 1) throw Error("runs must be a positive integer");
-  if (!Number.isInteger(opts.warmups) || opts.warmups < 1) throw Error("warmups must be a positive integer");
-  if (!Number.isInteger(opts.evalRuns) || opts.evalRuns < 1) throw Error("evalRuns must be a positive integer");
-  if (!Number.isInteger(opts.encodingRuns) || opts.encodingRuns < 1) throw Error("encodingRuns must be a positive integer");
+  if (!Number.isSafeInteger(opts.noopRuns) || opts.noopRuns < 1) throw Error("noopRuns must be a positive integer");
+  if (!Number.isSafeInteger(opts.runs) || opts.runs < 1) throw Error("runs must be a positive integer");
+  if (!Number.isSafeInteger(opts.warmups) || opts.warmups < 1) throw Error("warmups must be a positive integer");
+  if (!Number.isSafeInteger(opts.evalRuns) || opts.evalRuns < 1) throw Error("evalRuns must be a positive integer");
+  if (!Number.isSafeInteger(opts.encodingRuns) || opts.encodingRuns < 1) throw Error("encodingRuns must be a positive integer");
 
   const allCases = profileCases();
   const requestedCases = opts.cases?.length ? new Set(opts.cases) : null;

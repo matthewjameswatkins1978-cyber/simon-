@@ -2,6 +2,8 @@
 
 Accepted base: `676808d14ecdd8495975e941764d85d9a7aec735` (`pi/simon-008-bindings`).
 
+The self fixture uses CRLF on every platform to reproduce the recorded offsets and byte count. When a stage subset omits full mode, verification uses an untimed accepted parse. With verification disabled and no full output, the equal-token comparison is unavailable.
+
 This packet measured the accepted 008 scanner, parser, index, full output and local resolver before choosing any optimisation. It did **not** change `parse.simon`, `resolver.simon`, `engine.mjs`, `src/`, host permissions, reader budgets or the TypeScript reference.
 
 ## Reproduction

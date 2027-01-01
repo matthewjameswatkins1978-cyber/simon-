@@ -31,7 +31,8 @@ export function profileCases(parseSourceText = readSelf("parse.simon")) {
       kind: "self",
       description: "accepted parse.simon bootstrap source (40,198 bytes)",
       generator: "accepted examples/plusplus/self/parse.simon",
-      source: parseSourceText,
+      // Preserve the recorded Windows fixture offsets on LF checkouts.
+      source: parseSourceText.replace(/\r?\n/g, "\r\n"),
     },
     ...scalingSizes.map((count) => ({
       id: `repeat-${count}`,

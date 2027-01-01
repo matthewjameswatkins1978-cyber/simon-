@@ -234,6 +234,21 @@ for (const quickCase of quick.cases) {
   }
 }
 
+// Stage subsets must compare with the accepted parser even without a timed full row.
+const pairOptions = { cases: [shallow.id, deep.id], measureMemory: false, measureCounts: false,
+  runs: 1, evalRuns: 1, encodingRuns: 1, noopRuns: 1 };
+const scanOnly = runProfile({ ...pairOptions, stages: ["scan"] });
+assert.ok(scanOnly.cases.every((c) => c.verification.stages.scan.tokensMatchFull));
+assert.equal(scanOnly.analysis.equalTokenCheck.equalTokens, true);
+const noCounters = runProfile({ ...pairOptions, stages: ["full"] });
+assert.equal(noCounters.analysis.equalTokenCheck.deep.indexStackElements, null);
+const unchecked = runProfile({ ...pairOptions, stages: ["scan"], verifyBaselines: false });
+assert.equal(unchecked.analysis.equalTokenCheck, null);
+assert.ok(unchecked.cases.every((c) => c.verification.stages.scan.skipped));
+assert.throws(() => runProfile({ ...pairOptions, noopRuns: 0 }), /noopRuns/);
+const lfSelf = fixtureById.get("self").source.replaceAll("\r\n", "\n");
+assert.equal(profileCases(lfSelf)[0].sha256, fixtureById.get("self").sha256);
+
 // Verify the child memory-probe CLI path works and emits the documented metric.
 const probe = spawnSync(process.execPath, [fileURLToPath(new URL("./profile.mjs", import.meta.url)), "--memory-probe", "equal-token-shallow", "scan"], {
   encoding: "utf8",
