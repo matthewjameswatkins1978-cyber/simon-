@@ -1,0 +1,4958 @@
+{
+  "format": "pi-simon-008a-profile-v1",
+  "fixtureFormat": "pi-simon-008a-fixtures-v1",
+  "acceptedBase": "676808d14ecdd8495975e941764d85d9a7aec735",
+  "node": "v24.22.3",
+  "runtime": {
+    "node": "v24.22.3",
+    "platform": "win32",
+    "architecture": "x64",
+    "osRelease": "10.0.26320",
+    "cpuModel": "AMD Ryzen 9 3900X 12-Core Processor            ",
+    "cpuCount": 24,
+    "totalMemoryBytes": 34265292800,
+    "v8Version": "13.6.233.17-node.63"
+  },
+  "config": {
+    "runsPerCaseStage": 5,
+    "warmupsPerCaseStage": 1,
+    "evaluationRuns": 5,
+    "encodingRuns": 5,
+    "noopRuns": 5,
+    "measuredMemory": true,
+    "measuredStackCounts": true,
+    "verifiedAgainstAcceptedDriver": true
+  },
+  "methods": {
+    "sampling": "performance.now() wall-clock around synchronous plan() calls (full output and evaluation estimate) and separate JSON.stringify + Buffer.from(...,'utf8') encoding loops; raw samples are retained and medians use sorted midpoint.",
+    "evaluation": "The same full-output handler is run with local plan override maxStateBytes:1, so state export refuses STATE_TOO_LARGE immediately after handler evaluation; evaluationMedianMs includes input snapshot and refusal/error overhead, while boundaryConversionEstimateMs is max(0, fullMedianMs - evaluationMedianMs).",
+    "encoding": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+    "peakMemory": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+    "counters": "Isolated in-memory LF-normalised profiling copy of parse.simon+resolver.simon; counters are not present in timed handlers."
+  },
+  "limits": {
+    "maxSourceBytes": 90112,
+    "maxStringLength": 90112,
+    "maxListLength": 400000,
+    "maxAstNodes": 18000,
+    "maxFuel": 150000000,
+    "maxStateBytes": 12000000,
+    "maxAllocations": 5000000,
+    "maxNesting": 64
+  },
+  "readerAndPermissionPolicy": {
+    "readerBudgetsChanged": false,
+    "readerDefaultsUnchanged": true,
+    "hostPermissionsChanged": false,
+    "note": "No changes to src/, engine.mjs limits, reader defaults or capability permissions; profiler runs only offline through plan with existing local limits."
+  },
+  "stageDefinitions": [
+    {
+      "id": "scan",
+      "program": "parseProfile",
+      "handler": "profile_scan",
+      "evaluationHandler": "profile_scan_eval",
+      "noopHandler": "profile_noop",
+      "includes": "scanner/tokenizer only",
+      "outputShape": "tokens"
+    },
+    {
+      "id": "parse",
+      "program": "parseProfile",
+      "handler": "profile_parse",
+      "evaluationHandler": "profile_parse_eval",
+      "noopHandler": "profile_noop",
+      "includes": "scanner + parser, tokens + events, no index",
+      "outputShape": "tokens, events, parse decision/offset"
+    },
+    {
+      "id": "index-no-events",
+      "program": "parseProfile",
+      "handler": "profile_index",
+      "evaluationHandler": "profile_index_eval",
+      "noopHandler": "profile_noop",
+      "includes": "scanner + parser + index build, events omitted from returned state",
+      "outputShape": "tokens, index, parse decision/offset (no events field)"
+    },
+    {
+      "id": "full",
+      "program": "parseProfile",
+      "handler": "parse",
+      "evaluationHandler": "profile_full_eval",
+      "noopHandler": "profile_noop",
+      "includes": "accepted on parse handler: scanner + parser + index, full output",
+      "outputShape": "tokens, events, index, diagnostic and parse fields"
+    },
+    {
+      "id": "resolve",
+      "program": "resolveProfile",
+      "handler": "resolve",
+      "evaluationHandler": "profile_resolve_eval",
+      "noopHandler": "profile_noop",
+      "includes": "accepted on resolve handler: tokenize + parse + index + buildres (resolution runs separately)",
+      "outputShape": "raw resolver state B (scopes, decls, refs, errs, totals, valid)"
+    }
+  ],
+  "cases": [
+    {
+      "id": "self",
+      "kind": "self",
+      "description": "accepted parse.simon bootstrap source (40,198 bytes)",
+      "generator": "accepted examples/plusplus/self/parse.simon",
+      "bytes": 40198,
+      "sha256": "98e9fef2c5649e5bed70b92f1c1ca4eb3572788be66e0b0f4b47d37cf04d9c8b",
+      "tokens": 12794,
+      "events": 72957,
+      "nodes": 30081,
+      "measurements": [
+        {
+          "stage": "scan",
+          "program": "parseProfile",
+          "handler": "profile_scan",
+          "includes": "scanner/tokenizer only",
+          "outputShape": "tokens",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            1021.389,
+            1016.526,
+            1029.419,
+            975.221,
+            976.012
+          ],
+          "medianMs": 1016.526,
+          "minMs": 975.221,
+          "maxMs": 1029.419,
+          "fuel": 4997460,
+          "allocations": 277104,
+          "maxCallDepthReached": 4,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            850.69,
+            842.36,
+            870.411,
+            866.443,
+            852.443
+          ],
+          "evaluationMedianMs": 852.443,
+          "evaluationMinMs": 842.36,
+          "evaluationMaxMs": 870.411,
+          "evaluationFuel": 4869509,
+          "evaluationAllocations": 277104,
+          "evaluationMaxCallDepthReached": 4,
+          "boundaryConversionEstimateMs": 164.083,
+          "boundaryConversionFuelEstimate": 127951,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              5.49,
+              5.443,
+              5.168,
+              5.583,
+              5.296
+            ],
+            "jsonStringifyMedianMs": 5.443,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.859,
+              0.756,
+              0.711,
+              0.712,
+              0.734
+            ],
+            "utf8EncodeMedianMs": 0.734,
+            "totalMedianMs": 6.177,
+            "outputBytes": 1572084,
+            "jsonChars": 1572084
+          },
+          "outputBytes": 1572084,
+          "shape": {
+            "keys": [
+              "tokens"
+            ],
+            "tokens": 12794,
+            "events": null,
+            "hasEvents": false,
+            "nodes": null,
+            "resolution": null
+          },
+          "peakMemoryKiB": 284052,
+          "verification": {
+            "tokensMatchFull": true
+          },
+          "noopMedianMs": 0.177,
+          "noopSamplesMs": [
+            0.212,
+            0.177,
+            0.18,
+            0.167,
+            0.166
+          ],
+          "evaluationWorkEstimateMs": 852.266,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 0,
+            "pendingListElements": 0,
+            "indexReverseStackOps": 0,
+            "indexReverseStackElements": 0,
+            "indexBuildStackOps": 0,
+            "indexBuildStackElements": 0
+          }
+        },
+        {
+          "stage": "parse",
+          "program": "parseProfile",
+          "handler": "profile_parse",
+          "includes": "scanner + parser, tokens + events, no index",
+          "outputShape": "tokens, events, parse decision/offset",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            7887.954,
+            7815.81,
+            7932.594,
+            7575.217,
+            7885.68
+          ],
+          "medianMs": 7885.68,
+          "minMs": 7575.217,
+          "maxMs": 7932.594,
+          "fuel": 77401468,
+          "allocations": 1392937,
+          "maxCallDepthReached": 5,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            7289.913,
+            7384.295,
+            7932.301,
+            8174.724,
+            7835.952
+          ],
+          "evaluationMedianMs": 7835.952,
+          "evaluationMinMs": 7289.913,
+          "evaluationMaxMs": 8174.724,
+          "evaluationFuel": 77054642,
+          "evaluationAllocations": 1392937,
+          "evaluationMaxCallDepthReached": 5,
+          "boundaryConversionEstimateMs": 49.728,
+          "boundaryConversionFuelEstimate": 346826,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              11.895,
+              11.816,
+              11.747,
+              11.636,
+              11.691
+            ],
+            "jsonStringifyMedianMs": 11.747,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              1.647,
+              2.116,
+              1.657,
+              1.63,
+              1.661
+            ],
+            "utf8EncodeMedianMs": 1.657,
+            "totalMedianMs": 13.404,
+            "outputBytes": 3776752,
+            "jsonChars": 3776752
+          },
+          "outputBytes": 3776752,
+          "shape": {
+            "keys": [
+              "events",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 12794,
+            "events": 72957,
+            "hasEvents": true,
+            "nodes": null,
+            "resolution": null
+          },
+          "peakMemoryKiB": 334788,
+          "verification": {
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "parseDecisionMatchFull": true
+          },
+          "noopMedianMs": 0.177,
+          "noopSamplesMs": [
+            0.212,
+            0.177,
+            0.18,
+            0.167,
+            0.166
+          ],
+          "evaluationWorkEstimateMs": 7835.775,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 231969,
+            "pendingListElements": 16343452,
+            "indexReverseStackOps": 0,
+            "indexReverseStackElements": 0,
+            "indexBuildStackOps": 0,
+            "indexBuildStackElements": 0
+          }
+        },
+        {
+          "stage": "index-no-events",
+          "program": "parseProfile",
+          "handler": "profile_index",
+          "includes": "scanner + parser + index build, events omitted from returned state",
+          "outputShape": "tokens, index, parse decision/offset (no events field)",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            10238.295,
+            10523.958,
+            10257.413,
+            10190.755,
+            10114.09
+          ],
+          "medianMs": 10238.295,
+          "minMs": 10114.09,
+          "maxMs": 10523.958,
+          "fuel": 99534046,
+          "allocations": 2122828,
+          "maxCallDepthReached": 5,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            9912.651,
+            9910.218,
+            10204.415,
+            10114.718,
+            9785.679
+          ],
+          "evaluationMedianMs": 9912.651,
+          "evaluationMinMs": 9785.679,
+          "evaluationMaxMs": 10204.415,
+          "evaluationFuel": 98954870,
+          "evaluationAllocations": 2122828,
+          "evaluationMaxCallDepthReached": 5,
+          "boundaryConversionEstimateMs": 325.644,
+          "boundaryConversionFuelEstimate": 579176,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              20.082,
+              20.216,
+              20.373,
+              23.055,
+              20.834
+            ],
+            "jsonStringifyMedianMs": 20.373,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              3.348,
+              3.278,
+              3.399,
+              4.259,
+              3.462
+            ],
+            "utf8EncodeMedianMs": 3.399,
+            "totalMedianMs": 23.772,
+            "outputBytes": 7605676,
+            "jsonChars": 7605676
+          },
+          "outputBytes": 7605676,
+          "shape": {
+            "keys": [
+              "index",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 12794,
+            "events": null,
+            "hasEvents": false,
+            "nodes": 30081,
+            "resolution": null
+          },
+          "peakMemoryKiB": 386028,
+          "verification": {
+            "tokensMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "eventsOmitted": true
+          },
+          "noopMedianMs": 0.177,
+          "noopSamplesMs": [
+            0.212,
+            0.177,
+            0.18,
+            0.167,
+            0.166
+          ],
+          "evaluationWorkEstimateMs": 9912.474,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 231969,
+            "pendingListElements": 16343452,
+            "indexReverseStackOps": 60162,
+            "indexReverseStackElements": 2088745,
+            "indexBuildStackOps": 120045,
+            "indexBuildStackElements": 4117421
+          }
+        },
+        {
+          "stage": "full",
+          "program": "parseProfile",
+          "handler": "parse",
+          "includes": "accepted on parse handler: scanner + parser + index, full output",
+          "outputShape": "tokens, events, index, diagnostic and parse fields",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            10793.597,
+            10516.727,
+            10740.219,
+            10699.818,
+            10553.143
+          ],
+          "medianMs": 10699.818,
+          "minMs": 10516.727,
+          "maxMs": 10793.597,
+          "fuel": 99752972,
+          "allocations": 2122829,
+          "maxCallDepthReached": 5,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            10060.827,
+            9994.649,
+            9969.099,
+            10089.199,
+            10200.152
+          ],
+          "evaluationMedianMs": 10060.827,
+          "evaluationMinMs": 9969.099,
+          "evaluationMaxMs": 10200.152,
+          "evaluationFuel": 98954916,
+          "evaluationAllocations": 2122829,
+          "evaluationMaxCallDepthReached": 5,
+          "boundaryConversionEstimateMs": 638.991,
+          "boundaryConversionFuelEstimate": 798056,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              30.886,
+              35.641,
+              30.652,
+              29.441,
+              31.121
+            ],
+            "jsonStringifyMedianMs": 30.886,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              5.277,
+              4.716,
+              4.479,
+              4.458,
+              4.526
+            ],
+            "utf8EncodeMedianMs": 4.526,
+            "totalMedianMs": 35.412,
+            "outputBytes": 9810413,
+            "jsonChars": 9810413
+          },
+          "outputBytes": 9810413,
+          "shape": {
+            "keys": [
+              "diagnostic",
+              "events",
+              "index",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 12794,
+            "events": 72957,
+            "hasEvents": true,
+            "nodes": 30081,
+            "resolution": null
+          },
+          "peakMemoryKiB": 385004,
+          "verification": {
+            "acceptedDriverMatch": true,
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "diagnosticMatchFull": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true
+          },
+          "noopMedianMs": 0.177,
+          "noopSamplesMs": [
+            0.212,
+            0.177,
+            0.18,
+            0.167,
+            0.166
+          ],
+          "evaluationWorkEstimateMs": 10060.65,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 231969,
+            "pendingListElements": 16343452,
+            "indexReverseStackOps": 60162,
+            "indexReverseStackElements": 2088745,
+            "indexBuildStackOps": 120045,
+            "indexBuildStackElements": 4117421
+          }
+        },
+        {
+          "stage": "resolve",
+          "program": "resolveProfile",
+          "handler": "resolve",
+          "includes": "accepted on resolve handler: tokenize + parse + index + buildres (resolution runs separately)",
+          "outputShape": "raw resolver state B (scopes, decls, refs, errs, totals, valid)",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            13440.195,
+            13901.604,
+            13458.864,
+            13552.055,
+            14299.77
+          ],
+          "medianMs": 13552.055,
+          "minMs": 13440.195,
+          "maxMs": 14299.77,
+          "fuel": 131329511,
+          "allocations": 3528798,
+          "maxCallDepthReached": 9,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            13639.775,
+            14040.518,
+            13835.985,
+            13726.749,
+            13250.36
+          ],
+          "evaluationMedianMs": 13726.749,
+          "evaluationMinMs": 13250.36,
+          "evaluationMaxMs": 14040.518,
+          "evaluationFuel": 131279030,
+          "evaluationAllocations": 3528798,
+          "evaluationMaxCallDepthReached": 9,
+          "boundaryConversionEstimateMs": 0,
+          "boundaryConversionFuelEstimate": 50481,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              1.628,
+              1.629,
+              1.666,
+              1.624,
+              1.593
+            ],
+            "jsonStringifyMedianMs": 1.628,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.268,
+              0.164,
+              0.172,
+              0.159,
+              0.161
+            ],
+            "utf8EncodeMedianMs": 0.164,
+            "totalMedianMs": 1.792,
+            "outputBytes": 503897,
+            "jsonChars": 503897
+          },
+          "outputBytes": 503897,
+          "shape": {
+            "keys": [
+              "decls",
+              "errs",
+              "refs",
+              "scopes",
+              "to",
+              "va"
+            ],
+            "tokens": null,
+            "events": null,
+            "hasEvents": false,
+            "nodes": null,
+            "resolution": {
+              "valid": true,
+              "references": 3128,
+              "errors": 0
+            }
+          },
+          "peakMemoryKiB": 399260,
+          "verification": {
+            "acceptedDriverMatch": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true,
+            "resolutionValid": true,
+            "resolutionReferences": 3128,
+            "resolutionErrors": 0
+          },
+          "noopMedianMs": 0.159,
+          "noopSamplesMs": [
+            0.183,
+            0.162,
+            0.158,
+            0.159,
+            0.157
+          ],
+          "evaluationWorkEstimateMs": 13726.59,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 231969,
+            "pendingListElements": 16343452,
+            "indexReverseStackOps": 60162,
+            "indexReverseStackElements": 2088745,
+            "indexBuildStackOps": 120045,
+            "indexBuildStackElements": 4117421
+          }
+        }
+      ],
+      "instrumentation": {
+        "method": "isolated in-memory profiler copy; counters excluded from timed runs",
+        "verification": {
+          "ok": true,
+          "checks": [
+            {
+              "check": "scan tokens",
+              "ok": true,
+              "detail": "12795 vs 12795"
+            },
+            {
+              "check": "scan copies zero",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "parse tokens",
+              "ok": true,
+              "detail": "12795 vs 12795"
+            },
+            {
+              "check": "parse events",
+              "ok": true,
+              "detail": "72957 vs 72957"
+            },
+            {
+              "check": "parse index copies zero",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index tokens",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index events",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index nodes",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index ok",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve tokens",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve events",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve nodes",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve references",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve errors",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve valid",
+              "ok": true,
+              "detail": ""
+            }
+          ]
+        },
+        "resolution": {
+          "references": 3128,
+          "errors": 0,
+          "valid": true
+        }
+      },
+      "verification": {
+        "full": {
+          "acceptedDriverMatch": true,
+          "tokensMatchFull": true,
+          "eventsMatchFull": true,
+          "indexMatchFull": true,
+          "parseDecisionMatchFull": true,
+          "diagnosticMatchFull": true,
+          "fuelMatchAccepted": true,
+          "allocationsMatchAccepted": true
+        },
+        "stages": {
+          "scan": {
+            "tokensMatchFull": true
+          },
+          "parse": {
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "parseDecisionMatchFull": true
+          },
+          "index-no-events": {
+            "tokensMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "eventsOmitted": true
+          },
+          "full": {
+            "acceptedDriverMatch": true,
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "diagnosticMatchFull": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true
+          },
+          "resolve": {
+            "acceptedDriverMatch": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true,
+            "resolutionValid": true,
+            "resolutionReferences": 3128,
+            "resolutionErrors": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "repeat-4",
+      "kind": "repeat-declarations",
+      "declarations": 4,
+      "description": "4 repeated declarations reusing scaling.mjs repeatedSource(4)",
+      "generator": "examples/plusplus/self/scaling.mjs repeatedSource(4)",
+      "bytes": 216,
+      "sha256": "61d189aed4ad6f969081b82efbf768eedb7b61b15bf760118145be578493e1d1",
+      "tokens": 100,
+      "events": 493,
+      "nodes": 196,
+      "measurements": [
+        {
+          "stage": "scan",
+          "program": "parseProfile",
+          "handler": "profile_scan",
+          "includes": "scanner/tokenizer only",
+          "outputShape": "tokens",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            6.041,
+            6.033,
+            6.305,
+            6.189,
+            6.288
+          ],
+          "medianMs": 6.189,
+          "minMs": 6.033,
+          "maxMs": 6.305,
+          "fuel": 33555,
+          "allocations": 1656,
+          "maxCallDepthReached": 4,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            5.444,
+            6.255,
+            5.841,
+            5.186,
+            5.291
+          ],
+          "evaluationMedianMs": 5.444,
+          "evaluationMinMs": 5.186,
+          "evaluationMaxMs": 6.255,
+          "evaluationFuel": 32544,
+          "evaluationAllocations": 1656,
+          "evaluationMaxCallDepthReached": 4,
+          "boundaryConversionEstimateMs": 0.745,
+          "boundaryConversionFuelEstimate": 1011,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.032,
+              0.033,
+              0.031,
+              0.031,
+              0.031
+            ],
+            "jsonStringifyMedianMs": 0.031,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.136,
+              0.006,
+              0.005,
+              0.005,
+              0.009
+            ],
+            "utf8EncodeMedianMs": 0.006,
+            "totalMedianMs": 0.037,
+            "outputBytes": 11135,
+            "jsonChars": 11135
+          },
+          "outputBytes": 11135,
+          "shape": {
+            "keys": [
+              "tokens"
+            ],
+            "tokens": 100,
+            "events": null,
+            "hasEvents": false,
+            "nodes": null,
+            "resolution": null
+          },
+          "peakMemoryKiB": 173184,
+          "verification": {
+            "tokensMatchFull": true
+          },
+          "noopMedianMs": 0.018,
+          "noopSamplesMs": [
+            0.018,
+            0.015,
+            0.014,
+            0.018,
+            0.036
+          ],
+          "evaluationWorkEstimateMs": 5.426,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 0,
+            "pendingListElements": 0,
+            "indexReverseStackOps": 0,
+            "indexReverseStackElements": 0,
+            "indexBuildStackOps": 0,
+            "indexBuildStackElements": 0
+          }
+        },
+        {
+          "stage": "parse",
+          "program": "parseProfile",
+          "handler": "profile_parse",
+          "includes": "scanner + parser, tokens + events, no index",
+          "outputShape": "tokens, events, parse decision/offset",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            40.936,
+            41.791,
+            41.037,
+            41.558,
+            41.645
+          ],
+          "medianMs": 41.558,
+          "minMs": 40.936,
+          "maxMs": 41.791,
+          "fuel": 390368,
+          "allocations": 8380,
+          "maxCallDepthReached": 5,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            39.057,
+            38.874,
+            38.762,
+            38.634,
+            38.646
+          ],
+          "evaluationMedianMs": 38.762,
+          "evaluationMinMs": 38.634,
+          "evaluationMaxMs": 39.057,
+          "evaluationFuel": 387874,
+          "evaluationAllocations": 8380,
+          "evaluationMaxCallDepthReached": 5,
+          "boundaryConversionEstimateMs": 2.796,
+          "boundaryConversionFuelEstimate": 2494,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.073,
+              0.072,
+              0.073,
+              0.072,
+              0.072
+            ],
+            "jsonStringifyMedianMs": 0.072,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.011,
+              0.024,
+              0.01,
+              0.014,
+              0.01
+            ],
+            "utf8EncodeMedianMs": 0.011,
+            "totalMedianMs": 0.083,
+            "outputBytes": 25051,
+            "jsonChars": 25051
+          },
+          "outputBytes": 25051,
+          "shape": {
+            "keys": [
+              "events",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 100,
+            "events": 493,
+            "hasEvents": true,
+            "nodes": null,
+            "resolution": null
+          },
+          "peakMemoryKiB": 173660,
+          "verification": {
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "parseDecisionMatchFull": true
+          },
+          "noopMedianMs": 0.018,
+          "noopSamplesMs": [
+            0.018,
+            0.015,
+            0.014,
+            0.018,
+            0.036
+          ],
+          "evaluationWorkEstimateMs": 38.744,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 1405,
+            "pendingListElements": 33740,
+            "indexReverseStackOps": 0,
+            "indexReverseStackElements": 0,
+            "indexBuildStackOps": 0,
+            "indexBuildStackElements": 0
+          }
+        },
+        {
+          "stage": "index-no-events",
+          "program": "parseProfile",
+          "handler": "profile_index",
+          "includes": "scanner + parser + index build, events omitted from returned state",
+          "outputShape": "tokens, index, parse decision/offset (no events field)",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            57.184,
+            58.54,
+            57.061,
+            59.04,
+            58.164
+          ],
+          "medianMs": 58.164,
+          "minMs": 57.061,
+          "maxMs": 59.04,
+          "fuel": 508599,
+          "allocations": 13190,
+          "maxCallDepthReached": 5,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            54.667,
+            53.87,
+            55.843,
+            54.27,
+            53.996
+          ],
+          "evaluationMedianMs": 54.27,
+          "evaluationMinMs": 53.87,
+          "evaluationMaxMs": 55.843,
+          "evaluationFuel": 504638,
+          "evaluationAllocations": 13190,
+          "evaluationMaxCallDepthReached": 5,
+          "boundaryConversionEstimateMs": 3.894,
+          "boundaryConversionFuelEstimate": 3961,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.116,
+              0.115,
+              0.114,
+              0.118,
+              0.113
+            ],
+            "jsonStringifyMedianMs": 0.115,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.029,
+              0.019,
+              0.019,
+              0.018,
+              0.02
+            ],
+            "utf8EncodeMedianMs": 0.019,
+            "totalMedianMs": 0.134,
+            "outputBytes": 47136,
+            "jsonChars": 47136
+          },
+          "outputBytes": 47136,
+          "shape": {
+            "keys": [
+              "index",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 100,
+            "events": null,
+            "hasEvents": false,
+            "nodes": 196,
+            "resolution": null
+          },
+          "peakMemoryKiB": 173352,
+          "verification": {
+            "tokensMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "eventsOmitted": true
+          },
+          "noopMedianMs": 0.018,
+          "noopSamplesMs": [
+            0.018,
+            0.015,
+            0.014,
+            0.018,
+            0.036
+          ],
+          "evaluationWorkEstimateMs": 54.252,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 1405,
+            "pendingListElements": 33740,
+            "indexReverseStackOps": 392,
+            "indexReverseStackElements": 4604,
+            "indexBuildStackOps": 772,
+            "indexBuildStackElements": 8820
+          }
+        },
+        {
+          "stage": "full",
+          "program": "parseProfile",
+          "handler": "parse",
+          "includes": "accepted on parse handler: scanner + parser + index, full output",
+          "outputShape": "tokens, events, index, diagnostic and parse fields",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            57.843,
+            58.63,
+            60.661,
+            58.507,
+            62.152
+          ],
+          "medianMs": 58.63,
+          "minMs": 57.843,
+          "maxMs": 62.152,
+          "fuel": 510133,
+          "allocations": 13191,
+          "maxCallDepthReached": 5,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            54.271,
+            54.33,
+            54.104,
+            54.768,
+            54.435
+          ],
+          "evaluationMedianMs": 54.33,
+          "evaluationMinMs": 54.104,
+          "evaluationMaxMs": 54.768,
+          "evaluationFuel": 504684,
+          "evaluationAllocations": 13191,
+          "evaluationMaxCallDepthReached": 5,
+          "boundaryConversionEstimateMs": 4.3,
+          "boundaryConversionFuelEstimate": 5449,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.163,
+              0.154,
+              0.154,
+              0.152,
+              0.157
+            ],
+            "jsonStringifyMedianMs": 0.154,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.033,
+              0.032,
+              0.023,
+              0.026,
+              0.029
+            ],
+            "utf8EncodeMedianMs": 0.029,
+            "totalMedianMs": 0.183,
+            "outputBytes": 61119,
+            "jsonChars": 61119
+          },
+          "outputBytes": 61119,
+          "shape": {
+            "keys": [
+              "diagnostic",
+              "events",
+              "index",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 100,
+            "events": 493,
+            "hasEvents": true,
+            "nodes": 196,
+            "resolution": null
+          },
+          "peakMemoryKiB": 173388,
+          "verification": {
+            "acceptedDriverMatch": true,
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "diagnosticMatchFull": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true
+          },
+          "noopMedianMs": 0.018,
+          "noopSamplesMs": [
+            0.018,
+            0.015,
+            0.014,
+            0.018,
+            0.036
+          ],
+          "evaluationWorkEstimateMs": 54.312,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 1405,
+            "pendingListElements": 33740,
+            "indexReverseStackOps": 392,
+            "indexReverseStackElements": 4604,
+            "indexBuildStackOps": 772,
+            "indexBuildStackElements": 8820
+          }
+        },
+        {
+          "stage": "resolve",
+          "program": "resolveProfile",
+          "handler": "resolve",
+          "includes": "accepted on resolve handler: tokenize + parse + index + buildres (resolution runs separately)",
+          "outputShape": "raw resolver state B (scopes, decls, refs, errs, totals, valid)",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            74.119,
+            72.222,
+            72.128,
+            71.274,
+            71.47
+          ],
+          "medianMs": 72.128,
+          "minMs": 71.274,
+          "maxMs": 74.119,
+          "fuel": 641027,
+          "allocations": 19590,
+          "maxCallDepthReached": 9,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            71.469,
+            71.301,
+            71.591,
+            71.192,
+            71.42
+          ],
+          "evaluationMedianMs": 71.42,
+          "evaluationMinMs": 71.192,
+          "evaluationMaxMs": 71.591,
+          "evaluationFuel": 640439,
+          "evaluationAllocations": 19590,
+          "evaluationMaxCallDepthReached": 9,
+          "boundaryConversionEstimateMs": 0.708,
+          "boundaryConversionFuelEstimate": 588,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.031,
+              0.028,
+              0.027,
+              0.027,
+              0.035
+            ],
+            "jsonStringifyMedianMs": 0.028,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.005,
+              0.002,
+              0.002,
+              0.042,
+              0.002
+            ],
+            "utf8EncodeMedianMs": 0.002,
+            "totalMedianMs": 0.03,
+            "outputBytes": 5251,
+            "jsonChars": 5251
+          },
+          "outputBytes": 5251,
+          "shape": {
+            "keys": [
+              "decls",
+              "errs",
+              "refs",
+              "scopes",
+              "to",
+              "va"
+            ],
+            "tokens": null,
+            "events": null,
+            "hasEvents": false,
+            "nodes": null,
+            "resolution": {
+              "valid": false,
+              "references": 24,
+              "errors": 4
+            }
+          },
+          "peakMemoryKiB": 254436,
+          "verification": {
+            "acceptedDriverMatch": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true,
+            "resolutionValid": false,
+            "resolutionReferences": 24,
+            "resolutionErrors": 4
+          },
+          "noopMedianMs": 0.013,
+          "noopSamplesMs": [
+            0.017,
+            0.014,
+            0.012,
+            0.013,
+            0.012
+          ],
+          "evaluationWorkEstimateMs": 71.407,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 1405,
+            "pendingListElements": 33740,
+            "indexReverseStackOps": 392,
+            "indexReverseStackElements": 4604,
+            "indexBuildStackOps": 772,
+            "indexBuildStackElements": 8820
+          }
+        }
+      ],
+      "instrumentation": {
+        "method": "isolated in-memory profiler copy; counters excluded from timed runs",
+        "verification": {
+          "ok": true,
+          "checks": [
+            {
+              "check": "scan tokens",
+              "ok": true,
+              "detail": "101 vs 101"
+            },
+            {
+              "check": "scan copies zero",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "parse tokens",
+              "ok": true,
+              "detail": "101 vs 101"
+            },
+            {
+              "check": "parse events",
+              "ok": true,
+              "detail": "493 vs 493"
+            },
+            {
+              "check": "parse index copies zero",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index tokens",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index events",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index nodes",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index ok",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve tokens",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve events",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve nodes",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve references",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve errors",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve valid",
+              "ok": true,
+              "detail": ""
+            }
+          ]
+        },
+        "resolution": {
+          "references": 24,
+          "errors": 4,
+          "valid": false
+        }
+      },
+      "verification": {
+        "full": {
+          "acceptedDriverMatch": true,
+          "tokensMatchFull": true,
+          "eventsMatchFull": true,
+          "indexMatchFull": true,
+          "parseDecisionMatchFull": true,
+          "diagnosticMatchFull": true,
+          "fuelMatchAccepted": true,
+          "allocationsMatchAccepted": true
+        },
+        "stages": {
+          "scan": {
+            "tokensMatchFull": true
+          },
+          "parse": {
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "parseDecisionMatchFull": true
+          },
+          "index-no-events": {
+            "tokensMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "eventsOmitted": true
+          },
+          "full": {
+            "acceptedDriverMatch": true,
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "diagnosticMatchFull": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true
+          },
+          "resolve": {
+            "acceptedDriverMatch": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true,
+            "resolutionValid": false,
+            "resolutionReferences": 24,
+            "resolutionErrors": 4
+          }
+        }
+      }
+    },
+    {
+      "id": "repeat-8",
+      "kind": "repeat-declarations",
+      "declarations": 8,
+      "description": "8 repeated declarations reusing scaling.mjs repeatedSource(8)",
+      "generator": "examples/plusplus/self/scaling.mjs repeatedSource(8)",
+      "bytes": 432,
+      "sha256": "86387e575a6286cbc6e1befd81864d8119bd9d5599ba1c8cce395c944e0a5791",
+      "tokens": 200,
+      "events": 985,
+      "nodes": 392,
+      "measurements": [
+        {
+          "stage": "scan",
+          "program": "parseProfile",
+          "handler": "profile_scan",
+          "includes": "scanner/tokenizer only",
+          "outputShape": "tokens",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            12.725,
+            12.439,
+            14.584,
+            12.386,
+            12.608
+          ],
+          "medianMs": 12.608,
+          "minMs": 12.386,
+          "maxMs": 14.584,
+          "fuel": 66947,
+          "allocations": 3300,
+          "maxCallDepthReached": 4,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            11.864,
+            11.903,
+            10.465,
+            12.428,
+            10.839
+          ],
+          "evaluationMedianMs": 11.864,
+          "evaluationMinMs": 10.465,
+          "evaluationMaxMs": 12.428,
+          "evaluationFuel": 64936,
+          "evaluationAllocations": 3300,
+          "evaluationMaxCallDepthReached": 4,
+          "boundaryConversionEstimateMs": 0.744,
+          "boundaryConversionFuelEstimate": 2011,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.062,
+              0.061,
+              0.062,
+              0.064,
+              0.061
+            ],
+            "jsonStringifyMedianMs": 0.062,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.01,
+              0.026,
+              0.01,
+              0.012,
+              0.009
+            ],
+            "utf8EncodeMedianMs": 0.01,
+            "totalMedianMs": 0.072,
+            "outputBytes": 22407,
+            "jsonChars": 22407
+          },
+          "outputBytes": 22407,
+          "shape": {
+            "keys": [
+              "tokens"
+            ],
+            "tokens": 200,
+            "events": null,
+            "hasEvents": false,
+            "nodes": null,
+            "resolution": null
+          },
+          "peakMemoryKiB": 172924,
+          "verification": {
+            "tokensMatchFull": true
+          },
+          "noopMedianMs": 0.02,
+          "noopSamplesMs": [
+            0.02,
+            0.031,
+            0.02,
+            0.016,
+            0.016
+          ],
+          "evaluationWorkEstimateMs": 11.844,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 0,
+            "pendingListElements": 0,
+            "indexReverseStackOps": 0,
+            "indexReverseStackElements": 0,
+            "indexBuildStackOps": 0,
+            "indexBuildStackElements": 0
+          }
+        },
+        {
+          "stage": "parse",
+          "program": "parseProfile",
+          "handler": "profile_parse",
+          "includes": "scanner + parser, tokens + events, no index",
+          "outputShape": "tokens, events, parse decision/offset",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            82.54,
+            82.57,
+            83.174,
+            82.934,
+            82.346
+          ],
+          "medianMs": 82.57,
+          "minMs": 82.346,
+          "maxMs": 83.174,
+          "fuel": 778572,
+          "allocations": 16696,
+          "maxCallDepthReached": 5,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            78.738,
+            77.704,
+            78.07,
+            79.396,
+            78.272
+          ],
+          "evaluationMedianMs": 78.272,
+          "evaluationMinMs": 77.704,
+          "evaluationMaxMs": 79.396,
+          "evaluationFuel": 773602,
+          "evaluationAllocations": 16696,
+          "evaluationMaxCallDepthReached": 5,
+          "boundaryConversionEstimateMs": 4.298,
+          "boundaryConversionFuelEstimate": 4970,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.142,
+              0.148,
+              0.141,
+              0.14,
+              0.142
+            ],
+            "jsonStringifyMedianMs": 0.142,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.02,
+              0.02,
+              0.019,
+              0.02,
+              0.02
+            ],
+            "utf8EncodeMedianMs": 0.02,
+            "totalMedianMs": 0.162,
+            "outputBytes": 50667,
+            "jsonChars": 50667
+          },
+          "outputBytes": 50667,
+          "shape": {
+            "keys": [
+              "events",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 200,
+            "events": 985,
+            "hasEvents": true,
+            "nodes": null,
+            "resolution": null
+          },
+          "peakMemoryKiB": 173628,
+          "verification": {
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "parseDecisionMatchFull": true
+          },
+          "noopMedianMs": 0.02,
+          "noopSamplesMs": [
+            0.02,
+            0.031,
+            0.02,
+            0.016,
+            0.016
+          ],
+          "evaluationWorkEstimateMs": 78.252,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 2801,
+            "pendingListElements": 67464,
+            "indexReverseStackOps": 0,
+            "indexReverseStackElements": 0,
+            "indexBuildStackOps": 0,
+            "indexBuildStackElements": 0
+          }
+        },
+        {
+          "stage": "index-no-events",
+          "program": "parseProfile",
+          "handler": "profile_index",
+          "includes": "scanner + parser + index build, events omitted from returned state",
+          "outputShape": "tokens, index, parse decision/offset (no events field)",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            113.906,
+            114.547,
+            125.677,
+            118.031,
+            125.124
+          ],
+          "medianMs": 118.031,
+          "minMs": 113.906,
+          "maxMs": 125.677,
+          "fuel": 1014823,
+          "allocations": 26298,
+          "maxCallDepthReached": 5,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            109.007,
+            108.012,
+            116.01,
+            113.023,
+            110.189
+          ],
+          "evaluationMedianMs": 110.189,
+          "evaluationMinMs": 108.012,
+          "evaluationMaxMs": 116.01,
+          "evaluationFuel": 1006922,
+          "evaluationAllocations": 26298,
+          "evaluationMaxCallDepthReached": 5,
+          "boundaryConversionEstimateMs": 7.842,
+          "boundaryConversionFuelEstimate": 7901,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.227,
+              0.227,
+              0.226,
+              0.228,
+              0.233
+            ],
+            "jsonStringifyMedianMs": 0.227,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.035,
+              0.035,
+              0.035,
+              0.035,
+              0.033
+            ],
+            "utf8EncodeMedianMs": 0.035,
+            "totalMedianMs": 0.262,
+            "outputBytes": 95472,
+            "jsonChars": 95472
+          },
+          "outputBytes": 95472,
+          "shape": {
+            "keys": [
+              "index",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 200,
+            "events": null,
+            "hasEvents": false,
+            "nodes": 392,
+            "resolution": null
+          },
+          "peakMemoryKiB": 176708,
+          "verification": {
+            "tokensMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "eventsOmitted": true
+          },
+          "noopMedianMs": 0.02,
+          "noopSamplesMs": [
+            0.02,
+            0.031,
+            0.02,
+            0.016,
+            0.016
+          ],
+          "evaluationWorkEstimateMs": 110.169,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 2801,
+            "pendingListElements": 67464,
+            "indexReverseStackOps": 784,
+            "indexReverseStackElements": 9208,
+            "indexBuildStackOps": 1544,
+            "indexBuildStackElements": 17640
+          }
+        },
+        {
+          "stage": "full",
+          "program": "parseProfile",
+          "handler": "parse",
+          "includes": "accepted on parse handler: scanner + parser + index, full output",
+          "outputShape": "tokens, events, index, diagnostic and parse fields",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            116.668,
+            116.984,
+            120.044,
+            129.207,
+            120.229
+          ],
+          "medianMs": 120.044,
+          "minMs": 116.668,
+          "maxMs": 129.207,
+          "fuel": 1017833,
+          "allocations": 26299,
+          "maxCallDepthReached": 5,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            110.256,
+            107.496,
+            109.704,
+            110.011,
+            109.601
+          ],
+          "evaluationMedianMs": 109.704,
+          "evaluationMinMs": 107.496,
+          "evaluationMaxMs": 110.256,
+          "evaluationFuel": 1006968,
+          "evaluationAllocations": 26299,
+          "evaluationMaxCallDepthReached": 5,
+          "boundaryConversionEstimateMs": 10.34,
+          "boundaryConversionFuelEstimate": 10865,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.31,
+              0.315,
+              0.314,
+              0.32,
+              0.321
+            ],
+            "jsonStringifyMedianMs": 0.315,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.042,
+              0.042,
+              0.041,
+              0.044,
+              0.045
+            ],
+            "utf8EncodeMedianMs": 0.042,
+            "totalMedianMs": 0.357,
+            "outputBytes": 123799,
+            "jsonChars": 123799
+          },
+          "outputBytes": 123799,
+          "shape": {
+            "keys": [
+              "diagnostic",
+              "events",
+              "index",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 200,
+            "events": 985,
+            "hasEvents": true,
+            "nodes": 392,
+            "resolution": null
+          },
+          "peakMemoryKiB": 176612,
+          "verification": {
+            "acceptedDriverMatch": true,
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "diagnosticMatchFull": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true
+          },
+          "noopMedianMs": 0.02,
+          "noopSamplesMs": [
+            0.02,
+            0.031,
+            0.02,
+            0.016,
+            0.016
+          ],
+          "evaluationWorkEstimateMs": 109.684,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 2801,
+            "pendingListElements": 67464,
+            "indexReverseStackOps": 784,
+            "indexReverseStackElements": 9208,
+            "indexBuildStackOps": 1544,
+            "indexBuildStackElements": 17640
+          }
+        },
+        {
+          "stage": "resolve",
+          "program": "resolveProfile",
+          "handler": "resolve",
+          "includes": "accepted on resolve handler: tokenize + parse + index + buildres (resolution runs separately)",
+          "outputShape": "raw resolver state B (scopes, decls, refs, errs, totals, valid)",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            145.173,
+            144.991,
+            146.19,
+            144.866,
+            144.804
+          ],
+          "medianMs": 144.991,
+          "minMs": 144.804,
+          "maxMs": 146.19,
+          "fuel": 1286315,
+          "allocations": 39362,
+          "maxCallDepthReached": 9,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            143.618,
+            144.609,
+            144.782,
+            143.344,
+            148.418
+          ],
+          "evaluationMedianMs": 144.609,
+          "evaluationMinMs": 143.344,
+          "evaluationMaxMs": 148.418,
+          "evaluationFuel": 1285163,
+          "evaluationAllocations": 39362,
+          "evaluationMaxCallDepthReached": 9,
+          "boundaryConversionEstimateMs": 0.382,
+          "boundaryConversionFuelEstimate": 1152,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.035,
+              0.035,
+              0.034,
+              0.034,
+              0.035
+            ],
+            "jsonStringifyMedianMs": 0.035,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.005,
+              0.005,
+              0.005,
+              0.034,
+              0.005
+            ],
+            "utf8EncodeMedianMs": 0.005,
+            "totalMedianMs": 0.04,
+            "outputBytes": 10560,
+            "jsonChars": 10560
+          },
+          "outputBytes": 10560,
+          "shape": {
+            "keys": [
+              "decls",
+              "errs",
+              "refs",
+              "scopes",
+              "to",
+              "va"
+            ],
+            "tokens": null,
+            "events": null,
+            "hasEvents": false,
+            "nodes": null,
+            "resolution": {
+              "valid": false,
+              "references": 48,
+              "errors": 8
+            }
+          },
+          "peakMemoryKiB": 256112,
+          "verification": {
+            "acceptedDriverMatch": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true,
+            "resolutionValid": false,
+            "resolutionReferences": 48,
+            "resolutionErrors": 8
+          },
+          "noopMedianMs": 0.019,
+          "noopSamplesMs": [
+            0.021,
+            0.019,
+            0.064,
+            0.014,
+            0.014
+          ],
+          "evaluationWorkEstimateMs": 144.59,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 2801,
+            "pendingListElements": 67464,
+            "indexReverseStackOps": 784,
+            "indexReverseStackElements": 9208,
+            "indexBuildStackOps": 1544,
+            "indexBuildStackElements": 17640
+          }
+        }
+      ],
+      "instrumentation": {
+        "method": "isolated in-memory profiler copy; counters excluded from timed runs",
+        "verification": {
+          "ok": true,
+          "checks": [
+            {
+              "check": "scan tokens",
+              "ok": true,
+              "detail": "201 vs 201"
+            },
+            {
+              "check": "scan copies zero",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "parse tokens",
+              "ok": true,
+              "detail": "201 vs 201"
+            },
+            {
+              "check": "parse events",
+              "ok": true,
+              "detail": "985 vs 985"
+            },
+            {
+              "check": "parse index copies zero",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index tokens",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index events",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index nodes",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index ok",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve tokens",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve events",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve nodes",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve references",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve errors",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve valid",
+              "ok": true,
+              "detail": ""
+            }
+          ]
+        },
+        "resolution": {
+          "references": 48,
+          "errors": 8,
+          "valid": false
+        }
+      },
+      "verification": {
+        "full": {
+          "acceptedDriverMatch": true,
+          "tokensMatchFull": true,
+          "eventsMatchFull": true,
+          "indexMatchFull": true,
+          "parseDecisionMatchFull": true,
+          "diagnosticMatchFull": true,
+          "fuelMatchAccepted": true,
+          "allocationsMatchAccepted": true
+        },
+        "stages": {
+          "scan": {
+            "tokensMatchFull": true
+          },
+          "parse": {
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "parseDecisionMatchFull": true
+          },
+          "index-no-events": {
+            "tokensMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "eventsOmitted": true
+          },
+          "full": {
+            "acceptedDriverMatch": true,
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "diagnosticMatchFull": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true
+          },
+          "resolve": {
+            "acceptedDriverMatch": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true,
+            "resolutionValid": false,
+            "resolutionReferences": 48,
+            "resolutionErrors": 8
+          }
+        }
+      }
+    },
+    {
+      "id": "repeat-16",
+      "kind": "repeat-declarations",
+      "declarations": 16,
+      "description": "16 repeated declarations reusing scaling.mjs repeatedSource(16)",
+      "generator": "examples/plusplus/self/scaling.mjs repeatedSource(16)",
+      "bytes": 882,
+      "sha256": "69cb07a0271800cbf19e2eb8fa459a78cf0dd2bd8aeff9d8b1e119f27f36e026",
+      "tokens": 400,
+      "events": 1969,
+      "nodes": 784,
+      "measurements": [
+        {
+          "stage": "scan",
+          "program": "parseProfile",
+          "handler": "profile_scan",
+          "includes": "scanner/tokenizer only",
+          "outputShape": "tokens",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            25.418,
+            25.373,
+            26.036,
+            25.528,
+            29.043
+          ],
+          "medianMs": 25.528,
+          "minMs": 25.373,
+          "maxMs": 29.043,
+          "fuel": 134865,
+          "allocations": 6678,
+          "maxCallDepthReached": 4,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            25.017,
+            23.479,
+            24.171,
+            22.83,
+            23.567
+          ],
+          "evaluationMedianMs": 23.567,
+          "evaluationMinMs": 22.83,
+          "evaluationMaxMs": 25.017,
+          "evaluationFuel": 130854,
+          "evaluationAllocations": 6678,
+          "evaluationMaxCallDepthReached": 4,
+          "boundaryConversionEstimateMs": 1.961,
+          "boundaryConversionFuelEstimate": 4011,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.125,
+              0.126,
+              0.12,
+              0.121,
+              0.119
+            ],
+            "jsonStringifyMedianMs": 0.121,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.019,
+              0.017,
+              0.018,
+              0.017,
+              0.017
+            ],
+            "utf8EncodeMedianMs": 0.017,
+            "totalMedianMs": 0.138,
+            "outputBytes": 44987,
+            "jsonChars": 44987
+          },
+          "outputBytes": 44987,
+          "shape": {
+            "keys": [
+              "tokens"
+            ],
+            "tokens": 400,
+            "events": null,
+            "hasEvents": false,
+            "nodes": null,
+            "resolution": null
+          },
+          "peakMemoryKiB": 173444,
+          "verification": {
+            "tokensMatchFull": true
+          },
+          "noopMedianMs": 0.015,
+          "noopSamplesMs": [
+            0.019,
+            0.017,
+            0.015,
+            0.015,
+            0.015
+          ],
+          "evaluationWorkEstimateMs": 23.552,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 0,
+            "pendingListElements": 0,
+            "indexReverseStackOps": 0,
+            "indexReverseStackElements": 0,
+            "indexBuildStackOps": 0,
+            "indexBuildStackElements": 0
+          }
+        },
+        {
+          "stage": "parse",
+          "program": "parseProfile",
+          "handler": "profile_parse",
+          "includes": "scanner + parser, tokens + events, no index",
+          "outputShape": "tokens, events, parse decision/offset",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            165.532,
+            192.493,
+            175.46,
+            162.824,
+            165.664
+          ],
+          "medianMs": 165.664,
+          "minMs": 162.824,
+          "maxMs": 192.493,
+          "fuel": 1556114,
+          "allocations": 33418,
+          "maxCallDepthReached": 5,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            155.582,
+            157.293,
+            173.526,
+            160.388,
+            157.059
+          ],
+          "evaluationMedianMs": 157.293,
+          "evaluationMinMs": 155.582,
+          "evaluationMaxMs": 173.526,
+          "evaluationFuel": 1546192,
+          "evaluationAllocations": 33418,
+          "evaluationMaxCallDepthReached": 5,
+          "boundaryConversionEstimateMs": 8.371,
+          "boundaryConversionFuelEstimate": 9922,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.285,
+              0.283,
+              0.284,
+              0.284,
+              0.29
+            ],
+            "jsonStringifyMedianMs": 0.284,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.038,
+              0.035,
+              0.035,
+              0.035,
+              0.034
+            ],
+            "utf8EncodeMedianMs": 0.035,
+            "totalMedianMs": 0.319,
+            "outputBytes": 101935,
+            "jsonChars": 101935
+          },
+          "outputBytes": 101935,
+          "shape": {
+            "keys": [
+              "events",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 400,
+            "events": 1969,
+            "hasEvents": true,
+            "nodes": null,
+            "resolution": null
+          },
+          "peakMemoryKiB": 173684,
+          "verification": {
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "parseDecisionMatchFull": true
+          },
+          "noopMedianMs": 0.015,
+          "noopSamplesMs": [
+            0.019,
+            0.017,
+            0.015,
+            0.015,
+            0.015
+          ],
+          "evaluationWorkEstimateMs": 157.278,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 5593,
+            "pendingListElements": 134912,
+            "indexReverseStackOps": 0,
+            "indexReverseStackElements": 0,
+            "indexBuildStackOps": 0,
+            "indexBuildStackElements": 0
+          }
+        },
+        {
+          "stage": "index-no-events",
+          "program": "parseProfile",
+          "handler": "profile_index",
+          "includes": "scanner + parser + index build, events omitted from returned state",
+          "outputShape": "tokens, index, parse decision/offset (no events field)",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            232.067,
+            231.318,
+            228.051,
+            235.828,
+            228.861
+          ],
+          "medianMs": 231.318,
+          "minMs": 228.051,
+          "maxMs": 235.828,
+          "fuel": 2028405,
+          "allocations": 52604,
+          "maxCallDepthReached": 5,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            217.085,
+            216.323,
+            216.186,
+            215.069,
+            216.902
+          ],
+          "evaluationMedianMs": 216.323,
+          "evaluationMinMs": 215.069,
+          "evaluationMaxMs": 217.085,
+          "evaluationFuel": 2012624,
+          "evaluationAllocations": 52604,
+          "evaluationMaxCallDepthReached": 5,
+          "boundaryConversionEstimateMs": 14.995,
+          "boundaryConversionFuelEstimate": 15781,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.49,
+              0.488,
+              0.486,
+              0.492,
+              0.486
+            ],
+            "jsonStringifyMedianMs": 0.488,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.074,
+              0.073,
+              0.069,
+              0.08,
+              0.08
+            ],
+            "utf8EncodeMedianMs": 0.074,
+            "totalMedianMs": 0.562,
+            "outputBytes": 192192,
+            "jsonChars": 192192
+          },
+          "outputBytes": 192192,
+          "shape": {
+            "keys": [
+              "index",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 400,
+            "events": null,
+            "hasEvents": false,
+            "nodes": 784,
+            "resolution": null
+          },
+          "peakMemoryKiB": 175708,
+          "verification": {
+            "tokensMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "eventsOmitted": true
+          },
+          "noopMedianMs": 0.015,
+          "noopSamplesMs": [
+            0.019,
+            0.017,
+            0.015,
+            0.015,
+            0.015
+          ],
+          "evaluationWorkEstimateMs": 216.308,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 5593,
+            "pendingListElements": 134912,
+            "indexReverseStackOps": 1568,
+            "indexReverseStackElements": 18416,
+            "indexBuildStackOps": 3088,
+            "indexBuildStackElements": 35280
+          }
+        },
+        {
+          "stage": "full",
+          "program": "parseProfile",
+          "handler": "parse",
+          "includes": "accepted on parse handler: scanner + parser + index, full output",
+          "outputShape": "tokens, events, index, diagnostic and parse fields",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            238.286,
+            279.288,
+            235.8,
+            237.975,
+            245.697
+          ],
+          "medianMs": 238.286,
+          "minMs": 235.8,
+          "maxMs": 279.288,
+          "fuel": 2034367,
+          "allocations": 52605,
+          "maxCallDepthReached": 5,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            219.639,
+            221.049,
+            239.208,
+            218.294,
+            219.718
+          ],
+          "evaluationMedianMs": 219.718,
+          "evaluationMinMs": 218.294,
+          "evaluationMaxMs": 239.208,
+          "evaluationFuel": 2012670,
+          "evaluationAllocations": 52605,
+          "evaluationMaxCallDepthReached": 5,
+          "boundaryConversionEstimateMs": 18.568,
+          "boundaryConversionFuelEstimate": 21697,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.659,
+              0.655,
+              0.713,
+              0.663,
+              0.663
+            ],
+            "jsonStringifyMedianMs": 0.663,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.093,
+              0.091,
+              0.083,
+              0.082,
+              0.088
+            ],
+            "utf8EncodeMedianMs": 0.088,
+            "totalMedianMs": 0.751,
+            "outputBytes": 249207,
+            "jsonChars": 249207
+          },
+          "outputBytes": 249207,
+          "shape": {
+            "keys": [
+              "diagnostic",
+              "events",
+              "index",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 400,
+            "events": 1969,
+            "hasEvents": true,
+            "nodes": 784,
+            "resolution": null
+          },
+          "peakMemoryKiB": 175976,
+          "verification": {
+            "acceptedDriverMatch": true,
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "diagnosticMatchFull": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true
+          },
+          "noopMedianMs": 0.015,
+          "noopSamplesMs": [
+            0.019,
+            0.017,
+            0.015,
+            0.015,
+            0.015
+          ],
+          "evaluationWorkEstimateMs": 219.703,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 5593,
+            "pendingListElements": 134912,
+            "indexReverseStackOps": 1568,
+            "indexReverseStackElements": 18416,
+            "indexBuildStackOps": 3088,
+            "indexBuildStackElements": 35280
+          }
+        },
+        {
+          "stage": "resolve",
+          "program": "resolveProfile",
+          "handler": "resolve",
+          "includes": "accepted on resolve handler: tokenize + parse + index + buildres (resolution runs separately)",
+          "outputShape": "raw resolver state B (scopes, decls, refs, errs, totals, valid)",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            290.209,
+            293.433,
+            289.443,
+            299.849,
+            295.44
+          ],
+          "medianMs": 293.433,
+          "minMs": 289.443,
+          "maxMs": 299.849,
+          "fuel": 2598761,
+          "allocations": 79956,
+          "maxCallDepthReached": 9,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            288.308,
+            293.54,
+            286.922,
+            286.796,
+            288.699
+          ],
+          "evaluationMedianMs": 288.308,
+          "evaluationMinMs": 286.796,
+          "evaluationMaxMs": 293.54,
+          "evaluationFuel": 2596481,
+          "evaluationAllocations": 79956,
+          "evaluationMaxCallDepthReached": 9,
+          "boundaryConversionEstimateMs": 5.125,
+          "boundaryConversionFuelEstimate": 2280,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.067,
+              0.066,
+              0.066,
+              0.065,
+              0.066
+            ],
+            "jsonStringifyMedianMs": 0.066,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.02,
+              0.008,
+              0.008,
+              0.011,
+              0.008
+            ],
+            "utf8EncodeMedianMs": 0.008,
+            "totalMedianMs": 0.074,
+            "outputBytes": 21192,
+            "jsonChars": 21192
+          },
+          "outputBytes": 21192,
+          "shape": {
+            "keys": [
+              "decls",
+              "errs",
+              "refs",
+              "scopes",
+              "to",
+              "va"
+            ],
+            "tokens": null,
+            "events": null,
+            "hasEvents": false,
+            "nodes": null,
+            "resolution": {
+              "valid": false,
+              "references": 96,
+              "errors": 16
+            }
+          },
+          "peakMemoryKiB": 258480,
+          "verification": {
+            "acceptedDriverMatch": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true,
+            "resolutionValid": false,
+            "resolutionReferences": 96,
+            "resolutionErrors": 16
+          },
+          "noopMedianMs": 0.022,
+          "noopSamplesMs": [
+            0.058,
+            0.023,
+            0.021,
+            0.022,
+            0.021
+          ],
+          "evaluationWorkEstimateMs": 288.286,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 5593,
+            "pendingListElements": 134912,
+            "indexReverseStackOps": 1568,
+            "indexReverseStackElements": 18416,
+            "indexBuildStackOps": 3088,
+            "indexBuildStackElements": 35280
+          }
+        }
+      ],
+      "instrumentation": {
+        "method": "isolated in-memory profiler copy; counters excluded from timed runs",
+        "verification": {
+          "ok": true,
+          "checks": [
+            {
+              "check": "scan tokens",
+              "ok": true,
+              "detail": "401 vs 401"
+            },
+            {
+              "check": "scan copies zero",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "parse tokens",
+              "ok": true,
+              "detail": "401 vs 401"
+            },
+            {
+              "check": "parse events",
+              "ok": true,
+              "detail": "1969 vs 1969"
+            },
+            {
+              "check": "parse index copies zero",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index tokens",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index events",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index nodes",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index ok",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve tokens",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve events",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve nodes",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve references",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve errors",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve valid",
+              "ok": true,
+              "detail": ""
+            }
+          ]
+        },
+        "resolution": {
+          "references": 96,
+          "errors": 16,
+          "valid": false
+        }
+      },
+      "verification": {
+        "full": {
+          "acceptedDriverMatch": true,
+          "tokensMatchFull": true,
+          "eventsMatchFull": true,
+          "indexMatchFull": true,
+          "parseDecisionMatchFull": true,
+          "diagnosticMatchFull": true,
+          "fuelMatchAccepted": true,
+          "allocationsMatchAccepted": true
+        },
+        "stages": {
+          "scan": {
+            "tokensMatchFull": true
+          },
+          "parse": {
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "parseDecisionMatchFull": true
+          },
+          "index-no-events": {
+            "tokensMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "eventsOmitted": true
+          },
+          "full": {
+            "acceptedDriverMatch": true,
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "diagnosticMatchFull": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true
+          },
+          "resolve": {
+            "acceptedDriverMatch": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true,
+            "resolutionValid": false,
+            "resolutionReferences": 96,
+            "resolutionErrors": 16
+          }
+        }
+      }
+    },
+    {
+      "id": "repeat-32",
+      "kind": "repeat-declarations",
+      "declarations": 32,
+      "description": "32 repeated declarations reusing scaling.mjs repeatedSource(32)",
+      "generator": "examples/plusplus/self/scaling.mjs repeatedSource(32)",
+      "bytes": 1794,
+      "sha256": "951fa8bd917743cee8c1c9f004aac42660fecd11f61a86f5bfa086ff4edd8332",
+      "tokens": 800,
+      "events": 3937,
+      "nodes": 1568,
+      "measurements": [
+        {
+          "stage": "scan",
+          "program": "parseProfile",
+          "handler": "profile_scan",
+          "includes": "scanner/tokenizer only",
+          "outputShape": "tokens",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            55.345,
+            51.643,
+            51.461,
+            51.192,
+            50.991
+          ],
+          "medianMs": 51.461,
+          "minMs": 50.991,
+          "maxMs": 55.345,
+          "fuel": 271457,
+          "allocations": 13494,
+          "maxCallDepthReached": 4,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            45.02,
+            45.429,
+            43.95,
+            44.177,
+            44.42
+          ],
+          "evaluationMedianMs": 44.42,
+          "evaluationMinMs": 43.95,
+          "evaluationMaxMs": 45.429,
+          "evaluationFuel": 263446,
+          "evaluationAllocations": 13494,
+          "evaluationMaxCallDepthReached": 4,
+          "boundaryConversionEstimateMs": 7.041,
+          "boundaryConversionFuelEstimate": 8011,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.248,
+              0.249,
+              0.247,
+              0.247,
+              0.252
+            ],
+            "jsonStringifyMedianMs": 0.248,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.035,
+              0.034,
+              0.034,
+              0.033,
+              0.04
+            ],
+            "utf8EncodeMedianMs": 0.034,
+            "totalMedianMs": 0.282,
+            "outputBytes": 91746,
+            "jsonChars": 91746
+          },
+          "outputBytes": 91746,
+          "shape": {
+            "keys": [
+              "tokens"
+            ],
+            "tokens": 800,
+            "events": null,
+            "hasEvents": false,
+            "nodes": null,
+            "resolution": null
+          },
+          "peakMemoryKiB": 173748,
+          "verification": {
+            "tokensMatchFull": true
+          },
+          "noopMedianMs": 0.019,
+          "noopSamplesMs": [
+            0.024,
+            0.019,
+            0.019,
+            0.019,
+            0.019
+          ],
+          "evaluationWorkEstimateMs": 44.401,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 0,
+            "pendingListElements": 0,
+            "indexReverseStackOps": 0,
+            "indexReverseStackElements": 0,
+            "indexBuildStackOps": 0,
+            "indexBuildStackElements": 0
+          }
+        },
+        {
+          "stage": "parse",
+          "program": "parseProfile",
+          "handler": "profile_parse",
+          "includes": "scanner + parser, tokens + events, no index",
+          "outputShape": "tokens, events, parse decision/offset",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            331.969,
+            328.576,
+            328.018,
+            351.476,
+            342.751
+          ],
+          "medianMs": 331.969,
+          "minMs": 328.018,
+          "maxMs": 351.476,
+          "fuel": 3111954,
+          "allocations": 66922,
+          "maxCallDepthReached": 5,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            309.753,
+            321.427,
+            310.555,
+            309.168,
+            311.83
+          ],
+          "evaluationMedianMs": 310.555,
+          "evaluationMinMs": 309.168,
+          "evaluationMaxMs": 321.427,
+          "evaluationFuel": 3092128,
+          "evaluationAllocations": 66922,
+          "evaluationMaxCallDepthReached": 5,
+          "boundaryConversionEstimateMs": 21.414,
+          "boundaryConversionFuelEstimate": 19826,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.595,
+              0.593,
+              0.592,
+              0.646,
+              0.614
+            ],
+            "jsonStringifyMedianMs": 0.595,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.072,
+              0.079,
+              0.083,
+              0.078,
+              0.086
+            ],
+            "utf8EncodeMedianMs": 0.079,
+            "totalMedianMs": 0.674,
+            "outputBytes": 206071,
+            "jsonChars": 206071
+          },
+          "outputBytes": 206071,
+          "shape": {
+            "keys": [
+              "events",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 800,
+            "events": 3937,
+            "hasEvents": true,
+            "nodes": null,
+            "resolution": null
+          },
+          "peakMemoryKiB": 175076,
+          "verification": {
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "parseDecisionMatchFull": true
+          },
+          "noopMedianMs": 0.019,
+          "noopSamplesMs": [
+            0.024,
+            0.019,
+            0.019,
+            0.019,
+            0.019
+          ],
+          "evaluationWorkEstimateMs": 310.536,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 11177,
+            "pendingListElements": 269808,
+            "indexReverseStackOps": 0,
+            "indexReverseStackElements": 0,
+            "indexBuildStackOps": 0,
+            "indexBuildStackElements": 0
+          }
+        },
+        {
+          "stage": "index-no-events",
+          "program": "parseProfile",
+          "handler": "profile_index",
+          "includes": "scanner + parser + index build, events omitted from returned state",
+          "outputShape": "tokens, index, parse decision/offset (no events field)",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            458.651,
+            459.873,
+            461.895,
+            524.864,
+            474.747
+          ],
+          "medianMs": 461.895,
+          "minMs": 458.651,
+          "maxMs": 524.864,
+          "fuel": 4056325,
+          "allocations": 105276,
+          "maxCallDepthReached": 5,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            431.849,
+            431.367,
+            434.475,
+            432.212,
+            432.956
+          ],
+          "evaluationMedianMs": 432.212,
+          "evaluationMinMs": 431.367,
+          "evaluationMaxMs": 434.475,
+          "evaluationFuel": 4024784,
+          "evaluationAllocations": 105276,
+          "evaluationMaxCallDepthReached": 5,
+          "boundaryConversionEstimateMs": 29.683,
+          "boundaryConversionFuelEstimate": 31541,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.973,
+              1.026,
+              0.969,
+              0.977,
+              0.971
+            ],
+            "jsonStringifyMedianMs": 0.973,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.146,
+              0.145,
+              0.144,
+              0.143,
+              0.13
+            ],
+            "utf8EncodeMedianMs": 0.144,
+            "totalMedianMs": 1.117,
+            "outputBytes": 389819,
+            "jsonChars": 389819
+          },
+          "outputBytes": 389819,
+          "shape": {
+            "keys": [
+              "index",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 800,
+            "events": null,
+            "hasEvents": false,
+            "nodes": 1568,
+            "resolution": null
+          },
+          "peakMemoryKiB": 181312,
+          "verification": {
+            "tokensMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "eventsOmitted": true
+          },
+          "noopMedianMs": 0.019,
+          "noopSamplesMs": [
+            0.024,
+            0.019,
+            0.019,
+            0.019,
+            0.019
+          ],
+          "evaluationWorkEstimateMs": 432.193,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 11177,
+            "pendingListElements": 269808,
+            "indexReverseStackOps": 3136,
+            "indexReverseStackElements": 36832,
+            "indexBuildStackOps": 6176,
+            "indexBuildStackElements": 70560
+          }
+        },
+        {
+          "stage": "full",
+          "program": "parseProfile",
+          "handler": "parse",
+          "includes": "accepted on parse handler: scanner + parser + index, full output",
+          "outputShape": "tokens, events, index, diagnostic and parse fields",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            469.559,
+            466.796,
+            470.178,
+            467.604,
+            466.917
+          ],
+          "medianMs": 467.604,
+          "minMs": 466.796,
+          "maxMs": 470.178,
+          "fuel": 4068191,
+          "allocations": 105277,
+          "maxCallDepthReached": 5,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            432.014,
+            435.011,
+            435.865,
+            440.051,
+            443.017
+          ],
+          "evaluationMedianMs": 435.865,
+          "evaluationMinMs": 432.014,
+          "evaluationMaxMs": 443.017,
+          "evaluationFuel": 4024830,
+          "evaluationAllocations": 105277,
+          "evaluationMaxCallDepthReached": 5,
+          "boundaryConversionEstimateMs": 31.739,
+          "boundaryConversionFuelEstimate": 43361,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              1.372,
+              1.36,
+              1.34,
+              1.461,
+              1.386
+            ],
+            "jsonStringifyMedianMs": 1.372,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.172,
+              0.183,
+              0.168,
+              0.175,
+              0.164
+            ],
+            "utf8EncodeMedianMs": 0.172,
+            "totalMedianMs": 1.544,
+            "outputBytes": 504212,
+            "jsonChars": 504212
+          },
+          "outputBytes": 504212,
+          "shape": {
+            "keys": [
+              "diagnostic",
+              "events",
+              "index",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 800,
+            "events": 3937,
+            "hasEvents": true,
+            "nodes": 1568,
+            "resolution": null
+          },
+          "peakMemoryKiB": 179212,
+          "verification": {
+            "acceptedDriverMatch": true,
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "diagnosticMatchFull": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true
+          },
+          "noopMedianMs": 0.019,
+          "noopSamplesMs": [
+            0.024,
+            0.019,
+            0.019,
+            0.019,
+            0.019
+          ],
+          "evaluationWorkEstimateMs": 435.846,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 11177,
+            "pendingListElements": 269808,
+            "indexReverseStackOps": 3136,
+            "indexReverseStackElements": 36832,
+            "indexBuildStackOps": 6176,
+            "indexBuildStackElements": 70560
+          }
+        },
+        {
+          "stage": "resolve",
+          "program": "resolveProfile",
+          "handler": "resolve",
+          "includes": "accepted on resolve handler: tokenize + parse + index + buildres (resolution runs separately)",
+          "outputShape": "raw resolver state B (scopes, decls, refs, errs, totals, valid)",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            599.788,
+            588.756,
+            595.375,
+            596.684,
+            588.684
+          ],
+          "medianMs": 595.375,
+          "minMs": 588.684,
+          "maxMs": 599.788,
+          "fuel": 5307353,
+          "allocations": 165044,
+          "maxCallDepthReached": 9,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            583.65,
+            593.41,
+            604.855,
+            665.309,
+            623.954
+          ],
+          "evaluationMedianMs": 604.855,
+          "evaluationMinMs": 583.65,
+          "evaluationMaxMs": 665.309,
+          "evaluationFuel": 5302817,
+          "evaluationAllocations": 165044,
+          "evaluationMaxCallDepthReached": 9,
+          "boundaryConversionEstimateMs": 0,
+          "boundaryConversionFuelEstimate": 4536,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.135,
+              0.133,
+              0.132,
+              0.149,
+              0.146
+            ],
+            "jsonStringifyMedianMs": 0.135,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.02,
+              0.018,
+              0.018,
+              0.03,
+              0.021
+            ],
+            "utf8EncodeMedianMs": 0.02,
+            "totalMedianMs": 0.155,
+            "outputBytes": 43022,
+            "jsonChars": 43022
+          },
+          "outputBytes": 43022,
+          "shape": {
+            "keys": [
+              "decls",
+              "errs",
+              "refs",
+              "scopes",
+              "to",
+              "va"
+            ],
+            "tokens": null,
+            "events": null,
+            "hasEvents": false,
+            "nodes": null,
+            "resolution": {
+              "valid": false,
+              "references": 192,
+              "errors": 32
+            }
+          },
+          "peakMemoryKiB": 262404,
+          "verification": {
+            "acceptedDriverMatch": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true,
+            "resolutionValid": false,
+            "resolutionReferences": 192,
+            "resolutionErrors": 32
+          },
+          "noopMedianMs": 0.025,
+          "noopSamplesMs": [
+            0.027,
+            0.025,
+            0.025,
+            0.024,
+            0.035
+          ],
+          "evaluationWorkEstimateMs": 604.83,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 11177,
+            "pendingListElements": 269808,
+            "indexReverseStackOps": 3136,
+            "indexReverseStackElements": 36832,
+            "indexBuildStackOps": 6176,
+            "indexBuildStackElements": 70560
+          }
+        }
+      ],
+      "instrumentation": {
+        "method": "isolated in-memory profiler copy; counters excluded from timed runs",
+        "verification": {
+          "ok": true,
+          "checks": [
+            {
+              "check": "scan tokens",
+              "ok": true,
+              "detail": "801 vs 801"
+            },
+            {
+              "check": "scan copies zero",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "parse tokens",
+              "ok": true,
+              "detail": "801 vs 801"
+            },
+            {
+              "check": "parse events",
+              "ok": true,
+              "detail": "3937 vs 3937"
+            },
+            {
+              "check": "parse index copies zero",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index tokens",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index events",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index nodes",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index ok",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve tokens",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve events",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve nodes",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve references",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve errors",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve valid",
+              "ok": true,
+              "detail": ""
+            }
+          ]
+        },
+        "resolution": {
+          "references": 192,
+          "errors": 32,
+          "valid": false
+        }
+      },
+      "verification": {
+        "full": {
+          "acceptedDriverMatch": true,
+          "tokensMatchFull": true,
+          "eventsMatchFull": true,
+          "indexMatchFull": true,
+          "parseDecisionMatchFull": true,
+          "diagnosticMatchFull": true,
+          "fuelMatchAccepted": true,
+          "allocationsMatchAccepted": true
+        },
+        "stages": {
+          "scan": {
+            "tokensMatchFull": true
+          },
+          "parse": {
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "parseDecisionMatchFull": true
+          },
+          "index-no-events": {
+            "tokensMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "eventsOmitted": true
+          },
+          "full": {
+            "acceptedDriverMatch": true,
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "diagnosticMatchFull": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true
+          },
+          "resolve": {
+            "acceptedDriverMatch": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true,
+            "resolutionValid": false,
+            "resolutionReferences": 192,
+            "resolutionErrors": 32
+          }
+        }
+      }
+    },
+    {
+      "id": "equal-token-shallow",
+      "kind": "equal-token",
+      "pair": "equal-token-135",
+      "nesting": "shallow",
+      "description": "15 flat function declarations, 135 significant tokens",
+      "generator": "equalTokenShallowSource() in profile-fixtures.mjs",
+      "bytes": 295,
+      "sha256": "c461e6eb080236a49ffed016cbcd48ce72700904bd95af7cc3ddf860baf109f4",
+      "tokens": 135,
+      "events": 496,
+      "nodes": 180,
+      "measurements": [
+        {
+          "stage": "scan",
+          "program": "parseProfile",
+          "handler": "profile_scan",
+          "includes": "scanner/tokenizer only",
+          "outputShape": "tokens",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            8.187,
+            8.149,
+            8.028,
+            8.171,
+            8.185
+          ],
+          "medianMs": 8.171,
+          "minMs": 8.028,
+          "maxMs": 8.187,
+          "fuel": 44068,
+          "allocations": 2177,
+          "maxCallDepthReached": 4,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            7.446,
+            7.095,
+            6.903,
+            7.672,
+            6.877
+          ],
+          "evaluationMedianMs": 7.095,
+          "evaluationMinMs": 6.877,
+          "evaluationMaxMs": 7.672,
+          "evaluationFuel": 42707,
+          "evaluationAllocations": 2177,
+          "evaluationMaxCallDepthReached": 4,
+          "boundaryConversionEstimateMs": 1.076,
+          "boundaryConversionFuelEstimate": 1361,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.043,
+              0.041,
+              0.042,
+              0.04,
+              0.041
+            ],
+            "jsonStringifyMedianMs": 0.041,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.007,
+              0.006,
+              0.006,
+              0.008,
+              0.006
+            ],
+            "utf8EncodeMedianMs": 0.006,
+            "totalMedianMs": 0.047,
+            "outputBytes": 15079,
+            "jsonChars": 15079
+          },
+          "outputBytes": 15079,
+          "shape": {
+            "keys": [
+              "tokens"
+            ],
+            "tokens": 135,
+            "events": null,
+            "hasEvents": false,
+            "nodes": null,
+            "resolution": null
+          },
+          "peakMemoryKiB": 171600,
+          "verification": {
+            "tokensMatchFull": true
+          },
+          "noopMedianMs": 0.014,
+          "noopSamplesMs": [
+            0.018,
+            0.016,
+            0.014,
+            0.014,
+            0.014
+          ],
+          "evaluationWorkEstimateMs": 7.081,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 0,
+            "pendingListElements": 0,
+            "indexReverseStackOps": 0,
+            "indexReverseStackElements": 0,
+            "indexBuildStackOps": 0,
+            "indexBuildStackElements": 0
+          }
+        },
+        {
+          "stage": "parse",
+          "program": "parseProfile",
+          "handler": "profile_parse",
+          "includes": "scanner + parser, tokens + events, no index",
+          "outputShape": "tokens, events, parse decision/offset",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            43.138,
+            41.887,
+            45.54,
+            47.398,
+            47.547
+          ],
+          "medianMs": 45.54,
+          "minMs": 41.887,
+          "maxMs": 47.547,
+          "fuel": 381634,
+          "allocations": 9129,
+          "maxCallDepthReached": 4,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            46.846,
+            45.055,
+            52.041,
+            54.548,
+            41.757
+          ],
+          "evaluationMedianMs": 46.846,
+          "evaluationMinMs": 41.757,
+          "evaluationMaxMs": 54.548,
+          "evaluationFuel": 378781,
+          "evaluationAllocations": 9129,
+          "evaluationMaxCallDepthReached": 4,
+          "boundaryConversionEstimateMs": 0,
+          "boundaryConversionFuelEstimate": 2853,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.082,
+              0.081,
+              0.081,
+              0.081,
+              0.081
+            ],
+            "jsonStringifyMedianMs": 0.081,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.011,
+              0.014,
+              0.011,
+              0.013,
+              0.011
+            ],
+            "utf8EncodeMedianMs": 0.011,
+            "totalMedianMs": 0.092,
+            "outputBytes": 29125,
+            "jsonChars": 29125
+          },
+          "outputBytes": 29125,
+          "shape": {
+            "keys": [
+              "events",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 135,
+            "events": 496,
+            "hasEvents": true,
+            "nodes": null,
+            "resolution": null
+          },
+          "peakMemoryKiB": 172300,
+          "verification": {
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "parseDecisionMatchFull": true
+          },
+          "noopMedianMs": 0.014,
+          "noopSamplesMs": [
+            0.018,
+            0.016,
+            0.014,
+            0.014,
+            0.014
+          ],
+          "evaluationWorkEstimateMs": 46.832,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 1434,
+            "pendingListElements": 16846,
+            "indexReverseStackOps": 0,
+            "indexReverseStackElements": 0,
+            "indexBuildStackOps": 0,
+            "indexBuildStackElements": 0
+          }
+        },
+        {
+          "stage": "index-no-events",
+          "program": "parseProfile",
+          "handler": "profile_index",
+          "includes": "scanner + parser + index build, events omitted from returned state",
+          "outputShape": "tokens, index, parse decision/offset (no events field)",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            57.949,
+            58.951,
+            66.498,
+            66.117,
+            64.526
+          ],
+          "medianMs": 64.526,
+          "minMs": 57.949,
+          "maxMs": 66.498,
+          "fuel": 485810,
+          "allocations": 13632,
+          "maxCallDepthReached": 4,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            61.255,
+            55.445,
+            54.619,
+            54.325,
+            57.644
+          ],
+          "evaluationMedianMs": 55.445,
+          "evaluationMinMs": 54.325,
+          "evaluationMaxMs": 61.255,
+          "evaluationFuel": 481739,
+          "evaluationAllocations": 13632,
+          "evaluationMaxCallDepthReached": 4,
+          "boundaryConversionEstimateMs": 9.081,
+          "boundaryConversionFuelEstimate": 4071,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.163,
+              0.164,
+              0.166,
+              0.154,
+              0.163
+            ],
+            "jsonStringifyMedianMs": 0.163,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.027,
+              0.025,
+              0.023,
+              0.024,
+              0.025
+            ],
+            "utf8EncodeMedianMs": 0.025,
+            "totalMedianMs": 0.188,
+            "outputBytes": 48186,
+            "jsonChars": 48186
+          },
+          "outputBytes": 48186,
+          "shape": {
+            "keys": [
+              "index",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 135,
+            "events": null,
+            "hasEvents": false,
+            "nodes": 180,
+            "resolution": null
+          },
+          "peakMemoryKiB": 173548,
+          "verification": {
+            "tokensMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "eventsOmitted": true
+          },
+          "noopMedianMs": 0.014,
+          "noopSamplesMs": [
+            0.018,
+            0.016,
+            0.014,
+            0.014,
+            0.014
+          ],
+          "evaluationWorkEstimateMs": 55.431,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 1434,
+            "pendingListElements": 16846,
+            "indexReverseStackOps": 360,
+            "indexReverseStackElements": 2160,
+            "indexBuildStackOps": 675,
+            "indexBuildStackElements": 3975
+          }
+        },
+        {
+          "stage": "full",
+          "program": "parseProfile",
+          "handler": "parse",
+          "includes": "accepted on parse handler: scanner + parser + index, full output",
+          "outputShape": "tokens, events, index, diagnostic and parse fields",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            73.798,
+            61.447,
+            69.019,
+            64.493,
+            70.9
+          ],
+          "medianMs": 69.019,
+          "minMs": 61.447,
+          "maxMs": 73.798,
+          "fuel": 487353,
+          "allocations": 13633,
+          "maxCallDepthReached": 4,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            65.42,
+            62.682,
+            61.495,
+            66.813,
+            63.968
+          ],
+          "evaluationMedianMs": 63.968,
+          "evaluationMinMs": 61.495,
+          "evaluationMaxMs": 66.813,
+          "evaluationFuel": 481785,
+          "evaluationAllocations": 13633,
+          "evaluationMaxCallDepthReached": 4,
+          "boundaryConversionEstimateMs": 5.051,
+          "boundaryConversionFuelEstimate": 5568,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.164,
+              0.162,
+              0.171,
+              0.161,
+              0.161
+            ],
+            "jsonStringifyMedianMs": 0.162,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.03,
+              0.03,
+              0.039,
+              0.028,
+              0.028
+            ],
+            "utf8EncodeMedianMs": 0.03,
+            "totalMedianMs": 0.192,
+            "outputBytes": 62299,
+            "jsonChars": 62299
+          },
+          "outputBytes": 62299,
+          "shape": {
+            "keys": [
+              "diagnostic",
+              "events",
+              "index",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 135,
+            "events": 496,
+            "hasEvents": true,
+            "nodes": 180,
+            "resolution": null
+          },
+          "peakMemoryKiB": 172028,
+          "verification": {
+            "acceptedDriverMatch": true,
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "diagnosticMatchFull": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true
+          },
+          "noopMedianMs": 0.014,
+          "noopSamplesMs": [
+            0.018,
+            0.016,
+            0.014,
+            0.014,
+            0.014
+          ],
+          "evaluationWorkEstimateMs": 63.954,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 1434,
+            "pendingListElements": 16846,
+            "indexReverseStackOps": 360,
+            "indexReverseStackElements": 2160,
+            "indexBuildStackOps": 675,
+            "indexBuildStackElements": 3975
+          }
+        },
+        {
+          "stage": "resolve",
+          "program": "resolveProfile",
+          "handler": "resolve",
+          "includes": "accepted on resolve handler: tokenize + parse + index + buildres (resolution runs separately)",
+          "outputShape": "raw resolver state B (scopes, decls, refs, errs, totals, valid)",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            74.946,
+            80.971,
+            75.441,
+            70.665,
+            70.792
+          ],
+          "medianMs": 74.946,
+          "minMs": 70.665,
+          "maxMs": 80.971,
+          "fuel": 616130,
+          "allocations": 20183,
+          "maxCallDepthReached": 7,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            98.5,
+            88.309,
+            74.346,
+            70.563,
+            68.673
+          ],
+          "evaluationMedianMs": 74.346,
+          "evaluationMinMs": 68.673,
+          "evaluationMaxMs": 98.5,
+          "evaluationFuel": 615446,
+          "evaluationAllocations": 20183,
+          "evaluationMaxCallDepthReached": 7,
+          "boundaryConversionEstimateMs": 0.6,
+          "boundaryConversionFuelEstimate": 684,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.021,
+              0.02,
+              0.02,
+              0.02,
+              0.072
+            ],
+            "jsonStringifyMedianMs": 0.02,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.001,
+              0.001,
+              0.023,
+              0.001,
+              0.002
+            ],
+            "utf8EncodeMedianMs": 0.001,
+            "totalMedianMs": 0.021,
+            "outputBytes": 5840,
+            "jsonChars": 5840
+          },
+          "outputBytes": 5840,
+          "shape": {
+            "keys": [
+              "decls",
+              "errs",
+              "refs",
+              "scopes",
+              "to",
+              "va"
+            ],
+            "tokens": null,
+            "events": null,
+            "hasEvents": false,
+            "nodes": null,
+            "resolution": {
+              "valid": true,
+              "references": 15,
+              "errors": 0
+            }
+          },
+          "peakMemoryKiB": 254052,
+          "verification": {
+            "acceptedDriverMatch": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true,
+            "resolutionValid": true,
+            "resolutionReferences": 15,
+            "resolutionErrors": 0
+          },
+          "noopMedianMs": 0.013,
+          "noopSamplesMs": [
+            0.015,
+            0.013,
+            0.013,
+            0.012,
+            0.012
+          ],
+          "evaluationWorkEstimateMs": 74.333,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 1434,
+            "pendingListElements": 16846,
+            "indexReverseStackOps": 360,
+            "indexReverseStackElements": 2160,
+            "indexBuildStackOps": 675,
+            "indexBuildStackElements": 3975
+          }
+        }
+      ],
+      "instrumentation": {
+        "method": "isolated in-memory profiler copy; counters excluded from timed runs",
+        "verification": {
+          "ok": true,
+          "checks": [
+            {
+              "check": "scan tokens",
+              "ok": true,
+              "detail": "136 vs 136"
+            },
+            {
+              "check": "scan copies zero",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "parse tokens",
+              "ok": true,
+              "detail": "136 vs 136"
+            },
+            {
+              "check": "parse events",
+              "ok": true,
+              "detail": "496 vs 496"
+            },
+            {
+              "check": "parse index copies zero",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index tokens",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index events",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index nodes",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index ok",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve tokens",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve events",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve nodes",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve references",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve errors",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve valid",
+              "ok": true,
+              "detail": ""
+            }
+          ]
+        },
+        "resolution": {
+          "references": 15,
+          "errors": 0,
+          "valid": true
+        }
+      },
+      "verification": {
+        "full": {
+          "acceptedDriverMatch": true,
+          "tokensMatchFull": true,
+          "eventsMatchFull": true,
+          "indexMatchFull": true,
+          "parseDecisionMatchFull": true,
+          "diagnosticMatchFull": true,
+          "fuelMatchAccepted": true,
+          "allocationsMatchAccepted": true
+        },
+        "stages": {
+          "scan": {
+            "tokensMatchFull": true
+          },
+          "parse": {
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "parseDecisionMatchFull": true
+          },
+          "index-no-events": {
+            "tokensMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "eventsOmitted": true
+          },
+          "full": {
+            "acceptedDriverMatch": true,
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "diagnosticMatchFull": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true
+          },
+          "resolve": {
+            "acceptedDriverMatch": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true,
+            "resolutionValid": true,
+            "resolutionReferences": 15,
+            "resolutionErrors": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "equal-token-deep",
+      "kind": "equal-token",
+      "pair": "equal-token-135",
+      "nesting": "deep",
+      "nestingDepthHint": 63,
+      "description": "one function with 63 nested parentheses, 135 significant tokens",
+      "generator": "equalTokenDeepSource() in profile-fixtures.mjs",
+      "bytes": 147,
+      "sha256": "66c23b4e3089c3f1a24c1711c0b33e6d2ad0401d843bdf668cd8f3b462fd5401",
+      "tokens": 135,
+      "events": 1420,
+      "nodes": 642,
+      "measurements": [
+        {
+          "stage": "scan",
+          "program": "parseProfile",
+          "handler": "profile_scan",
+          "includes": "scanner/tokenizer only",
+          "outputShape": "tokens",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            7.275,
+            6.601,
+            6.41,
+            6.408,
+            6.655
+          ],
+          "medianMs": 6.601,
+          "minMs": 6.408,
+          "maxMs": 7.275,
+          "fuel": 32378,
+          "allocations": 1297,
+          "maxCallDepthReached": 4,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            5.044,
+            5.795,
+            5.922,
+            5.08,
+            4.92
+          ],
+          "evaluationMedianMs": 5.08,
+          "evaluationMinMs": 4.92,
+          "evaluationMaxMs": 5.922,
+          "evaluationFuel": 31017,
+          "evaluationAllocations": 1297,
+          "evaluationMaxCallDepthReached": 4,
+          "boundaryConversionEstimateMs": 1.521,
+          "boundaryConversionFuelEstimate": 1361,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.052,
+              0.041,
+              0.041,
+              0.042,
+              0.043
+            ],
+            "jsonStringifyMedianMs": 0.042,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.007,
+              0.025,
+              0.006,
+              0.006,
+              0.007
+            ],
+            "utf8EncodeMedianMs": 0.007,
+            "totalMedianMs": 0.049,
+            "outputBytes": 14616,
+            "jsonChars": 14616
+          },
+          "outputBytes": 14616,
+          "shape": {
+            "keys": [
+              "tokens"
+            ],
+            "tokens": 135,
+            "events": null,
+            "hasEvents": false,
+            "nodes": null,
+            "resolution": null
+          },
+          "peakMemoryKiB": 171812,
+          "verification": {
+            "tokensMatchFull": true
+          },
+          "noopMedianMs": 0.013,
+          "noopSamplesMs": [
+            0.017,
+            0.014,
+            0.013,
+            0.013,
+            0.013
+          ],
+          "evaluationWorkEstimateMs": 5.067,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 0,
+            "pendingListElements": 0,
+            "indexReverseStackOps": 0,
+            "indexReverseStackElements": 0,
+            "indexBuildStackOps": 0,
+            "indexBuildStackElements": 0
+          }
+        },
+        {
+          "stage": "parse",
+          "program": "parseProfile",
+          "handler": "profile_parse",
+          "includes": "scanner + parser, tokens + events, no index",
+          "outputShape": "tokens, events, parse decision/offset",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            218.971,
+            218.225,
+            246.754,
+            256.163,
+            232.459
+          ],
+          "medianMs": 232.459,
+          "minMs": 218.225,
+          "maxMs": 256.163,
+          "fuel": 3843050,
+          "allocations": 25056,
+          "maxCallDepthReached": 5,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            248.278,
+            208.935,
+            240.46,
+            235.434,
+            235.351
+          ],
+          "evaluationMedianMs": 235.434,
+          "evaluationMinMs": 208.935,
+          "evaluationMaxMs": 248.278,
+          "evaluationFuel": 3837425,
+          "evaluationAllocations": 25056,
+          "evaluationMaxCallDepthReached": 5,
+          "boundaryConversionEstimateMs": 0,
+          "boundaryConversionFuelEstimate": 5625,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.155,
+              0.218,
+              0.16,
+              0.173,
+              0.162
+            ],
+            "jsonStringifyMedianMs": 0.162,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.021,
+              0.029,
+              0.021,
+              0.025,
+              0.02
+            ],
+            "utf8EncodeMedianMs": 0.021,
+            "totalMedianMs": 0.183,
+            "outputBytes": 54644,
+            "jsonChars": 54644
+          },
+          "outputBytes": 54644,
+          "shape": {
+            "keys": [
+              "events",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 135,
+            "events": 1420,
+            "hasEvents": true,
+            "nodes": null,
+            "resolution": null
+          },
+          "peakMemoryKiB": 173584,
+          "verification": {
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "parseDecisionMatchFull": true
+          },
+          "noopMedianMs": 0.013,
+          "noopSamplesMs": [
+            0.017,
+            0.014,
+            0.013,
+            0.013,
+            0.013
+          ],
+          "evaluationWorkEstimateMs": 235.421,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 4136,
+            "pendingListElements": 2772130,
+            "indexReverseStackOps": 0,
+            "indexReverseStackElements": 0,
+            "indexBuildStackOps": 0,
+            "indexBuildStackElements": 0
+          }
+        },
+        {
+          "stage": "index-no-events",
+          "program": "parseProfile",
+          "handler": "profile_index",
+          "includes": "scanner + parser + index build, events omitted from returned state",
+          "outputShape": "tokens, index, parse decision/offset (no events field)",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            324.502,
+            335.918,
+            321.297,
+            364.442,
+            331.76
+          ],
+          "medianMs": 331.76,
+          "minMs": 321.297,
+          "maxMs": 364.442,
+          "fuel": 5410702,
+          "allocations": 40241,
+          "maxCallDepthReached": 5,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            312.525,
+            319.281,
+            302.044,
+            346.327,
+            366.101
+          ],
+          "evaluationMedianMs": 319.281,
+          "evaluationMinMs": 302.044,
+          "evaluationMaxMs": 366.101,
+          "evaluationFuel": 5399701,
+          "evaluationAllocations": 40241,
+          "evaluationMaxCallDepthReached": 5,
+          "boundaryConversionEstimateMs": 12.479,
+          "boundaryConversionFuelEstimate": 11001,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.403,
+              0.404,
+              0.416,
+              0.414,
+              0.377
+            ],
+            "jsonStringifyMedianMs": 0.404,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.054,
+              0.048,
+              0.052,
+              0.052,
+              0.047
+            ],
+            "utf8EncodeMedianMs": 0.052,
+            "totalMedianMs": 0.456,
+            "outputBytes": 133501,
+            "jsonChars": 133501
+          },
+          "outputBytes": 133501,
+          "shape": {
+            "keys": [
+              "index",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 135,
+            "events": null,
+            "hasEvents": false,
+            "nodes": 642,
+            "resolution": null
+          },
+          "peakMemoryKiB": 175776,
+          "verification": {
+            "tokensMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "eventsOmitted": true
+          },
+          "noopMedianMs": 0.013,
+          "noopSamplesMs": [
+            0.017,
+            0.014,
+            0.013,
+            0.013,
+            0.013
+          ],
+          "evaluationWorkEstimateMs": 319.268,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 4136,
+            "pendingListElements": 2772130,
+            "indexReverseStackOps": 1284,
+            "indexReverseStackElements": 412164,
+            "indexBuildStackOps": 2565,
+            "indexBuildStackElements": 823045
+          }
+        },
+        {
+          "stage": "full",
+          "program": "parseProfile",
+          "handler": "parse",
+          "includes": "accepted on parse handler: scanner + parser + index, full output",
+          "outputShape": "tokens, events, index, diagnostic and parse fields",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            327.03,
+            310.616,
+            317.163,
+            313.539,
+            308.302
+          ],
+          "medianMs": 313.539,
+          "minMs": 308.302,
+          "maxMs": 327.03,
+          "fuel": 5415017,
+          "allocations": 40242,
+          "maxCallDepthReached": 5,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            326.184,
+            420.296,
+            338.317,
+            327.162,
+            320.488
+          ],
+          "evaluationMedianMs": 327.162,
+          "evaluationMinMs": 320.488,
+          "evaluationMaxMs": 420.296,
+          "evaluationFuel": 5399747,
+          "evaluationAllocations": 40242,
+          "evaluationMaxCallDepthReached": 5,
+          "boundaryConversionEstimateMs": 0,
+          "boundaryConversionFuelEstimate": 15270,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.493,
+              0.451,
+              0.463,
+              0.451,
+              0.496
+            ],
+            "jsonStringifyMedianMs": 0.463,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.069,
+              0.065,
+              0.064,
+              0.064,
+              0.079
+            ],
+            "utf8EncodeMedianMs": 0.065,
+            "totalMedianMs": 0.528,
+            "outputBytes": 173596,
+            "jsonChars": 173596
+          },
+          "outputBytes": 173596,
+          "shape": {
+            "keys": [
+              "diagnostic",
+              "events",
+              "index",
+              "offset",
+              "ok",
+              "problem",
+              "tokens"
+            ],
+            "tokens": 135,
+            "events": 1420,
+            "hasEvents": true,
+            "nodes": 642,
+            "resolution": null
+          },
+          "peakMemoryKiB": 174716,
+          "verification": {
+            "acceptedDriverMatch": true,
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "diagnosticMatchFull": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true
+          },
+          "noopMedianMs": 0.013,
+          "noopSamplesMs": [
+            0.017,
+            0.014,
+            0.013,
+            0.013,
+            0.013
+          ],
+          "evaluationWorkEstimateMs": 327.149,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 4136,
+            "pendingListElements": 2772130,
+            "indexReverseStackOps": 1284,
+            "indexReverseStackElements": 412164,
+            "indexBuildStackOps": 2565,
+            "indexBuildStackElements": 823045
+          }
+        },
+        {
+          "stage": "resolve",
+          "program": "resolveProfile",
+          "handler": "resolve",
+          "includes": "accepted on resolve handler: tokenize + parse + index + buildres (resolution runs separately)",
+          "outputShape": "raw resolver state B (scopes, decls, refs, errs, totals, valid)",
+          "warmups": 1,
+          "runs": 5,
+          "samplesMs": [
+            372.69,
+            380.114,
+            386.758,
+            369.402,
+            378.989
+          ],
+          "medianMs": 378.989,
+          "minMs": 369.402,
+          "maxMs": 386.758,
+          "fuel": 6507484,
+          "allocations": 55920,
+          "maxCallDepthReached": 7,
+          "evaluationRuns": 5,
+          "evaluationSamplesMs": [
+            370.895,
+            364.035,
+            391.404,
+            379.325,
+            473.588
+          ],
+          "evaluationMedianMs": 379.325,
+          "evaluationMinMs": 364.035,
+          "evaluationMaxMs": 473.588,
+          "evaluationFuel": 6507416,
+          "evaluationAllocations": 55920,
+          "evaluationMaxCallDepthReached": 7,
+          "boundaryConversionEstimateMs": 0,
+          "boundaryConversionFuelEstimate": 68,
+          "encoding": {
+            "method": "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+            "jsonStringifyRuns": 5,
+            "jsonStringifySamplesMs": [
+              0.003,
+              0.003,
+              0.003,
+              0.003,
+              0.002
+            ],
+            "jsonStringifyMedianMs": 0.003,
+            "utf8EncodeRuns": 5,
+            "utf8EncodeSamplesMs": [
+              0.001,
+              0.001,
+              0.001,
+              0.001,
+              0.001
+            ],
+            "utf8EncodeMedianMs": 0.001,
+            "totalMedianMs": 0.004,
+            "outputBytes": 555,
+            "jsonChars": 555
+          },
+          "outputBytes": 555,
+          "shape": {
+            "keys": [
+              "decls",
+              "errs",
+              "refs",
+              "scopes",
+              "to",
+              "va"
+            ],
+            "tokens": null,
+            "events": null,
+            "hasEvents": false,
+            "nodes": null,
+            "resolution": {
+              "valid": true,
+              "references": 1,
+              "errors": 0
+            }
+          },
+          "peakMemoryKiB": 258264,
+          "verification": {
+            "acceptedDriverMatch": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true,
+            "resolutionValid": true,
+            "resolutionReferences": 1,
+            "resolutionErrors": 0
+          },
+          "noopMedianMs": 0.011,
+          "noopSamplesMs": [
+            0.015,
+            0.012,
+            0.011,
+            0.011,
+            0.011
+          ],
+          "evaluationWorkEstimateMs": 379.314,
+          "peakMemoryMethod": "Fresh Node child process per case/stage; includes process startup, engine bootstrap compile, stage program compile and one executed stage run; peak is process.resourceUsage().maxRSS (KiB) at child exit, not a timed warm sample.",
+          "stackCopies": {
+            "pendingListOps": 4136,
+            "pendingListElements": 2772130,
+            "indexReverseStackOps": 1284,
+            "indexReverseStackElements": 412164,
+            "indexBuildStackOps": 2565,
+            "indexBuildStackElements": 823045
+          }
+        }
+      ],
+      "instrumentation": {
+        "method": "isolated in-memory profiler copy; counters excluded from timed runs",
+        "verification": {
+          "ok": true,
+          "checks": [
+            {
+              "check": "scan tokens",
+              "ok": true,
+              "detail": "136 vs 136"
+            },
+            {
+              "check": "scan copies zero",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "parse tokens",
+              "ok": true,
+              "detail": "136 vs 136"
+            },
+            {
+              "check": "parse events",
+              "ok": true,
+              "detail": "1420 vs 1420"
+            },
+            {
+              "check": "parse index copies zero",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index tokens",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index events",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index nodes",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "index ok",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve tokens",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve events",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve nodes",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve references",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve errors",
+              "ok": true,
+              "detail": ""
+            },
+            {
+              "check": "resolve valid",
+              "ok": true,
+              "detail": ""
+            }
+          ]
+        },
+        "resolution": {
+          "references": 1,
+          "errors": 0,
+          "valid": true
+        }
+      },
+      "verification": {
+        "full": {
+          "acceptedDriverMatch": true,
+          "tokensMatchFull": true,
+          "eventsMatchFull": true,
+          "indexMatchFull": true,
+          "parseDecisionMatchFull": true,
+          "diagnosticMatchFull": true,
+          "fuelMatchAccepted": true,
+          "allocationsMatchAccepted": true
+        },
+        "stages": {
+          "scan": {
+            "tokensMatchFull": true
+          },
+          "parse": {
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "parseDecisionMatchFull": true
+          },
+          "index-no-events": {
+            "tokensMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "eventsOmitted": true
+          },
+          "full": {
+            "acceptedDriverMatch": true,
+            "tokensMatchFull": true,
+            "eventsMatchFull": true,
+            "indexMatchFull": true,
+            "parseDecisionMatchFull": true,
+            "diagnosticMatchFull": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true
+          },
+          "resolve": {
+            "acceptedDriverMatch": true,
+            "fuelMatchAccepted": true,
+            "allocationsMatchAccepted": true,
+            "resolutionValid": true,
+            "resolutionReferences": 1,
+            "resolutionErrors": 0
+          }
+        }
+      }
+    }
+  ],
+  "analysis": {
+    "stageRankingSelf": [
+      {
+        "stage": "resolve",
+        "medianMs": 13552.055,
+        "evaluationMedianMs": 13726.749,
+        "evaluationWorkEstimateMs": 13726.59,
+        "boundaryConversionEstimateMs": 0,
+        "encodingMedianMs": 1.792,
+        "fuel": 131329511,
+        "allocations": 3528798,
+        "outputBytes": 503897
+      },
+      {
+        "stage": "full",
+        "medianMs": 10699.818,
+        "evaluationMedianMs": 10060.827,
+        "evaluationWorkEstimateMs": 10060.65,
+        "boundaryConversionEstimateMs": 638.991,
+        "encodingMedianMs": 35.412,
+        "fuel": 99752972,
+        "allocations": 2122829,
+        "outputBytes": 9810413
+      },
+      {
+        "stage": "index-no-events",
+        "medianMs": 10238.295,
+        "evaluationMedianMs": 9912.651,
+        "evaluationWorkEstimateMs": 9912.474,
+        "boundaryConversionEstimateMs": 325.644,
+        "encodingMedianMs": 23.772,
+        "fuel": 99534046,
+        "allocations": 2122828,
+        "outputBytes": 7605676
+      },
+      {
+        "stage": "parse",
+        "medianMs": 7885.68,
+        "evaluationMedianMs": 7835.952,
+        "evaluationWorkEstimateMs": 7835.775,
+        "boundaryConversionEstimateMs": 49.728,
+        "encodingMedianMs": 13.404,
+        "fuel": 77401468,
+        "allocations": 1392937,
+        "outputBytes": 3776752
+      },
+      {
+        "stage": "scan",
+        "medianMs": 1016.526,
+        "evaluationMedianMs": 852.443,
+        "evaluationWorkEstimateMs": 852.266,
+        "boundaryConversionEstimateMs": 164.083,
+        "encodingMedianMs": 6.177,
+        "fuel": 4997460,
+        "allocations": 277104,
+        "outputBytes": 1572084
+      }
+    ],
+    "componentRankingSelf": [
+      {
+        "id": "self:resolve:evaluation",
+        "caseId": "self",
+        "stage": "resolve",
+        "component": "evaluation-work-estimate",
+        "medianMs": 13726.59
+      },
+      {
+        "id": "self:full:evaluation",
+        "caseId": "self",
+        "stage": "full",
+        "component": "evaluation-work-estimate",
+        "medianMs": 10060.65
+      },
+      {
+        "id": "self:index-no-events:evaluation",
+        "caseId": "self",
+        "stage": "index-no-events",
+        "component": "evaluation-work-estimate",
+        "medianMs": 9912.474
+      },
+      {
+        "id": "self:parse:evaluation",
+        "caseId": "self",
+        "stage": "parse",
+        "component": "evaluation-work-estimate",
+        "medianMs": 7835.775
+      },
+      {
+        "id": "self:scan:evaluation",
+        "caseId": "self",
+        "stage": "scan",
+        "component": "evaluation-work-estimate",
+        "medianMs": 852.266
+      },
+      {
+        "id": "self:full:boundary-conversion",
+        "caseId": "self",
+        "stage": "full",
+        "component": "boundary-conversion-estimate",
+        "medianMs": 638.991
+      },
+      {
+        "id": "self:index-no-events:boundary-conversion",
+        "caseId": "self",
+        "stage": "index-no-events",
+        "component": "boundary-conversion-estimate",
+        "medianMs": 325.644
+      },
+      {
+        "id": "self:scan:boundary-conversion",
+        "caseId": "self",
+        "stage": "scan",
+        "component": "boundary-conversion-estimate",
+        "medianMs": 164.083
+      },
+      {
+        "id": "self:parse:boundary-conversion",
+        "caseId": "self",
+        "stage": "parse",
+        "component": "boundary-conversion-estimate",
+        "medianMs": 49.728
+      },
+      {
+        "id": "self:full:encoding",
+        "caseId": "self",
+        "stage": "full",
+        "component": "encoding",
+        "medianMs": 35.412
+      },
+      {
+        "id": "self:index-no-events:encoding",
+        "caseId": "self",
+        "stage": "index-no-events",
+        "component": "encoding",
+        "medianMs": 23.772
+      },
+      {
+        "id": "self:parse:encoding",
+        "caseId": "self",
+        "stage": "parse",
+        "component": "encoding",
+        "medianMs": 13.404
+      },
+      {
+        "id": "self:scan:encoding",
+        "caseId": "self",
+        "stage": "scan",
+        "component": "encoding",
+        "medianMs": 6.177
+      },
+      {
+        "id": "self:resolve:encoding",
+        "caseId": "self",
+        "stage": "resolve",
+        "component": "encoding",
+        "medianMs": 1.792
+      },
+      {
+        "id": "self:resolve:boundary-conversion",
+        "caseId": "self",
+        "stage": "resolve",
+        "component": "boundary-conversion-estimate",
+        "medianMs": 0
+      }
+    ],
+    "resolutionIncrement": {
+      "selfResolveMedianMs": 13552.055,
+      "selfResolveEvaluationMedianMs": 13726.749,
+      "selfIndexNoEventsEvaluationMedianMs": 9912.651,
+      "buildresIncrementEstimateMs": 3814.098,
+      "note": "Estimate compares same-fixture resolve handler evaluation (tokenize+parse+index+buildres) with index-no-events handler evaluation (tokenize+parse+index); buildres alone is not separately instrumented."
+    },
+    "equalTokenCheck": {
+      "pair": "equal-token-135",
+      "shallow": {
+        "id": "equal-token-shallow",
+        "bytes": 295,
+        "tokens": 135,
+        "events": 496,
+        "nodes": 180,
+        "fullMedianMs": 69.019,
+        "fullEvaluationWorkEstimateMs": 63.954,
+        "resolveMedianMs": 74.946,
+        "pendingListElements": 16846,
+        "indexStackElements": 6135
+      },
+      "deep": {
+        "id": "equal-token-deep",
+        "bytes": 147,
+        "tokens": 135,
+        "events": 1420,
+        "nodes": 642,
+        "fullMedianMs": 313.539,
+        "fullEvaluationWorkEstimateMs": 327.149,
+        "resolveMedianMs": 378.989,
+        "pendingListElements": 2772130,
+        "indexStackElements": 1235209
+      },
+      "equalTokens": true,
+      "tokenDelta": 0,
+      "eventRatio": 2.863,
+      "nodeRatio": 3.567
+    }
+  },
+  "cannotIsolate": [
+    "plan() includes event-source snapshot and handler-result validation before timed work; the noop handler baseline records that shared overhead (see noopMedianMs).",
+    "The same full-output handler is run with local plan override maxStateBytes:1, so state export refuses STATE_TOO_LARGE immediately after handler evaluation; evaluationMedianMs includes input snapshot and refusal/error overhead, while boundaryConversionEstimateMs is max(0, fullMedianMs - evaluationMedianMs).",
+    "Separate paired loops outside plan(): JSON.stringify(state) for JSON text, then Buffer.from(jsonText,'utf8') for UTF-8 bytes; encoding.totalMedianMs is the sum of both medians.",
+    "Resolution is executed inside one accepted on resolve handler that re-tokenizes, parses and indexes the source; buildres increment is estimated by subtracting index-no-events evaluation, not separately instrumented.",
+    "Stage rows are cumulative, not additive: full contains scanner+parser+index; index-no-events contains scanner+parser+index; parse contains scanner+parser; resolve contains tokenize+parse+index+buildres.",
+    "Stack counters are source-level operation/element counts on an isolated profiling copy, not host allocator bytes or garbage-collection cost; counter runs are excluded from timings.",
+    "Wall-clock medians are sensitive to JIT, GC, machine load and thermal state; raw samples and min/max are retained; no conclusion about native assembly or cache behaviour is made.",
+    "Copy counters instrument only a profiler-only LF-normalised source copy; accepted parse.simon, resolver.simon and engine.mjs remain untouched.",
+    "pc counts parser pending-list slice/concat operations; pe counts pending-list elements copied/constructed by those operations.",
+    "rc/re count index reverse-pass stack push/pop operations and elements copied; bc/be count index build-pass stack slice/concat operations and elements copied (trimmed slice plus new-stack materialisation).",
+    "Counter overhead is not included in the timed benchmark rows; counters are collected separately for each fixture and share no production path."
+  ]
+}
