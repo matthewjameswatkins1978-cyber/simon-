@@ -33,6 +33,7 @@ const samples:Record<string,string>={
   "print.solve":"print.solve([[1,2],[3,4]],[2,4],0.000000001)",
   "print.matrix_product":"print.matrix_product([[1,2]],[[3],[4]])",
   "print.factor_square":"print.factor_square([[1,2],[3,4]],0.000000001)",
+  "text.fields":'text.fields("4 flash 0.7",0)',
   "text.cursor":'text.cursor("cat",0)', "text.decimal":'text.decimal("0.7")',
   "print.trace":'print.trace([30,70,40],0,80,"#132630",2)',
   "clock.phase":"clock.phase(1250,5000)"

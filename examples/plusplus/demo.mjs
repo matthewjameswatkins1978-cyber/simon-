@@ -1,16 +1,17 @@
 import fs from 'node:fs'
-import {check,plan} from '../../dist/src/core/index.js'
+import {checkPure,plan} from '../../dist/src/core/index.js'
 import {lex} from '../../dist/src/core/lexer.js'
 import {STD_TEXT} from '../../dist/src/stdlib/text.js'
 import assert from 'node:assert/strict'
 function compile(file){
  const source=fs.readFileSync(new URL(file+'.simon',import.meta.url),'utf8')
- const checked=check(source,{manifest:{capabilities:new Map()},libraries:[STD_TEXT]})
+ const checked=checkPure(source,{libraries:[STD_TEXT]})
  if(checked.status!=='valid'){console.log(file,JSON.stringify(checked.diagnostics).slice(0,850));process.exitCode=1;return}
  return source=>{
- const p=plan(checked,'parse',{source},null)
+ const p=plan(checked,'parse',file==='expression'?{tokens:source}:{source},null)
  if(!p.ok)throw Error(JSON.stringify(p).slice(0,600))
  assert.deepEqual(p.actions,[])
+ if(process.env.SIMON_COSTS)console.log(file,JSON.stringify(p.metrics))
  return JSON.parse(JSON.stringify(p.state))
  }
 }
@@ -38,7 +39,7 @@ if(score){
  assert.match(score('1 colour violet').error,/amber/)
 }
 function run(body,input,limits){
- const c=check(body,{manifest:{capabilities:new Map()},libraries:[STD_TEXT]})
+ const c=checkPure(body,{libraries:[STD_TEXT]})
  assert.equal(c.status,'valid',JSON.stringify(c.diagnostics))
  return plan(c,'go',input,null,limits)
 }
@@ -64,4 +65,32 @@ if(score){
   assert.equal(r.cues.length,0)
   assert.equal(src.slice(r.start,r.end),word)
  }
+}
+
+const inputWithTabs="0\tcolour cobalt\r\n4\tflash\t1.2"
+const issue=score(inputWithTabs)
+assert.equal(issue.line,2)
+assert.equal(inputWithTabs.slice(issue.start,issue.end),"1.2")
+assert.equal(score("4\tflash\t0.7").cues[0].intensity,0.7)
+assert.deepEqual(scan("1\t+ 2"),lex("1\t+ 2").tokens.map(({kind,value,span})=>({kind,value,start:span.start,end:span.end})))
+
+const parse=compile("expression")
+if(parse){
+ for(const [expr,want] of [["2+3*4",14],["(2 + 3) * (7 - 4)",15],["12.5/2",6.25],["8/4/2",1],["9-3-2",4]]){
+  const result=parse(scan(expr))
+  assert.equal(result.error,"")
+  assert.equal(result.value,want)
+  console.log(expr,"=",want)
+ }
+ for(const [expr,pos] of [["1/0",1],["(2+3",0],["2+",2],["1 2",2],["1)",1],["",0]]){
+  const result=parse(scan(expr))
+  assert.ok(result.error)
+  assert.equal(result.start,pos)
+ }
+}
+
+if(process.env.SIMON_COSTS && parse)for(const n of [4,8,16,32]){
+ const expr=Array(n).fill('1').join('+')
+ console.log('terms',n)
+ try{assert.equal(parse(scan(expr)).value,n)}catch(e){console.error(e.message);process.exitCode=1}
 }

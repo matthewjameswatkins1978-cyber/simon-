@@ -15,3 +15,16 @@ export function checkAst(
 ): CheckedProgram {
   return checkAstCore(ast, source, syntax, context, precomputedRevision, computeFunctionSummaries);
 }
+
+// Pure check entry point. Each check starts with a fresh, empty capability table.
+// Caller-supplied libraries remain trusted code, just as for check().
+export function checkPure(
+  source: string,
+  options: Pick<Context, "libraries" | "limits"> = {}
+): CheckedProgram {
+  return check(source, {
+    manifest: { capabilities: new Map() },
+    libraries: options.libraries,
+    limits: options.limits,
+  });
+}

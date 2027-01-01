@@ -20,7 +20,7 @@ export { ResourceBudget } from "./budget.js";
 export type { BudgetOutcome, ProofOutcome } from "./budget.js";
 export { BUILTINS, BUILTIN_MAP } from "./builtins.js";
 export type { BuiltinSpec } from "./builtins.js";
-export { check, checkAst } from "./check_with_summary.js";
+export { check, checkAst, checkPure } from "./check_with_summary.js";
 export { checkAstCore, checkCore, isCheckedProgramAuthentic } from "./checker.js";
 export type { SummaryAnalyzerFn } from "./checker.js";
 export { DataBoundaryError } from "./data.js";

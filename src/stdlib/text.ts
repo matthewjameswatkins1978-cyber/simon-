@@ -14,6 +14,30 @@ export const STD_TEXT: PureLibrary = {
   version: "1",
   functions: [
     {
+      name: "text.fields",
+      library: "std.text",
+      version: "1",
+      params: [{name: "s", type: TYPE_TEXT}, {name: "base", type: TYPE_NUM}],
+      returnType: typeList(typeRecord({raw: TYPE_TEXT, start: TYPE_NUM, end: TYPE_NUM})),
+      summary: "Split on spaces, tabs, CR and LF. Return nonempty fields with half-open UTF-16 spans relative to base.",
+      impl: ([raw, offset], ctx) => {
+        const s = raw as string, base = offset as number;
+        if (!Number.isSafeInteger(base) || base < 0 || !Number.isSafeInteger(base+s.length))
+          throw new DataBoundaryError("INVALID_ARGUMENT", "Expected a nonnegative safe source offset");
+        ctx.burnFuel(s.length+1);
+        ctx.alloc(1);
+        const fields = [];
+        for (const match of s.matchAll(/[^ \t\r\n]+/g)) {
+          if (fields.length >= ctx.limits.maxListLength)
+            throw new DataBoundaryError("LIST_TOO_LONG", "text.fields exceeds maxListLength");
+          ctx.alloc(1);
+          const start = base + match.index!;
+          fields.push(Object.freeze({raw: match[0], start, end: start + match[0].length}));
+        }
+        return Object.freeze(fields);
+      },
+    },
+    {
       name:"text.cursor",library:"std.text",version:"1",
       params:[{name:"s",type:TYPE_TEXT},{name:"offset",type:TYPE_NUM}],
       returnType:typeRecord({end:TYPE_BOOL,next:TYPE_NUM,char:TYPE_TEXT}),

@@ -11,7 +11,7 @@ fn advance(s:Scan)->{done:bool,value:Scan} {
  let number={kind:if text.decimal(raw).ok {"NUM"} else {"INVALID"},value:raw,start:s.begin,end:s.pos}
  let a=if s.begin<s.pos {concat(s.tokens,[number])} else {s.tokens}
  let t={kind:if c.end {"EOF"} else {symbol(c.char)},value:c.char,start:s.pos,end:c.next}
- let tokens=if c.char==" " {a} else {concat(a,[t])}
+ let tokens=if c.char==" " || c.char=="\t"  {a} else {concat(a,[t])}
  {done:c.end,value:{source:s.source,pos:c.next,begin:c.next,tokens:tokens}}
  }
 }

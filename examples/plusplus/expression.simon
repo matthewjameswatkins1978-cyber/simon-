@@ -1,0 +1,51 @@
+// Bounded two-stack parser. A step consumes a token or reduces one operator.
+type Token={kind:text,value:text,start:num,end:num}
+type Input={tokens:list<Token>}
+type Answer={value:num,error:text,start:num,end:num}
+type State={tokens:list<Token>,i:num,values:list<num>,ops:list<Token>,needValue:bool,answer:Answer}
+type Step={done:bool,value:State}
+fn seed(e:Input)->State {
+ {tokens:e.tokens,i:0,values:[],ops:[],needValue:true,answer:{value:0,error:"",start:0,end:0}}
+}
+fn finish(s:State,t:Token,msg:text,x:num)->Step {
+ {done:true,value:{..s,answer:{value:x,error:msg,start:t.start,end:t.end}}}
+}
+fn more(s:State)->Step { {done:false,value:s} }
+fn priority(k:text)->num {
+ if k=="STAR" || k=="SLASH" {2} else {if k=="PLUS" || k=="MINUS" {1} else {0}}
+}
+fn reduceTop(s:State,op:Token)->Step {
+ let n=len(s.values)
+ let x=at(s.values,n-2)
+ let y=at(s.values,n-1)
+ if op.kind=="SLASH" && y==0 {finish(s,op,"Division by zero",0)} else {
+  let z=if op.kind=="STAR" {x*y} else {if op.kind=="SLASH" {x/y} else {if op.kind=="PLUS" {x+y} else {x-y}}}
+  more({..s,values:concat(slice(s.values,0,n-2),[z]),ops:slice(s.ops,0,len(s.ops)-1)})
+ }
+}
+fn afterValue(s:State,t:Token)->Step {
+ let n=len(s.ops)
+ let top=at_or(s.ops,n-1,t)
+ if t.kind!="EOF" && t.kind!="RPAREN" && priority(t.kind)==0 {finish(s,t,"Expected operator",0)}
+ else {if n>0 && priority(top.kind)>0 && priority(top.kind)>=priority(t.kind) {reduceTop(s,top)}
+ else {if t.kind=="RPAREN" {
+  if n==0 {finish(s,t,"Unexpected closing bracket",0)}
+  else {more({..s,i:s.i+1,ops:slice(s.ops,0,n-1)})}
+ } else {if t.kind=="EOF" {
+  if n>0 {finish(s,top,"Unclosed bracket",0)} else {finish(s,t,"",at(s.values,0))}
+ } else {more({..s,i:s.i+1,ops:concat(s.ops,[t]),needValue:true})}
+ }}}
+}
+fn step(s:State)->Step {
+ let t=at(s.tokens,s.i)
+ if s.needValue {
+  if t.kind=="LPAREN" {more({..s,i:s.i+1,ops:concat(s.ops,[t])})}
+  else {if t.kind=="NUM" && text.decimal(t.value).ok {
+   more({..s,i:s.i+1,values:concat(s.values,[text.decimal(t.value).value]),needValue:false})
+  } else {finish(s,t,"Expected number or opening bracket",0)}}
+ } else {afterValue(s,t)}
+}
+on parse(e:Input)->{state:Answer,actions:list<action>} {
+ let result=run_steps(2*len(e.tokens),seed(e),step)
+ {state:result.value.answer,actions:[]}
+}

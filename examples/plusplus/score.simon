@@ -4,21 +4,8 @@ fn bad(r:Report,why:text,a:num,b:num)->Report {
  {line:r.line+1,offset:r.offset,cues:[],error:why,start:a,end:b}
 }
 // Token offsets are zero-based UTF-16 indices. Preserve indentation.
-type Word={raw:text,start:num,end:num}
-type Row={pos:num,words:list<Word>}
-fn takeWord(row:Row,w:text)->Row {
- let end=row.pos+str_len(w)
- let words=if w=="" {row.words} else {concat(row.words,[{raw:w,start:row.pos,end:end}])}
- {pos:end+1,words:words}
-}
-fn emptyRow(pos:num)->Row { {pos:pos,words:[]} }
-fn splitRow(s:text,pos:num)->Row {
- let empty=emptyRow(pos)
- fold(text.split(s," "),empty,takeWord)
-}
 fn readLine(r:Report,s:text)->Report {
- let line=if at_or(text.split(s,"\r"),0,s)!=s && text.cursor(s,str_len(at_or(text.split(s,"\r"),0,s))).next==str_len(s) {text.slice(s,0,str_len(s)-1)} else {s}
- let parts=splitRow(line,r.offset).words
+ let parts=text.fields(s,r.offset)
  let next=r.offset+str_len(s)+1
  if r.error!="" { r } else { if len(parts)==0 {
  {line:r.line+1,offset:next,cues:r.cues,error:"",start:0,end:0}
