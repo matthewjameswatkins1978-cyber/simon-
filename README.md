@@ -1,4 +1,24 @@
-# Simon
+# Simon++
+
+Simon++ extends SIMON for creative work and experiments in self-hosting. The core can check and plan pure programmes without a host registry. Applications supply a host when they need real-world effects.
+
+[Design proposal](docs/SIMON-PLUS-PLUS.md) · [Working examples and measurements](examples/plusplus/README.md) · [Branching musical phrase](examples/plusplus/branches.simon)
+
+## Try it locally
+
+Run these commands from the repository root with Node.js and npm.
+
+```sh
+npm ci
+npm run build
+node examples/plusplus/demo.mjs
+node examples/plusplus/compare.mjs
+npm test
+```
+
+The score reader, arithmetic lexer and two-stack parser are written in SIMON. The parser handles a small expression grammar. Full self-hosting remains a long-term goal. The package name stays simon-lang for compatibility.
+
+## SIMON project guides
 
 [Interactive publishing guide](docs/INTERACTIVE.md) and [three offline experiments](examples/interactive/index.html) for Toolglass.
 
