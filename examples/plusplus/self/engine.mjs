@@ -9,7 +9,7 @@ export const limits = Object.freeze({
   maxStringLength: 32768,
   maxListLength: 400000,
   maxAstNodes: 12000,
-  maxFuel: 40000000,
+  maxFuel: 45000000,
   maxStateBytes: 8000000,
   maxAllocations: 1500000,
   maxNesting: 64,

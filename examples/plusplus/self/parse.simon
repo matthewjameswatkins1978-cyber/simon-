@@ -30,17 +30,24 @@ fn type_rule(tokens:list<Token>,i:num)->text {
 fn contextual_rule(rule:text,tokens:list<Token>,i:num)->text {
  let eof=at(tokens,len(tokens)-1)
  let t=at_or(tokens,i,eof)
+ let next=at_or(tokens,i+1,eof)
  let same=i>0 && at_or(tokens,i-1,eof).line==t.line
  match rule {
   "TypeDeclaration" => type_rule(tokens,i),
-  "Type" => if t.kind=="id" && at_or(tokens,i+1,eof).kind=="." {"QualifiedType"} else {"Type"},
+  "Type" => if t.kind=="id" && next.kind=="." {"QualifiedType"} else {"Type"},
+  "ModuleSegment" => if same && t.kind=="id" {"ModuleSegment"} else {"InvalidModuleSegment"},
+  "ModuleDots" => if t.kind=="." && !same {"NoModuleDots"} else {"ModuleDots"},
   "ModuleVersion" => if same && t.kind=="id" && t.raw=="version" {"Version"} else {"NoVersion"},
   "VersionString" => if same && t.kind=="str" {"VersionString"} else {"InvalidVersion"},
   "ImportPinOpt" => if same && t.kind=="@" {"Pin"} else {"NoPin"},
   "PinString" => if same && t.kind=="str" {"PinString"} else {"InvalidPin"},
   "ImportAliasOpt" => if same && t.kind=="id" && t.raw=="as" {"ImportAlias"} else {"NoImportAlias"},
+  "ImportAliasName" => if same && t.kind=="id" {"ImportAliasName"} else {"InvalidImportAliasName"},
   "ItemAliasOpt" => if same && t.kind=="id" && t.raw=="as" {"ItemAlias"} else {"NoItemAlias"},
+  "ItemAliasName" => if same && t.kind=="id" {"ItemAliasName"} else {"InvalidItemAliasName"},
   "ImportItemsOpt" => if same && t.kind=="{" {"ImportItems"} else {"NoImportItems"},
+  "ExportedDecl" => if same {"ExportedDecl"} else {"InvalidExportedDecl"},
+  "Body" => if t.kind=="=" && next.kind=="id" && contains(["module","import","export"],next.raw) {"InvalidExprBody"} else {"Body"},
   _ => rule
  }
 }
@@ -391,6 +398,7 @@ fn modules(r:text,k:text,raw:text)->list<text> {
   "ModuleName" => ["ModuleSegment","ModuleDots"],
   "ModuleSegment" => if forbidden(raw) {fail()} else {["id"]},
   "ModuleDots" => if k=="." {[".","ModuleSegment","ModuleDots"]} else {skip()},
+  "NoModuleDots" => skip(),
   "NoVersion" => skip(),
   "Version" => ["id","VersionString"],
   "VersionString" => if k=="str" {["str"]} else {fail()},
@@ -405,7 +413,8 @@ fn modules(r:text,k:text,raw:text)->list<text> {
   "ImportAlias" => ["id","ImportAliasName"],
   "ImportAliasName" => if forbidden(raw) {fail()} else {["id"]},
   "NoItemAlias" => skip(),
-  "ItemAlias" => ["id","id"],
+  "ItemAlias" => ["id","ItemAliasName"],
+  "ItemAliasName" => ["id"],
   "NoImportItems" => skip(),
   "ImportItems" => ["{","ImportItemList","}"],
   "ImportItemList" => if k=="}" {skip()} else {["ImportItem","MoreImportItems"]},
@@ -506,7 +515,8 @@ fn grammar(r:text,k:text,raw:text,next:text)->list<text> {
   "NoCtorProduct" => ["NoCtorUnary","NoCtorProductTail"],
   "NoCtorProductTail" => if contains(["*","/","%"],k) {[k,"NoCtorUnary","NoCtorProductTail"]} else {skip()},
   "NoCtorUnary" => if k=="!" || k=="-" {[k,"NoCtorUnary"]} else {["NoCtorAtom","Suffix"]},
-  "Module" | "ModuleName" | "ModuleSegment" | "ModuleDots" | "NoVersion" | "Version" | "VersionString" | "InvalidVersion" | "Import" | "ImportId" | "NoPin" | "Pin" | "PinString" | "InvalidPin" | "NoImportAlias" | "ImportAlias" | "ImportAliasName" | "NoItemAlias" | "ItemAlias" | "NoImportItems" | "ImportItems" | "ImportItemList" | "ImportItem" | "MoreImportItems" | "NextImportItem" | "Export" | "ExportedDecl" | "QualifiedType" => modules(r,k,raw),
+  "Module" | "ModuleName" | "ModuleSegment" | "ModuleDots" | "NoModuleDots" | "NoVersion" | "Version" | "VersionString" | "InvalidVersion" | "Import" | "ImportId" | "NoPin" | "Pin" | "PinString" | "InvalidPin" | "NoImportAlias" | "ImportAlias" | "ImportAliasName" | "NoItemAlias" | "ItemAlias" | "ItemAliasName" | "NoImportItems" | "ImportItems" | "ImportItemList" | "ImportItem" | "MoreImportItems" | "NextImportItem" | "Export" | "ExportedDecl" | "QualifiedType" => modules(r,k,raw),
+  "InvalidModuleSegment" | "InvalidImportAliasName" | "InvalidItemAliasName" | "InvalidExportedDecl" | "InvalidExprBody" => fail(),
   _ => data(r,k,raw,next)
  }
 }

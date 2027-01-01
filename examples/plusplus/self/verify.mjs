@@ -558,6 +558,14 @@ const moduleCases = [
     "module-version-escapes",
     'module escaped version "a\\nA"\nfn f()->num{1}',
   ],
+  [
+    "module-selection-crlf",
+    'import a.b {\r\n  // names\r\n  Point,\r\n  translate as move,\r\n}\r\nfn f()->num{1}',
+  ],
+  [
+    "module-contextual-parameters",
+    "fn contextual(module:num, version:num, as:num, import:num, export:num)->num {module + version + as + import + export}\nfn expr1(version:num)->num = version\nfn expr2(as:num)->num = as",
+  ],
 ];
 for (const [name, text] of moduleCases) verify(name, text);
 
@@ -654,6 +662,32 @@ const moduleInvalid = [
   ['module foo version\n"x"', "UNEXPECTED_TOKEN"],
   ['module foo\nversion "x"\nfn f()->num{1}', "EXPECTED_DECL"],
   ["export 1", "EXPECTED_DECL"],
+  ["module\nfoo", "UNEXPECTED_TOKEN"],
+  ["module foo.\nbar", "UNEXPECTED_TOKEN"],
+  ["import\nfoo", "UNEXPECTED_TOKEN"],
+  ["import a\n.b", "EXPECTED_DECL"],
+  ["import a.\nb", "UNEXPECTED_TOKEN"],
+  ["import a as\nb", "UNEXPECTED_TOKEN"],
+  ["export\nfn a()->num = 1", "EXPECTED_DECL"],
+  ["fn f(module:num)->num = module", "EXPR_BODY_EMPTY"],
+  ["fn f(import:num)->num = import", "EXPR_BODY_EMPTY"],
+  ["fn f(export:num)->num = export", "EXPR_BODY_EMPTY"],
+  ["module\r\nfoo", "UNEXPECTED_TOKEN"],
+  ["module foo.\r\nbar", "UNEXPECTED_TOKEN"],
+  ["import\r\nfoo", "UNEXPECTED_TOKEN"],
+  ["import a\r\n.b", "EXPECTED_DECL"],
+  ["import a.\r\nb", "UNEXPECTED_TOKEN"],
+  ["import a as\r\nb", "UNEXPECTED_TOKEN"],
+  ["export\r\nfn a()->num = 1", "EXPECTED_DECL"],
+  ["module // comment\nfoo", "UNEXPECTED_TOKEN"],
+  ["module foo. // comment\nbar", "UNEXPECTED_TOKEN"],
+  ["import // comment\nfoo", "UNEXPECTED_TOKEN"],
+  ["import a // comment\n.b", "EXPECTED_DECL"],
+  ["import a. // comment\nb", "UNEXPECTED_TOKEN"],
+  ["import a as // comment\nb", "UNEXPECTED_TOKEN"],
+  ["export // comment\nfn a()->num = 1", "EXPECTED_DECL"],
+  ["fn f(module:num)->num = // comment\nmodule", "EXPR_BODY_EMPTY"],
+  ["fn f(module:num)->num = // comment\r\nmodule", "EXPR_BODY_EMPTY"],
 ];
 for (const [text, code] of moduleInvalid) {
   assert.ok(
