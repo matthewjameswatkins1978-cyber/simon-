@@ -155,14 +155,21 @@ function indexNodes(resultOrIndex) {
     : resultOrIndex;
   return index && Array.isArray(index.nodes) ? index.nodes : [];
 }
-function nodeName(node, source) {
+function nodeName(node, source, nodes) {
+  // In preorder the first child spans the entire dotted identifier.
+  const child = nodes[node.id + 1];
+  if (child?.parent === node.id &&
+      ((node.kind === "Module" && child.kind === "ModuleName") ||
+       (node.kind === "Import" && child.kind === "ImportId"))) {
+    return source.slice(child.start, child.end);
+  }
   return node.nameStart >= 0 ? source.slice(node.nameStart, node.nameEnd) : "";
 }
-function nodeView(node, source) {
+function nodeView(node, source, nodes) {
   const position = offsetPosition(source, node.start);
   return {
     ...node,
-    name: nodeName(node, source),
+    name: nodeName(node, source, nodes),
     span: [node.start, node.end],
     line: position.line,
     column: position.column,
@@ -187,7 +194,7 @@ export function outline(resultOrIndex, source) {
     entries.push({
       id: node.id,
       kind: node.kind,
-      name: nodeName(node, text),
+      name: nodeName(node, text, nodes),
       exported: parent?.kind === "Export",
       start: node.start,
       end: node.end,
@@ -214,7 +221,7 @@ export function lookup(resultOrIndex, source, offset) {
   const inRange = Number.isInteger(offset) && offset >= 0 && offset <= text.length;
   const at = inRange ? offset : text.length;
   const chain = inRange
-    ? nodes.filter((node) => node.start <= at && at < node.end).map((node) => nodeView(node, text))
+    ? nodes.filter((node) => node.start <= at && at < node.end).map((node) => nodeView(node, text, nodes))
     : [];
   const nearest = (kinds) => {
     for (let i = chain.length - 1; i >= 0; i--) {

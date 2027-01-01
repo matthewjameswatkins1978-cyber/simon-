@@ -877,6 +877,12 @@ function verifyOperatorCase(name, text) {
   );
 }
 
+const dottedSource = "module art.main version \"1\"\nimport geom.shapes as g\nimport geom.lines as l";
+const dotted = parseSource(dottedSource);
+assert.deepEqual(outline(dotted, dottedSource).map(e => e.name),
+  ["art.main", "geom.shapes", "geom.lines"]);
+assert.equal(lookup(dotted, dottedSource, dottedSource.indexOf("lines")).chain[0].name, "geom.lines");
+
 const self = verify("self", source);
 // Reconstruct from the token spellings alone, without comments or source gaps.
 // Insert a separator only where adjacent spellings would otherwise fuse.
