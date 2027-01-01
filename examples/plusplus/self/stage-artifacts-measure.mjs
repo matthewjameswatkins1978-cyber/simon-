@@ -124,7 +124,7 @@ function measureCaseMode(caseItem, mode, options) {
   }
   const artifact = resultArtifact(last);
   const artifactBytes = artifact ? jsonBytes(artifact) : 0;
-  const resolutionBytes = jsonBytes(last.resolution ?? last.resolution ?? {});
+  const resolutionBytes = jsonBytes(last.resolution ?? {});
   const row = {
     mode,
     ...summary(samples),
@@ -468,7 +468,7 @@ export function runStageMeasure(options = {}) {
       "No global handle registry: ownership is the explicit frozen artifact + local lease; release drops the lease reference; expiry is explicit expiresAt.",
       "Copy counts are boundary-level transfers (tokens/nodes/events/serialized bytes), not runtime allocator instrumentation.",
       "Offline stage driver overrides maxActionPayloadBytes locally for artifact event payloads; reader/live/default limits and permissions are unchanged.",
-      "Artifact revision hashes source, tokens, events (when included), index, and parse metadata; events are opt-in for new internal calls; existing parseSource/on parse still return full events.",
+      "Artifact revision hashes lifetime, source, tokens, events (when included), index, and parse metadata; events are opt-in for new internal calls; existing parseSource/on parse still return full events.",
       "Cumulative resource charging is enforced across stages by subtracting spent fuel/allocations from the local limits; exact refusal codes can differ between one-call direct and two-call serialized paths when the budget cuts between stages.",
       "Peak memory is child maxRSS including startup/bootstrap compile/parse baseline; heap deltas are GC-influenced.",
       "No production driver, parser, resolver, TypeScript reference, module loading or permission changes.",

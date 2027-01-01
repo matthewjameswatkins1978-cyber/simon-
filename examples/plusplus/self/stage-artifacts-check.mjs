@@ -236,6 +236,29 @@ expectThrows("INVALID_OPTIONS", () => createArtifact(score, { ttlMs: -1 }), "neg
 expectThrows("INVALID_OPTIONS", () => createArtifact(score, { now: -1 }), "negative now");
 expectThrows("INVALID_OPTIONS", () => createArtifact(score, { now: 1.5 }), "fractional now");
 
+// Direct and serialized paths use the same lifetime and revision checks.
+expectRefusal("INVALID_OPTIONS", resolveArtifact(art, { now: NaN }), "invalid clock");
+expectThrows("INVALID_OPTIONS", () => createArtifact("", { now: 1, ttlMs: Number.MAX_SAFE_INTEGER }), "unsafe expiry");
+expectRefusal("ARTIFACT_NOT_YET_VALID", resolveArtifact(art, { now: 999 }), "before creation");
+expectRefusal("REVISION_MISMATCH", resolveArtifact({ ...art, expiresAt: art.expiresAt + 1 }, { now: art.expiresAt }), "changed expiry");
+expectRefusal("INVALID_ARTIFACT", resolveArtifact(Object.freeze(structuredClone(art)), { now: 1000 }), "shallow freeze");
+for (const field of ["tokens", "events", "nodes"]) {
+  const broken = structuredClone(scoreWithEvents.artifact);
+  (field === "nodes" ? broken.index.nodes : broken[field])[0] = null;
+  expectRefusal("INVALID_ARTIFACT", resolveArtifact(broken, { now: 1000 }), "invalid " + field);
+  expectThrows("INVALID_ARTIFACT", () => deserializeArtifact(JSON.stringify(broken), { now: 1000 }), "serialized " + field);
+}
+const realClock = Date.now;
+try {
+  for (const run of [runDirectArtifact, runSerializedArtifact]) {
+    let clock = 10;
+    Date.now = () => clock++;
+    expectRefusal("ARTIFACT_EXPIRED", run("", { ttlMs: 1 }), "expired during syntax");
+  }
+} finally {
+  Date.now = realClock;
+}
+
 // Budget refusals: first-stage refusal identical; second-stage cumulative refusal enforced.
 const lowBudgetCompare = compareRuns(score, { ttlMs: 60000, limits: { maxFuel: 1000 } });
 assert.equal(lowBudgetCompare.ok, false, "low budget compare refuses");

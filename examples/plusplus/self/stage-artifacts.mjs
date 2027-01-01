@@ -58,7 +58,7 @@ function fail(code, message) {
   throw new StageArtifactError(code, message);
 }
 
-function deepFreeze(value) {
+function deepFreeze(value, verifyOnly = false) {
   if (value === null || typeof value !== "object") return value;
   const stack = [value];
   const seen = new Set();
@@ -66,7 +66,10 @@ function deepFreeze(value) {
     const current = stack.pop();
     if (seen.has(current)) continue;
     seen.add(current);
-    if (!Object.isFrozen(current)) Object.freeze(current);
+    if (!Object.isFrozen(current)) {
+      if (verifyOnly) fail("INVALID_ARTIFACT", "use deserializeArtifact for mutable imported data");
+      Object.freeze(current);
+    }
     if (Array.isArray(current)) {
       for (const item of current) if (item !== null && typeof item === "object") stack.push(item);
     } else {
@@ -223,7 +226,18 @@ function checkArtifactShape(artifact) {
   if (!artifact.parse || typeof artifact.parse !== "object" || !artifact.parse.diagnostic) {
     fail("INVALID_ARTIFACT", "artifact parse metadata is missing");
   }
-  if (!Number.isFinite(artifact.expiresAt) || !Number.isFinite(artifact.createdAt)) {
+  const record = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  if (!record(artifact.parse.diagnostic) || typeof artifact.eventsIncluded !== "boolean" ||
+      (!artifact.eventsIncluded && artifact.events.length) || !Array.isArray(artifact.index.errors)) {
+    fail("INVALID_ARTIFACT", "invalid diagnostic, events or index metadata");
+  }
+  for (const list of [artifact.tokens, artifact.events, artifact.index.nodes]) {
+    for (const entry of list) {
+      if (!record(entry)) fail("INVALID_ARTIFACT", "invalid syntax record");
+    }
+  }
+  if (!Number.isSafeInteger(artifact.createdAt) || artifact.createdAt < 0 ||
+      !Number.isSafeInteger(artifact.expiresAt) || artifact.expiresAt <= artifact.createdAt) {
     fail("INVALID_ARTIFACT", "artifact lifetime metadata is invalid");
   }
 }
@@ -234,6 +248,8 @@ export function computeRevision(data) {
   hash.update(JSON.stringify([
     data.schema,
     data.schemaVersion,
+    data.createdAt,
+    data.expiresAt,
     data.eventsIncluded,
     data.source.length,
     data.tokens.length,
@@ -244,7 +260,7 @@ export function computeRevision(data) {
     data.index.tokenCount,
   ]));
   hash.update("\n");
-  hash.update(data.source);
+  hash.update(JSON.stringify(data.source));
   hash.update("\n");
   for (const token of data.tokens) {
     hash.update(JSON.stringify([
@@ -276,7 +292,9 @@ export function computeRevision(data) {
 }
 
 function validateArtifact(artifact, now) {
+  if (!Number.isSafeInteger(now) || now < 0) fail("INVALID_OPTIONS", "invalid clock");
   checkArtifactShape(artifact);
+  if (now < artifact.createdAt) fail("ARTIFACT_NOT_YET_VALID", "artifact lifetime has not started");
   if (now >= artifact.expiresAt) fail("ARTIFACT_EXPIRED", "artifact lifetime has expired");
   const revision = computeRevision(artifact);
   if (artifact.revision !== revision) fail("REVISION_MISMATCH", "artifact revision does not match its data");
@@ -312,7 +330,7 @@ export function createArtifact(source, options = {}) {
   const now = options.now ?? Date.now();
   const ttlMs = options.ttlMs ?? DEFAULT_ARTIFACT_TTL_MS;
   if (!Number.isSafeInteger(now) || now < 0) fail("INVALID_OPTIONS", "now must be a non-negative safe integer");
-  if (!Number.isSafeInteger(ttlMs) || ttlMs <= 0) fail("INVALID_OPTIONS", "ttlMs must be a positive safe integer");
+  if (!Number.isSafeInteger(ttlMs) || ttlMs <= 0 || !Number.isSafeInteger(now + ttlMs)) fail("INVALID_OPTIONS", "ttlMs must be positive and yield a safe expiry");
   const includeEvents = Boolean(options.includeEvents);
   const budget = options.budget ?? createCumulativeBudget(options.limits);
   const call = callStage("stage_syntax", { source, include_events: includeEvents }, budget);
@@ -368,10 +386,7 @@ export function deserializeArtifact(json, options = {}) {
   } catch {
     fail("INVALID_ARTIFACT_JSON", "serialized artifact is not valid JSON");
   }
-  checkArtifactShape(parsed);
-  if (now >= parsed.expiresAt) fail("ARTIFACT_EXPIRED", "artifact lifetime has expired");
-  const revision = computeRevision(parsed);
-  if (parsed.revision !== revision) fail("REVISION_MISMATCH", "artifact revision does not match its data");
+  validateArtifact(parsed, now);
   deepFreeze(parsed);
   return parsed;
 }
@@ -382,6 +397,7 @@ export function resolveArtifact(input, options = {}) {
   try {
     artifact = unwrapArtifact(input);
     validateArtifact(artifact, now);
+    deepFreeze(artifact, true);
   } catch (error) {
     if (error instanceof StageArtifactError) {
       return { ok: false, refusal: { code: error.code, category: "contract", message: error.message, metrics: null, cumulative: null } };
@@ -467,15 +483,14 @@ export function runDirectArtifact(source, options = {}) {
 }
 
 export function runSerializedArtifact(source, options = {}) {
-  const now = options.now ?? Date.now();
   const budget = options.budget ?? createCumulativeBudget(options.limits);
   const created = createArtifact(source, { ...options, budget });
   if (!created.ok) return { ...created, mode: "serialized" };
   let json;
   let artifact;
   try {
-    json = serializeArtifact(created.artifact, { now });
-    artifact = deserializeArtifact(json, { now });
+    json = serializeArtifact(created.artifact, options);
+    artifact = deserializeArtifact(json, options);
   } catch (error) {
     if (error instanceof StageArtifactError) {
       return {
@@ -487,7 +502,7 @@ export function runSerializedArtifact(source, options = {}) {
     }
     throw error;
   }
-  const resolved = resolveArtifact(artifact, { ...options, budget, now });
+  const resolved = resolveArtifact(artifact, { ...options, budget });
   if (!resolved.ok) return { ...resolved, mode: "serialized", cumulative: resolved.cumulative ?? created.cumulative };
   const serializedBytes = Buffer.byteLength(json, "utf8");
   const copies = addCopies(created.copies, resolved.copies);

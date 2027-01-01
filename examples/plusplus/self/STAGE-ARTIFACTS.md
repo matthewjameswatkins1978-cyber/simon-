@@ -16,9 +16,9 @@ This is not a blocker for the implemented safe path. If a future requirement is 
 ## Offline stage contract
 
 - **Schema/version:** `pi-simon-008c-stage-artifact-v1`, version `1`.
-- **Revision:** `sha256:` over schema/version, `eventsIncluded`, source, tokens, events (when included), index metadata/nodes and parse metadata. Wrong revision or mutated source/tokens/parse data rejects with `REVISION_MISMATCH`.
-- **Ownership:** artifact data is deeply frozen and owned by the caller; a local lease object (`createArtifactLease`) holds the only driver reference. `lease.release()` is idempotent, drops the reference (`lease.artifact === null`) and makes resolution reject with `ARTIFACT_RELEASED`. Release is per artifact; there is no global handle registry.
-- **Lifetime/expiry:** artifacts carry `createdAt` and exclusive `expiresAt` (default TTL 300,000 ms). Resolution, serialization and deserialization reject `now >= expiresAt` with `ARTIFACT_EXPIRED`; serialized artifacts preserve expiry.
+- **Revision:** `sha256:` over schema/version, creation and expiry times, `eventsIncluded`, source, tokens, events (when included), index metadata/nodes and parse metadata. Wrong revision or mutated source/tokens/parse data rejects with `REVISION_MISMATCH`.
+- **Ownership:** artifact data is deeply frozen and owned by the caller; a local lease object (`createArtifactLease`) holds the only driver reference. `lease.release()` is idempotent, drops the reference (`lease.artifact === null`) and makes resolution reject with `ARTIFACT_RELEASED`. The caller must also drop its own references to reclaim the data. Resolution requires deeply frozen data. Import JSON with `deserializeArtifact` to validate and freeze it. Release is per lease; there is no global handle registry.
+- **Lifetime/expiry:** artifacts carry `createdAt` and exclusive `expiresAt` (default TTL 300,000 ms). Resolution, serialization and deserialization reject `now >= expiresAt` with `ARTIFACT_EXPIRED`; serialized artifacts preserve expiry. Each stage reads the clock again unless the caller supplies a fixed test time. Times must be non-negative safe integers. A clock before creation returns `ARTIFACT_NOT_YET_VALID`. The revision identifies one artifact lifetime, so renewing an artifact changes its revision. Recreate any artifacts produced before this review.
 - **Schema rejection:** wrong schema or version rejects with `INCOMPATIBLE_SCHEMA`; malformed serialized text rejects with `INVALID_ARTIFACT_JSON`.
 - **Events opt-in:** new internal syntax calls default to `includeEvents:false` (`events: []`, `eventsIncluded:false`). `includeEvents:true` includes full events; existing `parseSource`/`on parse` callers still receive full events unchanged. Artifact revision covers events when included.
 - **Cumulative resource charging:** `createCumulativeBudget` subtracts spent fuel/allocations from the local limits before each stage; cumulative calls, fuel, allocations, max call depth and action count are reported. If no fuel/allocation remains before a stage, `CUMULATIVE_BUDGET_EXHAUSTED` is returned; plan budget refusals propagate with their code/category. Exact refusal codes can differ when a budget cuts between stages (for example direct combined `FUEL_EXHAUSTED` vs serialized `CUMULATIVE_BUDGET_EXHAUSTED` at exactly the syntax-stage fuel).
@@ -57,7 +57,15 @@ node examples/plusplus/self/stage-artifacts-measure.mjs --output examples/pluspl
 - events default omitted and opt-in events equal accepted parser events; artifact immutability (`Object.isFrozen` top-level, tokens, nodes, parse and diagnostic objects) and revision format are checked.
 - cumulative serialized fuel is within local limits for self (132,487,972 <= 150,000,000) and allocations 3,528,803 <= 5,000,000.
 
+## Review checks
+
+All three paths passed the same six additional inputs including Unicode, nested groups, a bad escape and a scope error. On the Unicode input, each path succeeded with its measured fuel and allocation totals and refused a budget one unit below either total. An advancing test clock expired the direct and serialized artifacts between creation and use.
+
+The review reran the score memory probes with the corrected validator. Child peak RSS was 251,276 KiB combined, 256,596 KiB with the frozen artifact and 257,004 KiB after serialization. The serialized payload was 445,150 bytes. After five direct artifact resolutions, heap growth relative to the pre-creation baseline was 403,280 bytes with release and 947,640 bytes without. These are single-process observations subject to garbage collection and concurrent load.
+
 ## Measurements
+
+The full report below records the submitted implementation at `55a248d`. It predates the lifetime and immutability checks above. Use the commands above for current timings. The corrected self run reproduced both reported fuel counts and the serialized byte count.
 
 Node `v24.22.3`, win32 x64, AMD Ryzen 9 3900X 12-Core (24 logical CPUs), 34,265,292,800 bytes memory. Raw samples and child memory/retention data are in `stage-artifacts-report.json`; self uses 2 measured runs, other cases 5, with one warmup each. Some verification ran concurrently, so timings are illustrative.
 
