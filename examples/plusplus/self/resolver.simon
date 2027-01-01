@@ -139,66 +139,44 @@ fn bfs(v:BFS)->BFStep {
 fn findbind(l:list<SB>,nm:text)->num {run_steps(len(l)+1,{l:l,nm:nm,j:len(l)-1,f:-1},bfs).value.f}
 
 type LK={f:num,st:num}
-type FBRS={fr:list<SF>,nm:text,j:num,low:num,f:num}
-type FBRStep={done:bool,value:FBRS}
-fn fbrs(v:FBRS)->FBRStep {
- if v.f>=0 || v.j<v.low {{done:true,value:v}} else {
-  let id=findbind(at(v.fr,v.j).bi,v.nm)
-  if id>=0 {{done:true,value:{..v,f:id}}} else {{done:false,value:{..v,j:v.j-1}}}
+// Count alternatives binding this name in source order, once per pattern.
+type Coverage={items:list<AB>,nm:text,i:num,last:num,hits:num}
+type CoverageStep={done:bool,value:Coverage}
+fn cover_next(v:Coverage)->CoverageStep {
+ if v.i>=len(v.items) {{done:true,value:v}} else {
+  let b=at(v.items,v.i)
+  if b.nm==v.nm && b.a!=v.last {
+   {done:false,value:{..v,i:v.i+1,last:b.a,hits:v.hits+1}}
+  } else {{done:false,value:{..v,i:v.i+1}}}
  }
 }
-fn find_range(fr:list<SF>,nm:text,top:num,low:num)->num {
- run_steps(len(fr)+2,{fr:fr,nm:nm,j:top,low:low,f:-1},fbrs).value.f
-}
-type MAA={fr:list<SF>,j:num,f:num}
-type MAAStep={done:bool,value:MAA}
-fn maas(v:MAA)->MAAStep {
- if v.f>=0 || v.j<0 {{done:true,value:v}} else {
-  let x=at(v.fr,v.j)
-  if x.ki=="arm" && x.al>0 && len(x.ab)>0 {{done:true,value:{..v,f:v.j}}} else {{done:false,value:{..v,j:v.j-1}}}
- }
-}
-fn find_multi_arm(fr:list<SF>)->num {run_steps(len(fr)+1,{fr:fr,j:len(fr)-1,f:-1},maas).value.f}
-type FAB={l:list<AB>,a:num,nm:text,i:num,f:num}
-type FABStep={done:bool,value:FAB}
-fn fab(v:FAB)->FABStep {
- if v.f>=0 || v.i>=len(v.l) {{done:true,value:v}} else {
-  let x=at(v.l,v.i)
-  if x.a==v.a && x.nm==v.nm {{done:true,value:{..v,f:x.id}}} else {{done:false,value:{..v,i:v.i+1}}}
- }
-}
-fn find_ab(l:list<AB>,a:num,nm:text)->num {run_steps(len(l)+1,{l:l,a:a,nm:nm,i:0,f:-1},fab).value.f}
-type EVA={fr:list<SF>,arm:SF,nm:text,i:num,end:num,j:num,first:num,any:bool,multi:bool,miss:bool}
-type EVAStep={done:bool,value:EVA}
-fn evas(v:EVA)->EVAStep {
- if v.i>v.end {{done:true,value:v}} else {
-  let t=find_ab(v.arm.ab,v.i,v.nm)
-  let tg=if t>=0 {t} else {find_range(v.fr,v.nm,v.j-1,0)}
-  if tg<0 {{done:false,value:{..v,i:v.i+1,miss:true}}} else {
-   if !v.any {{done:false,value:{..v,i:v.i+1,any:true,first:tg}}} else {
-    if v.first!=tg {{done:false,value:{..v,i:v.i+1,multi:true}}} else {{done:false,value:{..v,i:v.i+1}}}
-   }
+
+// Only alternatives still missing a binding continue to the next outer scope.
+type Lookup={fr:list<SF>,nm:text,j:num,partial:bool,result:LK}
+type LookupStep={done:bool,value:Lookup}
+fn lookup_next(v:Lookup)->LookupStep {
+ if v.j<0 {
+  {done:true,value:{..v,result:{f:-1,st:if v.partial {3} else {0}}}}
+ } else {
+  let frame=at(v.fr,v.j)
+  let id=findbind(frame.bi,v.nm)
+  if id>=0 {
+   let hit=if v.partial {{f:-1,st:2}} else {{f:id,st:1}}
+   {done:true,value:{..v,result:hit}}
+  } else {
+   if frame.ki=="arm" && frame.al>0 && len(frame.ab)>0 {
+    let hits=run_steps(len(frame.ab)+1,{items:frame.ab,nm:v.nm,i:0,last:-1,hits:0},cover_next).value.hits
+    if hits==frame.al+1 {
+     {done:true,value:{..v,result:{f:-1,st:2}}}
+    } else {{done:false,value:{..v,j:v.j-1,partial:v.partial || hits>0}}}
+   } else {{done:false,value:{..v,j:v.j-1}}}
   }
  }
 }
 fn lookup_local(fr:list<SF>,nm:text)->LK {
- let j=find_multi_arm(fr)
- if j<0 {
-  let id=find_range(fr,nm,len(fr)-1,0)
-  {f:id,st:if id>=0 {1} else {0}}
- } else {
-  let above=find_range(fr,nm,len(fr)-1,j+1)
-  if above>=0 {{f:above,st:1}} else {
-   let arm=at(fr,j)
-   let ev=run_steps(arm.al+2,{fr:fr,arm:arm,nm:nm,i:0,end:arm.al,j:j,first:-1,any:false,multi:false,miss:false},evas).value
-   if ev.miss {{f:-1,st:3}} else {
-    if ev.multi {{f:-1,st:2}} else {
-     if ev.any {{f:ev.first,st:1}} else {{f:-1,st:0}}
-    }
-   }
-  }
- }
+ run_steps(len(fr)+1,{fr:fr,nm:nm,j:len(fr)-1,partial:false,result:{f:-1,st:0}},lookup_next).value.result
 }
+
 fn findlocal(fr:list<SF>,nm:text)->num {
  let r=lookup_local(fr,nm)
  if r.st==1 {r.f} else {-1}

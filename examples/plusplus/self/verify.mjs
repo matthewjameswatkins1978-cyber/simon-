@@ -1986,6 +1986,19 @@ assert.equal(armUnionOuterRef.reason, "AMBIGUOUS_PATTERN_BINDING", "outer fallba
 assert.equal(armUnionOuterRef.category, "error", "outer fallback alternative ambiguity category");
 assert.equal(armUnionOuterRef.target, -1, "outer fallback alternative ambiguity target");
 
+const nestedArmText = "type C=A {x:num} | B {y:num}\nfn f(c:C,d:C,x:num)->num {match c {A {x} | B {y} => match d {A {x:p} | B {y:q} => x}}}";
+const nestedArm = checkBindingCase("nested-alternative-fallback", nestedArmText, false, false);
+assert.equal(checkPure(nestedArmText, { libraries: bindingLibraries }).status, "valid");
+const nestedUse = nestedArm.res.references.find((r) => r.start === nestedArmText.lastIndexOf("x"));
+assert.equal(nestedUse.reason, "AMBIGUOUS_PATTERN_BINDING");
+assert.equal(nestedUse.target, -1);
+const nestedMissing = nestedArmText.replace(",x:num", "");
+checkBindingCase("nested-alternative-missing", nestedMissing, false);
+const nestedOuter = nestedArmText.replace("A {x} |", "A {x:z} |");
+const nestedResolved = checkBindingCase("nested-alternative-same-outer", nestedOuter, true);
+const nestedRef = nestedResolved.res.references.find((r) => r.start === nestedOuter.lastIndexOf("x"));
+assert.equal(nestedResolved.res.declarations.find((d) => d.id === nestedRef.target).nameStart, nestedOuter.indexOf("x:num)->"));
+
 const handlerText = "on go(e:num)->{state:num,actions:list<action>} { {state:e+1,actions:[]} }";
 const handler = checkBindingCase("binding-handler-parameter", handlerText, true);
 const handlerParam = bindingDecl(handler.res, "e", "Parameter");
