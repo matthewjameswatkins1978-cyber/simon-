@@ -28,6 +28,15 @@ This packet is an offline benchmark and contract experiment. It does **not** ado
 
 Index frames are encoded as `id*100000 + next` numeric values to isolate collection cost from frame payload fields. Pending traces are push-count traces; numeric rule IDs preserve stack depth and order operations without embedding rule-name strings.
 
+## Pending trace domain
+
+Pending traces start with depth 1 (`Program`). Each step pops one rule and then pushes an integer count `n` of generated numeric rule IDs. The supported domain is:
+
+- `n` is an integer in `0..7` (the maximum `push_vals` constructs);
+- the stack never underflows: after the pop at each step, depth must be non-negative.
+
+All four public pending handlers (`coll_existing`, `coll_tail`, `coll_flat`, `coll_vector`) validate the whole trace before replay and return `ok:false` with `size:0`, `top:-1` and empty items on refusal: `PENDING_PUSH_OUT_OF_RANGE` for non-integer, negative or `>7` counts, and `PENDING_UNDERFLOW` for popping an empty stack. `[7]` is the valid upper boundary (size 7, top 2, items `[2,3,4,5,6,7,8]`); `[8]` refuses `PENDING_PUSH_OUT_OF_RANGE`; `[0,0]` refuses `PENDING_UNDERFLOW`. The benchmark driver validates fixture traces with `validatePendingOps` before spawning a child, and the child uses dedicated `*_bench` pending handlers that replay only prevalidated valid traces; valid benchmark replay is therefore unchanged and comparable. Direct probes use the public validating handlers.
+
 ## Fixtures and traces (008A)
 
 All seven 008A fixtures are used. Pending traces come from accepted parser steps; index traces come from accepted index node depths. Trace preparation is outside measured timings.
@@ -53,6 +62,7 @@ Full hashes, pending push totals and index final stack sizes are in `collection-
 - **Offline limit override:** fixture-derived trace arrays exceed the default 65,536-byte action payload. The offline benchmark driver locally overrides `maxActionPayloadBytes` to 12,000,000; `DEFAULT_LIMITS` (including 65,536), reader/live limits and permissions are unchanged.
 - **Branch rows** include base construction and updates; no separate update-only timer is claimed.
 - **Tiny/empty/bounds probes** are single in-process calls for contract coverage; they are not cold/warm benchmark rows.
+- **Pending domain:** public pending handlers run a shared validation pre-pass (integer `0..7` pushes, no underflow); the benchmark driver validates fixture traces before the child and uses prevalidated bench replay handlers, so valid measurement rows retain the same replay path as `collection-report.json`.
 
 Environment: Node `v24.22.3`, V8 `13.6.233.17-node.63`, win32 x64, AMD Ryzen 9 3900X 12-Core (24 logical CPUs), 34,265,292,800 bytes memory. Trace preparation took 20,626 ms in the report run; report generation took about 153 s including trace preparation.
 
@@ -118,6 +128,7 @@ Full repeat-4/8/16/32 rows are in `collection-report.json`; they show the same p
 - **Bounds:** `-1` and `n` return `-1`; `0` and `n-1` return the expected values; zero-length bounds return `-1`.
 - **Capacity:** `small-flat` accepts 64 elements and refuses 65 in pending, index, append, branch and bounds; pending deep and self index traces refuse with `CAPACITY_EXCEEDED`.
 - **Builder/reversal:** `builder` counts one output slot per element; tail-stack reverse still copies output slots and reports them.
+- **Pending domain:** `[8]` refuses `PENDING_PUSH_OUT_OF_RANGE`, `[0,0]` refuses `PENDING_UNDERFLOW`, and `[7]` is accepted with order `[2..8]` for all four strategies; JS `validatePendingOps` agrees and all fixture traces have `domainValid: true`.
 
 ## Findings (no adoption)
 
@@ -141,6 +152,7 @@ Full repeat-4/8/16/32 rows are in `collection-report.json`; they show the same p
 - Self naive append copied count is a formula estimate; the measured run refused at local fuel budget.
 - Cold timing is the first plan call in a fresh child after program compile; warm timing uses 2 measured samples for self and 3 for other fixtures; wall time is sensitive to JIT/GC/load.
 - Peak memory is not measured in this packet; no adoption or shared runtime change is proposed.
+- `collection-report.json` retains the valid-fixture measurements from the original replay path. The bounds repair adds validation to public pending handlers and pre-benchmark driver checks while benchmark children use prevalidated replay handlers, so valid rows remain comparable; future report regeneration includes domain metadata.
 
 ## Commands
 

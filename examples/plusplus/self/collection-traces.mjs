@@ -5,6 +5,7 @@ import { checkPure, plan } from "../../../dist/src/runtime.js";
 import { STD_TEXT } from "../../../dist/src/stdlib/text.js";
 import { limits, source as parseSourceText, parseSource } from "./engine.mjs";
 import { profileCases, profileFixtureFormat } from "./profile-fixtures.mjs";
+import { validatePendingOps } from "./collection-program.mjs";
 
 export const traceFormat = "pi-simon-008d-traces-v1";
 
@@ -83,6 +84,7 @@ export function pendingTraceMetadata(ops, parseOk) {
     if (n > 0) nonzeroSteps += 1;
     if (n > maxPush) maxPush = n;
   }
+  const domain = validatePendingOps(ops);
   return {
     steps: ops.length,
     maxPending,
@@ -92,6 +94,8 @@ export function pendingTraceMetadata(ops, parseOk) {
     nonzeroSteps,
     maxPush,
     parseOk,
+    domainValid: domain.ok,
+    domainReason: domain.reason,
     sha256: sha256(JSON.stringify(ops)),
   };
 }
@@ -118,6 +122,7 @@ export function buildFixtureTraces() {
     const ops = tp.state.ops;
     if (!tp.state.ok) throw Error("Pending trace parser did not accept " + fixture.id);
     const pending = pendingTraceMetadata(ops, Boolean(tp.state.ok));
+    if (!pending.domainValid) throw Error("Pending trace violates supported domain for " + fixture.id + ": " + pending.domainReason);
     const parsed = parseSource(fixture.source);
     if (!parsed.ok || !parsed.index?.valid) {
       throw Error("Accepted parser/index failed for fixture " + fixture.id);

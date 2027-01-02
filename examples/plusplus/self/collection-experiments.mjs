@@ -16,6 +16,7 @@ import {
   collectionProgram,
   collectionLimits,
   handlerForStrategy,
+  validatePendingOps,
 } from "./collection-program.mjs";
 import { buildFixtureTraces, traceFormat } from "./collection-traces.mjs";
 import { profileFixtureFormat } from "./profile-fixtures.mjs";
@@ -145,6 +146,10 @@ function measureCase(trace, workload, strategy, options) {
   else if (workload === "append") ops = [trace.fixture.nodes];
   else if (workload === "branch") ops = [trace.fixture.nodes, updatesForSize(trace.fixture.nodes)];
   else throw Error("Unknown workload: " + workload);
+  if (workload === "pending") {
+    const domain = validatePendingOps(ops);
+    if (!domain.ok) throw Error("Pending trace violates supported domain before benchmark (" + fixtureId + "): " + domain.reason + " at step " + domain.index);
+  }
   const handlerStrategy = workload === "append" && strategy === "tail-stack-reverse" ? "tail-stack" : strategy;
   const result = runChildCase({ strategy: handlerStrategy, mode: workload, ops, detail: false, warmups, runs });
   return makeRow(fixtureId, workload, strategy, ops, result, { warmups, runs });
@@ -400,6 +405,7 @@ export function buildCollectionReport(options = {}) {
       selfRuns,
       selfWarmups,
       branchUpdates: "max(1, min(256, floor(nodes/32) or 1, nodes)); 0 for n=0",
+      pendingTraceDomain: "integer push counts 0..7; initial depth 1; each step pops one; underflow or out-of-range refuses before replay",
     },
     methods: {
       cold: "First plan() call in a fresh Node child process after module import/program compile; no prior handler execution.",
@@ -408,6 +414,7 @@ export function buildCollectionReport(options = {}) {
       copiedBytes: "copiedBytesEstimate = copiedElements * 8 (assumed 8-byte reference slot); this is an estimate, not measured heap bytes.",
       fuelAllocations: "Fuel and allocations are measured by plan() metrics for the SIMON prototype evaluation, including prototype state-record updates and final summary export.",
       traces: "Pending traces are per-step push counts derived from an isolated instrumented copy of accepted parse.simon; index traces are accepted index node depths from parseSource(). Trace preparation is outside measured timings.",
+      pendingDomain: "All four pending strategies validate the trace domain (0..7 integer pushes, no underflow) before replay; the benchmark driver validates fixture pending traces before measurement. Invalid traces return ok:false with PENDING_PUSH_OUT_OF_RANGE or PENDING_UNDERFLOW; valid pending rows include this shared validation pass.",
       branchEstimate: "Branch rows include base construction and updates; no separate update-only timer is claimed.",
     },
     fixtureTraces: selected.map((t) => ({

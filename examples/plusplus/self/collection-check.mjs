@@ -13,6 +13,7 @@ import {
   COLLECTION_STRATEGIES,
   APPEND_STRATEGIES,
   FLAT_CAPACITY,
+  validatePendingOps,
 } from "./collection-program.mjs";
 import { buildFixtureTraces } from "./collection-traces.mjs";
 import { runInProcess, updatesForSize } from "./collection-experiments.mjs";
@@ -146,6 +147,40 @@ check("pending-order-and-persistence", () => {
   }
 });
 
+check("pending-domain", () => {
+  const invalid = [
+    { ops: [8], reason: "PENDING_PUSH_OUT_OF_RANGE" },
+    { ops: [-1], reason: "PENDING_PUSH_OUT_OF_RANGE" },
+    { ops: [1.5], reason: "PENDING_PUSH_OUT_OF_RANGE" },
+    { ops: [0, 0], reason: "PENDING_UNDERFLOW" },
+    { ops: [0, 1], reason: "PENDING_UNDERFLOW" },
+  ];
+  for (const item of invalid) {
+    const js = validatePendingOps(item.ops);
+    assert.equal(js.ok, false, "validatePendingOps " + JSON.stringify(item.ops));
+    assert.equal(js.reason, item.reason);
+    for (const strategy of COLLECTION_STRATEGIES) {
+      const r = run(strategy, "pending", item.ops, true);
+      assert.ok(r.planOk, strategy + " invalid pending plan ok");
+      assert.equal(r.state.ok, false, strategy + " invalid pending refused " + JSON.stringify(item.ops));
+      assert.equal(r.state.reason, item.reason, strategy + " invalid pending reason");
+      assert.equal(r.state.size, 0);
+      assert.equal(r.state.top, -1);
+      assert.deepEqual(Array.from(r.state.items), []);
+    }
+  }
+  assert.equal(validatePendingOps([7]).ok, true);
+  const expected = refPending([7]);
+  for (const strategy of COLLECTION_STRATEGIES) {
+    const r = run(strategy, "pending", [7], true);
+    assert.ok(r.planOk && r.state.ok, strategy + " boundary [7] valid");
+    assert.deepEqual(Array.from(r.state.items), expected.items);
+    assert.equal(r.state.size, expected.size);
+    assert.equal(r.state.top, expected.top);
+    assert.equal(r.state.checksum, expected.checksum);
+  }
+});
+
 check("index-order-and-truncation", () => {
   const traces = [
     [],
@@ -273,6 +308,7 @@ check("fixture-derived-traces", () => {
     const id = trace.fixture.id;
     const pendingOps = trace.pending.ops;
     const depths = trace.index.depths;
+    assert.equal(trace.pending.metadata.domainValid, true, id + " pending trace domain valid");
     const pRows = {};
     const iRows = {};
     for (const strategy of COLLECTION_STRATEGIES) {

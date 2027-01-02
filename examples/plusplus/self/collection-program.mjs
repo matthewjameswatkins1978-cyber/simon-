@@ -48,6 +48,25 @@ fn push_vals(a:num,n:num)->list<num> {
   _ => no_nums()
  }
 }
+type DomainCheck={ok:bool,why:text}
+type DSt={ops:list<num>,i:num,depth:num,ok:bool,why:text}
+type DStep={done:bool,value:DSt}
+fn domain_step(s:DSt)->DStep {
+ if !s.ok || s.i>=len(s.ops) {{done:true,value:s}} else {
+  let n=at(s.ops,s.i)
+  if n<0 || n>7 || n!=floor(n) {
+   {done:true,value:{..s,ok:false,why:"PENDING_PUSH_OUT_OF_RANGE"}}
+  } else {
+   let d=s.depth-1
+   if d<0 {{done:true,value:{..s,ok:false,why:"PENDING_UNDERFLOW"}}}
+   else {{done:false,value:{..s,i:s.i+1,depth:d+n}}}
+  }
+ }
+}
+fn validate_pending(ops:list<num>)->DomainCheck {
+ let r=run_steps(len(ops)+1,{ops:ops,i:0,depth:1,ok:true,why:""},domain_step)
+ {ok:r.value.ok,why:r.value.why}
+}
 type SeqSt={i:num,n:num}
 type SeqStep={done:bool,value:SeqSt,emit:list<num>}
 fn seq_step(s:SeqSt)->SeqStep {
@@ -82,11 +101,19 @@ fn ex_pending_step(s:PSt)->PStep {
   }
  }
 }
-fn ex_pending(ops:list<num>,detail:bool)->Summary {
+fn ex_pending_replay(ops:list<num>,detail:bool)->Summary {
  let r=run_steps(len(ops)+1,{ops:ops,stack:[1],i:0,next:2,cp:0},ex_pending_step)
  let st=r.value.stack
  let top=if len(st)>0 {at(st,0)} else {-1}
  mk_summary(true,"",len(st),top,r.value.cp,sum_list(st),if detail {st} else {no_nums()})
+}
+fn ex_pending(ops:list<num>,detail:bool)->Summary {
+ let dom=validate_pending(ops)
+ if !dom.ok {
+  mk_summary(false,dom.why,0,-1,0,0,no_nums())
+ } else {
+  ex_pending_replay(ops,detail)
+ }
 }
 type FSt={ops:list<num>,stack:list<num>,i:num,cp:num}
 type FStep={done:bool,value:FSt}
@@ -181,7 +208,7 @@ fn fl_pending_step(s:PFSt)->PFStep {
   }
  }
 }
-fn fl_pending(ops:list<num>,detail:bool)->Summary {
+fn fl_pending_replay(ops:list<num>,detail:bool)->Summary {
  let r=run_steps(len(ops)+1,{ops:ops,stack:[1],i:0,next:2,cp:0,bad:false,why:""},fl_pending_step)
  if r.value.bad {
   mk_summary(false,r.value.why,0,-1,r.value.cp,0,no_nums())
@@ -189,6 +216,14 @@ fn fl_pending(ops:list<num>,detail:bool)->Summary {
   let st=r.value.stack
   let top=if len(st)>0 {at(st,0)} else {-1}
   mk_summary(true,"",len(st),top,r.value.cp,sum_list(st),if detail {st} else {no_nums()})
+ }
+}
+fn fl_pending(ops:list<num>,detail:bool)->Summary {
+ let dom=validate_pending(ops)
+ if !dom.ok {
+  mk_summary(false,dom.why,0,-1,0,0,no_nums())
+ } else {
+  fl_pending_replay(ops,detail)
  }
 }
 type FFSt={ops:list<num>,stack:list<num>,i:num,cp:num,bad:bool,why:text}
@@ -411,11 +446,19 @@ fn ts_pending_step(s:TPSt)->TPStep {
   }
  }
 }
-fn ts_pending(ops:list<num>,detail:bool)->Summary {
+fn ts_pending_replay(ops:list<num>,detail:bool)->Summary {
  let r=run_steps(len(ops)+1,{ops:ops,s:{size:1,top:[1],tail:no_chunks()},i:0,next:2,cp:0},ts_pending_step)
  let mat=ts_to_top(r.value.s)
  let top=if len(mat.items)>0 {at(mat.items,0)} else {-1}
  mk_summary(true,"",r.value.s.size,top,r.value.cp+mat.cp,sum_list(mat.items),if detail {mat.items} else {no_nums()})
+}
+fn ts_pending(ops:list<num>,detail:bool)->Summary {
+ let dom=validate_pending(ops)
+ if !dom.ok {
+  mk_summary(false,dom.why,0,-1,0,0,no_nums())
+ } else {
+  ts_pending_replay(ops,detail)
+ }
 }
 type TFSt={ops:list<num>,s:TS,i:num,cp:num}
 type TFStep={done:bool,value:TFSt}
@@ -625,13 +668,21 @@ fn v_pending_step(s:VPSt)->VPStep {
   }
  }
 }
-fn v_pending(ops:list<num>,detail:bool)->Summary {
+fn v_pending_replay(ops:list<num>,detail:bool)->Summary {
  let initv=v_put(v_empty(),0,1)
  let r=run_steps(len(ops)+1,{ops:ops,v:initv.v,i:0,next:2,cp:initv.cp},v_pending_step)
  let fl=v_flatten(r.value.v)
  let items=reverse(fl.items)
  let top=if len(items)>0 {at(items,0)} else {-1}
  mk_summary(true,"",r.value.v.size,top,r.value.cp+fl.cp+len(items),sum_list(items),if detail {items} else {no_nums()})
+}
+fn v_pending(ops:list<num>,detail:bool)->Summary {
+ let dom=validate_pending(ops)
+ if !dom.ok {
+  mk_summary(false,dom.why,0,-1,0,0,no_nums())
+ } else {
+  v_pending_replay(ops,detail)
+ }
 }
 type VFSt={ops:list<num>,v:Vec,i:num,cp:num}
 type VFStep={done:bool,value:VFSt}
@@ -782,6 +833,22 @@ on coll_builder(ev:{mode:text,ops:list<num>,detail:bool})->{state:Summary,action
  let s=if ev.mode=="append" {builder_append(ev.ops,ev.detail)} else {mk_summary(false,"UNKNOWN_MODE",0,-1,0,0,no_nums())}
  {state:s,actions:[]}
 }
+on coll_existing_bench(ev:{mode:text,ops:list<num>,detail:bool})->{state:Summary,actions:list<action>} {
+ let s=if ev.mode=="pending" {ex_pending_replay(ev.ops,ev.detail)} else {mk_summary(false,"UNKNOWN_MODE",0,-1,0,0,no_nums())}
+ {state:s,actions:[]}
+}
+on coll_tail_bench(ev:{mode:text,ops:list<num>,detail:bool})->{state:Summary,actions:list<action>} {
+ let s=if ev.mode=="pending" {ts_pending_replay(ev.ops,ev.detail)} else {mk_summary(false,"UNKNOWN_MODE",0,-1,0,0,no_nums())}
+ {state:s,actions:[]}
+}
+on coll_flat_bench(ev:{mode:text,ops:list<num>,detail:bool})->{state:Summary,actions:list<action>} {
+ let s=if ev.mode=="pending" {fl_pending_replay(ev.ops,ev.detail)} else {mk_summary(false,"UNKNOWN_MODE",0,-1,0,0,no_nums())}
+ {state:s,actions:[]}
+}
+on coll_vector_bench(ev:{mode:text,ops:list<num>,detail:bool})->{state:Summary,actions:list<action>} {
+ let s=if ev.mode=="pending" {v_pending_replay(ev.ops,ev.detail)} else {mk_summary(false,"UNKNOWN_MODE",0,-1,0,0,no_nums())}
+ {state:s,actions:[]}
+}
 `;
 
 export const collectionProgram = checkPure(collectionProgramSource, {
@@ -792,11 +859,25 @@ if (collectionProgram.status !== "valid") {
   throw Error("Collection programme failed compile: " + JSON.stringify(collectionProgram.diagnostics.slice(0, 5)));
 }
 
-export function handlerForStrategy(strategy) {
-  if (strategy === "existing") return "coll_existing";
-  if (strategy === "tail-stack") return "coll_tail";
-  if (strategy === "small-flat") return "coll_flat";
-  if (strategy === "vector32") return "coll_vector";
+export function validatePendingOps(ops) {
+  if (!Array.isArray(ops)) return { ok: false, reason: "PENDING_TRACE_NOT_LIST", index: -1 };
+  let depth = 1;
+  for (let i = 0; i < ops.length; i++) {
+    const n = ops[i];
+    if (!Number.isInteger(n) || n < 0 || n > 7) return { ok: false, reason: "PENDING_PUSH_OUT_OF_RANGE", index: i };
+    depth -= 1;
+    if (depth < 0) return { ok: false, reason: "PENDING_UNDERFLOW", index: i };
+    depth += n;
+  }
+  return { ok: true, reason: "", index: -1 };
+}
+
+export function handlerForStrategy(strategy, mode) {
+  const pendingBench = mode === "pending";
+  if (strategy === "existing") return pendingBench ? "coll_existing_bench" : "coll_existing";
+  if (strategy === "tail-stack") return pendingBench ? "coll_tail_bench" : "coll_tail";
+  if (strategy === "small-flat") return pendingBench ? "coll_flat_bench" : "coll_flat";
+  if (strategy === "vector32") return pendingBench ? "coll_vector_bench" : "coll_vector";
   if (strategy === "builder") return "coll_builder";
   throw Error("Unknown collection strategy: " + strategy);
 }

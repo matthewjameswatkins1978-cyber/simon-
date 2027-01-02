@@ -10,7 +10,7 @@ import {
 const chunks = [];
 for await (const chunk of process.stdin) chunks.push(chunk);
 const input = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-const handler = handlerForStrategy(input.strategy);
+const handler = handlerForStrategy(input.strategy, input.mode);
 const event = { mode: input.mode, ops: input.ops, detail: Boolean(input.detail) };
 const limits = collectionLimits;
 
