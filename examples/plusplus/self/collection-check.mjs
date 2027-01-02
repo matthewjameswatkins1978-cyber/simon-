@@ -13,6 +13,8 @@ import {
   COLLECTION_STRATEGIES,
   APPEND_STRATEGIES,
   FLAT_CAPACITY,
+  validateBranchOps,
+  validateIndexDepths,
   validatePendingOps,
 } from "./collection-program.mjs";
 import { buildFixtureTraces } from "./collection-traces.mjs";
@@ -85,15 +87,71 @@ function refIndex(depths) {
 function refBranch(n, updates) {
   const oldItems = Array.from({ length: n }, (_, i) => i);
   const newItems = oldItems.slice();
-  let oldSum = oldItems.reduce((a, b) => a + b, 0);
-  let newSum = oldSum;
   for (let k = 0; k < updates; k++) {
     const idx = Math.floor(((k + 1) * n) / (updates + 1));
-    const nv = 1000000 + k;
-    newItems[idx] = nv;
-    newSum += nv - idx;
+    newItems[idx] = 1000000 + k;
   }
+  const oldSum = oldItems.reduce((a, b) => a + b, 0);
+  const newSum = newItems.reduce((a, b) => a + b, 0);
   return { oldItems, newItems, oldSum, newSum, size: n };
+}
+
+function expectedTailIndexCopies(depths) {
+  let size = 0;
+  let top = [];
+  let tail = [];
+  let cp = 0;
+  const push = (v) => {
+    const tl = top.length;
+    if (tl < 16) {
+      cp += tl + 1;
+      top = [v, ...top];
+    } else {
+      cp += tail.length + 2;
+      tail = [top, ...tail];
+      top = [v];
+    }
+    size += 1;
+  };
+  const pop = () => {
+    if (size === 0) return;
+    const tl = top.length;
+    if (tl > 1) {
+      cp += tl - 1;
+      top = top.slice(1);
+    } else if (tail.length > 0) {
+      cp += tail.length - 1;
+      top = tail[0];
+      tail = tail.slice(1);
+    } else {
+      top = [];
+      tail = [];
+    }
+    size -= 1;
+  };
+  for (let i = 0; i < depths.length; i++) {
+    const d = depths[i];
+    const id = i * 100000;
+    if (d === 0) {
+      cp += 1;
+      size = 1;
+      top = [id];
+      tail = [];
+    } else {
+      while (size > d) pop();
+      const tl = top.length;
+      if (tl > 1) {
+        cp += (tl - 1) + tl;
+        top = [top[0] + 1, ...top.slice(1)];
+      } else {
+        cp += 1;
+        top = [top[0] + 1];
+      }
+      push(id);
+    }
+  }
+  if (size === 0) return cp;
+  return cp + 1 + tail.length + 2 * size;
 }
 
 const summary = { format: "pi-simon-008d-check-v1", checks: [] };
@@ -179,6 +237,42 @@ check("pending-domain", () => {
     assert.equal(r.state.top, expected.top);
     assert.equal(r.state.checksum, expected.checksum);
   }
+});
+
+check("index-domain", () => {
+  const invalid = [
+    { ops: [0, 2], reason: "INDEX_DEPTH_OUT_OF_RANGE" },
+    { ops: [1], reason: "INDEX_DEPTH_OUT_OF_RANGE" },
+    { ops: [-1], reason: "INDEX_DEPTH_OUT_OF_RANGE" },
+    { ops: [0, 1, 3], reason: "INDEX_DEPTH_OUT_OF_RANGE" },
+    { ops: [0, 0.5], reason: "INDEX_DEPTH_OUT_OF_RANGE" },
+  ];
+  for (const item of invalid) {
+    const js = validateIndexDepths(item.ops);
+    assert.equal(js.ok, false, "validateIndexDepths " + JSON.stringify(item.ops));
+    assert.equal(js.reason, item.reason);
+    for (const strategy of COLLECTION_STRATEGIES) {
+      const r = run(strategy, "index", item.ops, false);
+      assert.ok(r.planOk, strategy + " invalid index plan ok");
+      assert.equal(r.state.ok, false, strategy + " invalid index refused " + JSON.stringify(item.ops));
+      assert.equal(r.state.reason, item.reason, strategy + " invalid index reason");
+      assert.equal(r.state.size, 0);
+      assert.equal(r.state.top, -1);
+      assert.deepEqual(Array.from(r.state.items), []);
+    }
+  }
+  assert.equal(validateIndexDepths([0, 1, 2]).ok, true);
+  const expected = refIndex([0, 1, 2]);
+  for (const strategy of COLLECTION_STRATEGIES) {
+    const r = run(strategy, "index", [0, 1, 2], false);
+    assert.ok(r.planOk && r.state.ok, strategy + " index [0,1,2] valid");
+    assert.deepEqual(Array.from(r.state.items), expected.items);
+    assert.equal(r.state.size, expected.size);
+    assert.equal(r.state.top, expected.top);
+    assert.equal(r.state.checksum, expected.checksum);
+  }
+  assert.equal(run("tail-stack", "index", [0, 1, 2], false).state.copied, 17, "tail index [0,1,2] copy count");
+  assert.equal(expectedTailIndexCopies([0, 1, 2]), 17);
 });
 
 check("index-order-and-truncation", () => {
@@ -284,6 +378,49 @@ check("branching-and-old-versions", () => {
   }
 });
 
+check("branch-domain", () => {
+  const invalid = [
+    { ops: [2, 3], reason: "BRANCH_UPDATES_OUT_OF_RANGE" },
+    { ops: [0, 1], reason: "BRANCH_UPDATES_OUT_OF_RANGE" },
+    { ops: [5, 6], reason: "BRANCH_UPDATES_OUT_OF_RANGE" },
+    { ops: [5, -1], reason: "BRANCH_UPDATES_OUT_OF_RANGE" },
+    { ops: [5, 1.5], reason: "BRANCH_UPDATES_OUT_OF_RANGE" },
+    { ops: [-1, 0], reason: "BRANCH_SIZE_INVALID" },
+    { ops: [1.5, 0], reason: "BRANCH_SIZE_INVALID" },
+  ];
+  for (const item of invalid) {
+    const js = validateBranchOps(item.ops);
+    assert.equal(js.ok, false, "validateBranchOps " + JSON.stringify(item.ops));
+    assert.equal(js.reason, item.reason);
+    for (const strategy of COLLECTION_STRATEGIES) {
+      const r = run(strategy, "branch", item.ops, true);
+      assert.ok(r.planOk, strategy + " invalid branch plan ok");
+      assert.equal(r.state.ok, false, strategy + " invalid branch refused " + JSON.stringify(item.ops));
+      assert.equal(r.state.reason, item.reason, strategy + " invalid branch reason");
+      assert.equal(r.state.size, 0);
+      assert.equal(r.state.oldSum, 0);
+      assert.equal(r.state.newSum, 0);
+      assert.deepEqual(Array.from(r.state.oldItems), []);
+      assert.deepEqual(Array.from(r.state.newItems), []);
+    }
+  }
+  for (const [n, u] of [[0, 0], [2, 2], [5, 5], [10, 3]]) {
+    assert.equal(validateBranchOps([n, u]).ok, true);
+    const expected = refBranch(n, u);
+    for (const strategy of COLLECTION_STRATEGIES) {
+      const r = run(strategy, "branch", [n, u], true);
+      assert.ok(r.planOk && r.state.ok, strategy + " branch valid " + n + "/" + u);
+      assert.deepEqual(Array.from(r.state.oldItems), expected.oldItems, strategy + " oldItems");
+      assert.deepEqual(Array.from(r.state.newItems), expected.newItems, strategy + " newItems");
+      assert.equal(r.state.oldSum, expected.oldItems.reduce((a, b) => a + b, 0), strategy + " oldSum actual");
+      assert.equal(r.state.newSum, expected.newItems.reduce((a, b) => a + b, 0), strategy + " newSum actual");
+    }
+  }
+  // [2,3] and [0,1] are domain refusals; [2,3] would repeat an index and [0,1] updates an empty base.
+  assert.equal(run("existing", "branch", [2, 3], true).state.reason, "BRANCH_UPDATES_OUT_OF_RANGE");
+  assert.equal(run("existing", "branch", [0, 1], true).state.reason, "BRANCH_UPDATES_OUT_OF_RANGE");
+});
+
 check("append-builder-and-reversal", () => {
   for (const n of [0, 1, 10, 64]) {
     const expected = Array.from({ length: n }, (_, i) => i);
@@ -309,6 +446,7 @@ check("fixture-derived-traces", () => {
     const pendingOps = trace.pending.ops;
     const depths = trace.index.depths;
     assert.equal(trace.pending.metadata.domainValid, true, id + " pending trace domain valid");
+    assert.equal(trace.index.metadata.domainValid, true, id + " index trace domain valid");
     const pRows = {};
     const iRows = {};
     for (const strategy of COLLECTION_STRATEGIES) {
@@ -331,6 +469,9 @@ check("fixture-derived-traces", () => {
         assert.ok(ix.state.ok, id + " index ok " + strategy);
       }
     }
+    assert.equal(iRows["tail-stack"].state.copied, expectedTailIndexCopies(depths), id + " tail index copies independent");
+    if (id === "self") assert.equal(iRows["tail-stack"].state.copied, 960718, "self tail index copies");
+    if (id === "equal-token-deep") assert.equal(iRows["tail-stack"].state.copied, 17829, "deep tail index copies");
     for (const strategy of ["existing", "tail-stack", "vector32"]) {
       assert.ok(pRows[strategy].state.ok, id + " pending ok " + strategy);
       assert.ok(iRows[strategy].state.ok, id + " index ok " + strategy);
@@ -371,6 +512,9 @@ check("fixture-derived-traces", () => {
       assert.ok(r.planOk && r.state.ok, id + " branch ok " + strategy);
       br[strategy] = r.state;
     }
+    const expectedBranch = refBranch(n, updates);
+    assert.equal(br.existing.oldSum, expectedBranch.oldSum, id + " branch oldSum actual contents");
+    assert.equal(br.existing.newSum, expectedBranch.newSum, id + " branch newSum actual contents");
     for (const strategy of ["tail-stack", "vector32"]) {
       assert.equal(br[strategy].oldSum, br.existing.oldSum, id + " branch oldSum " + strategy);
       assert.equal(br[strategy].newSum, br.existing.newSum, id + " branch newSum " + strategy);
@@ -395,7 +539,17 @@ check("report-contract", () => {
   assert.equal(report.limits.defaults.maxFuel, 50000);
   assert.equal(report.limits.localProfile.maxActionPayloadBytes, 12000000);
   assert.equal(report.limits.localProfile.maxFuel, 150000000);
+  assert.ok(report.parameters.pendingTraceDomain.includes("0..7"));
+  assert.ok(report.parameters.indexTraceDomain.includes("INDEX_DEPTH_OUT_OF_RANGE"));
+  assert.ok(report.parameters.branchDomain.includes("BRANCH_UPDATES_OUT_OF_RANGE"));
+  assert.ok(report.methods.pendingDomain.includes("excluded from timed replay"));
+  assert.ok(report.methods.indexDomain.includes("excluded from timed replay"));
+  assert.ok(report.methods.branchDomain.includes("prevalidated"));
   assert.equal(report.fixtureTraces.length, 7);
+  for (const trace of report.fixtureTraces) {
+    assert.equal(trace.pending.domainValid, true, trace.fixture.id + " report pending domain valid");
+    assert.equal(trace.index.domainValid, true, trace.fixture.id + " report index domain valid");
+  }
   assert.deepEqual(report.fixtureTraces.map((f) => f.fixture.id), ["self", "repeat-4", "repeat-8", "repeat-16", "repeat-32", "equal-token-shallow", "equal-token-deep"]);
   assert.equal(report.results.length, 119);
   const keys = new Set();
@@ -417,6 +571,8 @@ check("report-contract", () => {
     }
   }
   const row = (fixture, workload, strategy) => report.results.find((r) => r.fixture === fixture && r.workload === workload && r.strategy === strategy);
+  assert.equal(row("self", "index", "tail-stack").copiedElements, 960718, "report self tail index copies");
+  assert.equal(row("equal-token-deep", "index", "tail-stack").copiedElements, 17829, "report deep tail index copies");
   for (const fixture of ["self", "repeat-4", "repeat-8", "repeat-16", "repeat-32", "equal-token-shallow", "equal-token-deep"]) {
     for (const workload of ["pending", "index"]) {
       const base = row(fixture, workload, "existing");

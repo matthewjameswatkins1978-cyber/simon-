@@ -67,6 +67,35 @@ fn validate_pending(ops:list<num>)->DomainCheck {
  let r=run_steps(len(ops)+1,{ops:ops,i:0,depth:1,ok:true,why:""},domain_step)
  {ok:r.value.ok,why:r.value.why}
 }
+type ICheck={ok:bool,why:text}
+type ISt={ops:list<num>,i:num,size:num,ok:bool,why:text}
+type IStep={done:bool,value:ISt}
+fn index_domain_step(s:ISt)->IStep {
+ if !s.ok || s.i>=len(s.ops) {{done:true,value:s}} else {
+  let d=at(s.ops,s.i)
+  if d<0 || d!=floor(d) || d>s.size {
+   {done:true,value:{..s,ok:false,why:"INDEX_DEPTH_OUT_OF_RANGE"}}
+  } else {
+   {done:false,value:{..s,i:s.i+1,size:if d==0 {1} else {d+1}}}
+  }
+ }
+}
+fn validate_index(ops:list<num>)->ICheck {
+ let r=run_steps(len(ops)+1,{ops:ops,i:0,size:0,ok:true,why:""},index_domain_step)
+ {ok:r.value.ok,why:r.value.why}
+}
+type BCheck={ok:bool,why:text}
+fn validate_branch(ops:list<num>)->BCheck {
+ let n=at_or(ops,0,0)
+ let u=at_or(ops,1,0)
+ if n<0 || n!=floor(n) {
+  {ok:false,why:"BRANCH_SIZE_INVALID"}
+ } else {
+  if u<0 || u!=floor(u) || u>n {
+   {ok:false,why:"BRANCH_UPDATES_OUT_OF_RANGE"}
+  } else {{ok:true,why:""}}
+ }
+}
 type SeqSt={i:num,n:num}
 type SeqStep={done:bool,value:SeqSt,emit:list<num>}
 fn seq_step(s:SeqSt)->SeqStep {
@@ -138,11 +167,19 @@ fn ex_index_step(s:FSt)->FStep {
   }
  }
 }
-fn ex_index(ops:list<num>,detail:bool)->Summary {
+fn ex_index_replay(ops:list<num>,detail:bool)->Summary {
  let r=run_steps(len(ops)+1,{ops:ops,stack:no_nums(),i:0,cp:0},ex_index_step)
  let st=r.value.stack
  let top=if len(st)>0 {floor(at(st,len(st)-1)/100000)} else {-1}
  mk_summary(true,"",len(st),top,r.value.cp,sum_list(st),st)
+}
+fn ex_index(ops:list<num>,detail:bool)->Summary {
+ let dom=validate_index(ops)
+ if !dom.ok {
+  mk_summary(false,dom.why,0,-1,0,0,no_nums())
+ } else {
+  ex_index_replay(ops,detail)
+ }
 }
 type ASt={n:num,i:num,out:list<num>,cp:num}
 type AStep={done:bool,value:ASt}
@@ -169,13 +206,21 @@ fn ex_branch_step(s:EBS)->EBStep {
   {done:false,value:{..s,k:s.k+1,cur:r.v,sum:s.sum+nv-idx,cp:s.cp+r.cp}}
  }
 }
-fn ex_branch(ops:list<num>,detail:bool)->Summary {
+fn ex_branch_replay(ops:list<num>,detail:bool)->Summary {
  let n=at_or(ops,0,0)
  let u=at_or(ops,1,0)
  let old=make_seq(n)
  let bs=sum_list(old)
  let r=run_steps(u+1,{n:n,updates:u,k:0,old:old,cur:old,sum:bs,cp:n},ex_branch_step)
  mk_branch(true,"",len(r.value.cur),r.value.cp,bs,r.value.sum,if detail {r.value.old} else {no_nums()},if detail {r.value.cur} else {no_nums()})
+}
+fn ex_branch(ops:list<num>,detail:bool)->Summary {
+ let dom=validate_branch(ops)
+ if !dom.ok {
+  mk_branch(false,dom.why,0,0,0,0,no_nums(),no_nums())
+ } else {
+  ex_branch_replay(ops,detail)
+ }
 }
 fn ex_bounds(ops:list<num>,detail:bool)->Summary {
  let n=at_or(ops,0,0)
@@ -249,7 +294,7 @@ fn fl_index_step(s:FFSt)->FFStep {
   }
  }
 }
-fn fl_index(ops:list<num>,detail:bool)->Summary {
+fn fl_index_replay(ops:list<num>,detail:bool)->Summary {
  let r=run_steps(len(ops)+1,{ops:ops,stack:no_nums(),i:0,cp:0,bad:false,why:""},fl_index_step)
  if r.value.bad {
   mk_summary(false,r.value.why,0,-1,r.value.cp,0,no_nums())
@@ -257,6 +302,14 @@ fn fl_index(ops:list<num>,detail:bool)->Summary {
   let st=r.value.stack
   let top=if len(st)>0 {floor(at(st,len(st)-1)/100000)} else {-1}
   mk_summary(true,"",len(st),top,r.value.cp,sum_list(st),st)
+ }
+}
+fn fl_index(ops:list<num>,detail:bool)->Summary {
+ let dom=validate_index(ops)
+ if !dom.ok {
+  mk_summary(false,dom.why,0,-1,0,0,no_nums())
+ } else {
+  fl_index_replay(ops,detail)
  }
 }
 fn fl_append(ops:list<num>,detail:bool)->Summary {
@@ -280,7 +333,7 @@ fn fl_branch_step(s:FBS)->FBStep {
   {done:false,value:{..s,k:s.k+1,cur:r.v,sum:s.sum+nv-idx,cp:s.cp+r.cp}}
  }
 }
-fn fl_branch(ops:list<num>,detail:bool)->Summary {
+fn fl_branch_replay(ops:list<num>,detail:bool)->Summary {
  let n=at_or(ops,0,0)
  let u=at_or(ops,1,0)
  if n>64 {
@@ -290,6 +343,14 @@ fn fl_branch(ops:list<num>,detail:bool)->Summary {
   let bs=sum_list(old)
   let r=run_steps(u+1,{n:n,updates:u,k:0,old:old,cur:old,sum:bs,cp:n},fl_branch_step)
   mk_branch(true,"",len(r.value.cur),r.value.cp,bs,r.value.sum,if detail {r.value.old} else {no_nums()},if detail {r.value.cur} else {no_nums()})
+ }
+}
+fn fl_branch(ops:list<num>,detail:bool)->Summary {
+ let dom=validate_branch(ops)
+ if !dom.ok {
+  mk_branch(false,dom.why,0,0,0,0,no_nums(),no_nums())
+ } else {
+  fl_branch_replay(ops,detail)
  }
 }
 fn fl_bounds(ops:list<num>,detail:bool)->Summary {
@@ -366,7 +427,8 @@ fn ts_set_top(s:TS,val:num)->TSP {
  } else {
   let tl=len(s.top)
   let nt=if tl>1 {concat([val],slice(s.top,1,tl))} else {[val]}
-  {s:{..s,top:nt},cp:tl}
+  let cp=if tl>1 {2*tl-1} else {1}
+  {s:{..s,top:nt},cp:cp}
  }
 }
 fn ts_set(s:TS,idx:num,val:num)->TSP {
@@ -480,11 +542,19 @@ fn ts_index_step(s:TFSt)->TFStep {
   }
  }
 }
-fn ts_index(ops:list<num>,detail:bool)->Summary {
+fn ts_index_replay(ops:list<num>,detail:bool)->Summary {
  let r=run_steps(len(ops)+1,{ops:ops,s:ts_empty(),i:0,cp:0},ts_index_step)
  let mat=ts_to_bottom(r.value.s)
  let top=if len(mat.items)>0 {floor(at(mat.items,len(mat.items)-1)/100000)} else {-1}
  mk_summary(true,"",len(mat.items),top,r.value.cp+mat.cp,sum_list(mat.items),mat.items)
+}
+fn ts_index(ops:list<num>,detail:bool)->Summary {
+ let dom=validate_index(ops)
+ if !dom.ok {
+  mk_summary(false,dom.why,0,-1,0,0,no_nums())
+ } else {
+  ts_index_replay(ops,detail)
+ }
 }
 type TASt={n:num,i:num,s:TS,cp:num}
 type TAStep={done:bool,value:TASt}
@@ -522,7 +592,7 @@ fn ts_branch_step(s:TBS)->TBStep {
   {done:false,value:{..s,k:s.k+1,cur:r.s,sum:s.sum+nv-idx,cp:s.cp+r.cp}}
  }
 }
-fn ts_branch(ops:list<num>,detail:bool)->Summary {
+fn ts_branch_replay(ops:list<num>,detail:bool)->Summary {
  let n=at_or(ops,0,0)
  let u=at_or(ops,1,0)
  let b=ts_seq(n)
@@ -531,6 +601,14 @@ fn ts_branch(ops:list<num>,detail:bool)->Summary {
  let oi=if detail {ts_to_bottom(r.value.old).items} else {no_nums()}
  let ni=if detail {ts_to_bottom(r.value.cur).items} else {no_nums()}
  mk_branch(true,"",n,r.value.cp,bs,r.value.sum,oi,ni)
+}
+fn ts_branch(ops:list<num>,detail:bool)->Summary {
+ let dom=validate_branch(ops)
+ if !dom.ok {
+  mk_branch(false,dom.why,0,0,0,0,no_nums(),no_nums())
+ } else {
+  ts_branch_replay(ops,detail)
+ }
 }
 fn ts_bounds(ops:list<num>,detail:bool)->Summary {
  let n=at_or(ops,0,0)
@@ -707,11 +785,19 @@ fn v_index_step(s:VFSt)->VFStep {
   }
  }
 }
-fn v_index(ops:list<num>,detail:bool)->Summary {
+fn v_index_replay(ops:list<num>,detail:bool)->Summary {
  let r=run_steps(len(ops)+1,{ops:ops,v:v_empty(),i:0,cp:0},v_index_step)
  let fl=v_flatten(r.value.v)
  let top=if len(fl.items)>0 {floor(at(fl.items,len(fl.items)-1)/100000)} else {-1}
  mk_summary(true,"",len(fl.items),top,r.value.cp+fl.cp,sum_list(fl.items),fl.items)
+}
+fn v_index(ops:list<num>,detail:bool)->Summary {
+ let dom=validate_index(ops)
+ if !dom.ok {
+  mk_summary(false,dom.why,0,-1,0,0,no_nums())
+ } else {
+  v_index_replay(ops,detail)
+ }
 }
 type VASt={n:num,i:num,v:Vec,cp:num}
 type VAStep={done:bool,value:VASt}
@@ -749,7 +835,7 @@ fn v_branch_step(s:VBS)->VBStep {
   {done:false,value:{..s,k:s.k+1,cur:r.v,sum:s.sum+nv-idx,cp:s.cp+r.cp}}
  }
 }
-fn v_branch(ops:list<num>,detail:bool)->Summary {
+fn v_branch_replay(ops:list<num>,detail:bool)->Summary {
  let n=at_or(ops,0,0)
  let u=at_or(ops,1,0)
  let b=v_seq(n)
@@ -758,6 +844,14 @@ fn v_branch(ops:list<num>,detail:bool)->Summary {
  let oi=if detail {v_flatten(r.value.old).items} else {no_nums()}
  let ni=if detail {v_flatten(r.value.cur).items} else {no_nums()}
  mk_branch(true,"",n,r.value.cp,bs,r.value.sum,oi,ni)
+}
+fn v_branch(ops:list<num>,detail:bool)->Summary {
+ let dom=validate_branch(ops)
+ if !dom.ok {
+  mk_branch(false,dom.why,0,0,0,0,no_nums(),no_nums())
+ } else {
+  v_branch_replay(ops,detail)
+ }
 }
 fn v_bounds(ops:list<num>,detail:bool)->Summary {
  let n=at_or(ops,0,0)
@@ -834,19 +928,35 @@ on coll_builder(ev:{mode:text,ops:list<num>,detail:bool})->{state:Summary,action
  {state:s,actions:[]}
 }
 on coll_existing_bench(ev:{mode:text,ops:list<num>,detail:bool})->{state:Summary,actions:list<action>} {
- let s=if ev.mode=="pending" {ex_pending_replay(ev.ops,ev.detail)} else {mk_summary(false,"UNKNOWN_MODE",0,-1,0,0,no_nums())}
+ let s=if ev.mode=="pending" {ex_pending_replay(ev.ops,ev.detail)} else {
+  if ev.mode=="index" {ex_index_replay(ev.ops,ev.detail)} else {
+   if ev.mode=="branch" {ex_branch_replay(ev.ops,ev.detail)} else {mk_summary(false,"UNKNOWN_MODE",0,-1,0,0,no_nums())}
+  }
+ }
  {state:s,actions:[]}
 }
 on coll_tail_bench(ev:{mode:text,ops:list<num>,detail:bool})->{state:Summary,actions:list<action>} {
- let s=if ev.mode=="pending" {ts_pending_replay(ev.ops,ev.detail)} else {mk_summary(false,"UNKNOWN_MODE",0,-1,0,0,no_nums())}
+ let s=if ev.mode=="pending" {ts_pending_replay(ev.ops,ev.detail)} else {
+  if ev.mode=="index" {ts_index_replay(ev.ops,ev.detail)} else {
+   if ev.mode=="branch" {ts_branch_replay(ev.ops,ev.detail)} else {mk_summary(false,"UNKNOWN_MODE",0,-1,0,0,no_nums())}
+  }
+ }
  {state:s,actions:[]}
 }
 on coll_flat_bench(ev:{mode:text,ops:list<num>,detail:bool})->{state:Summary,actions:list<action>} {
- let s=if ev.mode=="pending" {fl_pending_replay(ev.ops,ev.detail)} else {mk_summary(false,"UNKNOWN_MODE",0,-1,0,0,no_nums())}
+ let s=if ev.mode=="pending" {fl_pending_replay(ev.ops,ev.detail)} else {
+  if ev.mode=="index" {fl_index_replay(ev.ops,ev.detail)} else {
+   if ev.mode=="branch" {fl_branch_replay(ev.ops,ev.detail)} else {mk_summary(false,"UNKNOWN_MODE",0,-1,0,0,no_nums())}
+  }
+ }
  {state:s,actions:[]}
 }
 on coll_vector_bench(ev:{mode:text,ops:list<num>,detail:bool})->{state:Summary,actions:list<action>} {
- let s=if ev.mode=="pending" {v_pending_replay(ev.ops,ev.detail)} else {mk_summary(false,"UNKNOWN_MODE",0,-1,0,0,no_nums())}
+ let s=if ev.mode=="pending" {v_pending_replay(ev.ops,ev.detail)} else {
+  if ev.mode=="index" {v_index_replay(ev.ops,ev.detail)} else {
+   if ev.mode=="branch" {v_branch_replay(ev.ops,ev.detail)} else {mk_summary(false,"UNKNOWN_MODE",0,-1,0,0,no_nums())}
+  }
+ }
  {state:s,actions:[]}
 }
 `;
@@ -872,12 +982,32 @@ export function validatePendingOps(ops) {
   return { ok: true, reason: "", index: -1 };
 }
 
+export function validateIndexDepths(ops) {
+  if (!Array.isArray(ops)) return { ok: false, reason: "INDEX_TRACE_NOT_LIST", index: -1 };
+  let size = 0;
+  for (let i = 0; i < ops.length; i++) {
+    const d = ops[i];
+    if (!Number.isInteger(d) || d < 0 || d > size) return { ok: false, reason: "INDEX_DEPTH_OUT_OF_RANGE", index: i };
+    size = d === 0 ? 1 : d + 1;
+  }
+  return { ok: true, reason: "", index: -1 };
+}
+
+export function validateBranchOps(ops) {
+  if (!Array.isArray(ops)) return { ok: false, reason: "BRANCH_TRACE_NOT_LIST", index: -1 };
+  const n = ops[0] ?? 0;
+  const u = ops[1] ?? 0;
+  if (!Number.isInteger(n) || n < 0) return { ok: false, reason: "BRANCH_SIZE_INVALID", index: 0 };
+  if (!Number.isInteger(u) || u < 0 || u > n) return { ok: false, reason: "BRANCH_UPDATES_OUT_OF_RANGE", index: 1 };
+  return { ok: true, reason: "", index: -1 };
+}
+
 export function handlerForStrategy(strategy, mode) {
-  const pendingBench = mode === "pending";
-  if (strategy === "existing") return pendingBench ? "coll_existing_bench" : "coll_existing";
-  if (strategy === "tail-stack") return pendingBench ? "coll_tail_bench" : "coll_tail";
-  if (strategy === "small-flat") return pendingBench ? "coll_flat_bench" : "coll_flat";
-  if (strategy === "vector32") return pendingBench ? "coll_vector_bench" : "coll_vector";
+  const bench = mode === "pending" || mode === "index" || mode === "branch";
+  if (strategy === "existing") return bench ? "coll_existing_bench" : "coll_existing";
+  if (strategy === "tail-stack") return bench ? "coll_tail_bench" : "coll_tail";
+  if (strategy === "small-flat") return bench ? "coll_flat_bench" : "coll_flat";
+  if (strategy === "vector32") return bench ? "coll_vector_bench" : "coll_vector";
   if (strategy === "builder") return "coll_builder";
   throw Error("Unknown collection strategy: " + strategy);
 }

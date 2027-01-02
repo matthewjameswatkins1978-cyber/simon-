@@ -37,6 +37,14 @@ Pending traces start with depth 1 (`Program`). Each step pops one rule and then 
 
 All four public pending handlers (`coll_existing`, `coll_tail`, `coll_flat`, `coll_vector`) validate the whole trace before replay and return `ok:false` with `size:0`, `top:-1` and empty items on refusal: `PENDING_PUSH_OUT_OF_RANGE` for non-integer, negative or `>7` counts, and `PENDING_UNDERFLOW` for popping an empty stack. `[7]` is the valid upper boundary (size 7, top 2, items `[2,3,4,5,6,7,8]`); `[8]` refuses `PENDING_PUSH_OUT_OF_RANGE`; `[0,0]` refuses `PENDING_UNDERFLOW`. The benchmark driver validates fixture traces with `validatePendingOps` before spawning a child, and the child uses dedicated `*_bench` pending handlers that replay only prevalidated valid traces; valid benchmark replay is therefore unchanged and comparable. Direct probes use the public validating handlers.
 
+## Index trace domain
+
+Index traces start at stack size 0. Each depth must be an integer >= 0 and <= current stack size (preorder depth increases by at most one and may decrease freely); depth 0 resets to one root frame, depth d>0 leaves d+1 frames. All four public index handlers validate the whole trace before replay and refuse invalid depths with ok:false, size 0, top -1, items [] and reason INDEX_DEPTH_OUT_OF_RANGE. [0,2] refuses consistently (previously partial [0] except small-flat); [0,1,2] is valid with tail-stack copy count 17 (including the slice copy in ts_set_top). The benchmark driver validates fixture index traces with validateIndexDepths before spawning a child; the child uses prevalidated *_bench index replay handlers.
+
+## Branch domain
+
+Branch traces are [n, updates]. Supported domain: integer n >= 0 and integer updates u with 0 <= u <= n. Invalid size refuses BRANCH_SIZE_INVALID; invalid updates (negative, non-integer, or u > n) refuses BRANCH_UPDATES_OUT_OF_RANGE. For u <= n, indices floor((k+1)n/(u+1)) are distinct, so old/new sums are exact from actual contents; [2,3] and [0,1] refuse consistently across all four strategies, [0,0] is valid empty, and [5,5] is valid. The benchmark driver validates branch traces with validateBranchOps before spawning a child; the child uses prevalidated *_bench branch replay handlers. collection-check computes reference old/new sums directly from actual item arrays, not from a sum delta formula.
+
 ## Fixtures and traces (008A)
 
 All seven 008A fixtures are used. Pending traces come from accepted parser steps; index traces come from accepted index node depths. Trace preparation is outside measured timings.
@@ -62,33 +70,35 @@ Full hashes, pending push totals and index final stack sizes are in `collection-
 - **Offline limit override:** fixture-derived trace arrays exceed the default 65,536-byte action payload. The offline benchmark driver locally overrides `maxActionPayloadBytes` to 12,000,000; `DEFAULT_LIMITS` (including 65,536), reader/live limits and permissions are unchanged.
 - **Branch rows** include base construction and updates; no separate update-only timer is claimed.
 - **Tiny/empty/bounds probes** are single in-process calls for contract coverage; they are not cold/warm benchmark rows.
-- **Pending domain:** public pending handlers run a shared validation pre-pass (integer `0..7` pushes, no underflow); the benchmark driver validates fixture traces before the child and uses prevalidated bench replay handlers, so valid measurement rows retain the same replay path as `collection-report.json`.
+- **Pending domain:** public pending handlers run a shared validation pre-pass (integer `0..7` pushes, no underflow); the benchmark driver validates fixture traces before the child and uses prevalidated bench replay handlers, so prevalidation is excluded from timed replay. `collection-report.json` was regenerated with domain metadata and prevalidated bench replay.
+- **Index domain:** public index handlers validate depth sequences before replay; the benchmark driver validates fixture index traces before the child and uses prevalidated bench replay handlers, so prevalidation is excluded from timed replay.
+- **Branch domain:** public branch handlers require integer size `n >= 0` and integer updates `0 <= u <= n`; the benchmark driver validates branch traces before the child and uses prevalidated bench replay handlers, so prevalidation is excluded from timed replay.
 
-Environment: Node `v24.22.3`, V8 `13.6.233.17-node.63`, win32 x64, AMD Ryzen 9 3900X 12-Core (24 logical CPUs), 34,265,292,800 bytes memory. Trace preparation took 20,626 ms in the report run; report generation took about 153 s including trace preparation.
+Environment: Node `v24.22.3`, V8 `13.6.233.17-node.63`, win32 x64, AMD Ryzen 9 3900X 12-Core (24 logical CPUs), 34,265,292,800 bytes memory. Trace preparation took 20,410 ms in the report run; report generation took about 157 s including trace preparation.
 
 ## Self results (all rows in `collection-report.json`)
 
-Copies are elements; bytes are the 8-byte estimate; fuel/allocations are measured; ms are cold / warm median.
+Copies are elements; bytes are the 8-byte estimate; fuel/allocations are measured; ms are cold / warm median. This report was regenerated after the bounds/copy repair with prevalidated bench replay (prevalidation excluded from timed replay).
 
 | Workload | Strategy | OK | Copied elems | Bytes est. | Fuel | Allocs | Cold ms | Warm ms |
 |---|---|---|---:|---:|---:|---:|---:|---:|
-| pending | existing | yes | 11,768,034 | 94,144,272 | 19,703,369 | 458,534 | 1,648.915 | 1,688.659 |
-| pending | tail-stack | yes | 2,024,976 | 16,199,808 | 20,244,723 | 1,537,181 | 2,425.182 | 2,455.227 |
-| pending | small-flat | **no** (`CAPACITY_EXCEEDED` at >64) | 22,324* | 178,592* | 205,323 | 3,225 | 112.574 | 103.323 |
-| pending | vector32 | yes | 12,535,596 | 100,284,768 | 58,138,671 | 3,975,876 | 7,142.972 | 7,456.374 |
-| index | existing | yes | 4,117,421 | 32,939,368 | 6,610,684 | 240,192 | 514.862 | 497.215 |
-| index | tail-stack | yes | 733,598 | 5,868,784 | 6,528,743 | 504,684 | 833.976 | 837.484 |
-| index | small-flat | **no** (`CAPACITY_EXCEEDED` at >64) | 94,673* | 757,384* | 215,131 | 7,930 | 56.902 | 45.591 |
-| index | vector32 | yes | 4,149,654 | 33,197,232 | 23,895,892 | 1,614,846 | 2,882.073 | 3,377.794 |
-| append | existing | **no** (`FUEL_EXHAUSTED`) | — | — | 150,016,607 | 69,148 | 688.271 | — |
-| append | builder | yes | 30,081 | 240,648 | 752,120 | 90,254 | 139.973 | 121.554 |
-| append | tail-stack-reverse | yes | 2,085,864 | 16,686,912 | 3,836,366 | 182,384 | 319.150 | 284.497 |
-| append | vector32 | yes | 2,500,713 | 20,005,704 | 10,928,365 | 750,097 | 1,283.909 | 1,380.762 |
-| append | small-flat | **no** (`CAPACITY_EXCEEDED`) | 0 | 0 | 75 | 6 | 3.078 | 0.249 |
-| branch | existing | yes | 19,281,793 | 154,254,344 | 20,026,407 | 92,305 | 778.744 | 766.093 |
-| branch | tail-stack | yes | 3,237,028 | 25,896,224 | 4,907,585 | 185,965 | 328.412 | 296.462 |
-| branch | small-flat | **no** (`CAPACITY_EXCEEDED`) | 0 | 0 | 87 | 6 | 3.261 | 0.245 |
-| branch | vector32 | yes | 2,499,866 | 19,998,928 | 10,888,949 | 757,263 | 1,230.866 | 1,301.363 |
+| pending | existing | yes | 11,768,034 | 94,144,272 | 19,703,369 | 458,534 | 1922.907 | 1839.815 |
+| pending | tail-stack | yes | 2,024,976 | 16,199,808 | 20,244,723 | 1,537,181 | 2598.338 | 2735.439 |
+| pending | small-flat | **no** (`CAPACITY_EXCEEDED` at >64) | 22,324* | 178,592* | 205,323 | 3,225 | 112.679 | 106.198 |
+| pending | vector32 | yes | 12,535,596 | 100,284,768 | 58,138,671 | 3,975,876 | 7128.914 | 7657.868 |
+| index | existing | yes | 4,117,421 | 32,939,368 | 6,610,684 | 240,192 | 544.798 | 528.985 |
+| index | tail-stack | yes | 960,718 | 7,685,744 | 6,790,043 | 504,684 | 898.590 | 881.556 |
+| index | small-flat | **no** (`CAPACITY_EXCEEDED` at >64) | 94,673* | 757,384* | 215,131 | 7,930 | 53.651 | 47.505 |
+| index | vector32 | yes | 4,149,654 | 33,197,232 | 23,895,892 | 1,614,846 | 2927.390 | 3062.532 |
+| append | existing | **no** (`FUEL_EXHAUSTED`) | — | — | 150,016,607 | 69,148 | 684.322 | — |
+| append | builder | yes | 30,081 | 240,648 | 752,120 | 90,254 | 141.049 | 114.338 |
+| append | tail-stack-reverse | yes | 2,085,864 | 16,686,912 | 3,836,366 | 182,384 | 303.223 | 287.711 |
+| append | vector32 | yes | 2,500,713 | 20,005,704 | 10,928,365 | 750,097 | 1295.832 | 1370.581 |
+| append | small-flat | **no** (`CAPACITY_EXCEEDED`) | 0 | 0 | 75 | 6 | 3.466 | 0.228 |
+| branch | existing | yes | 19,281,793 | 154,254,344 | 20,026,401 | 92,305 | 841.078 | 774.853 |
+| branch | tail-stack | yes | 3,237,028 | 25,896,224 | 4,907,579 | 185,965 | 341.259 | 317.654 |
+| branch | small-flat | **no** (`CAPACITY_EXCEEDED`) | 0 | 0 | 81 | 6 | 3.503 | 0.229 |
+| branch | vector32 | yes | 2,499,866 | 19,998,928 | 10,888,943 | 757,263 | 1277.875 | 1381.812 |
 
 \* Partial copies before the capacity refusal; not a completed collection.
 
@@ -100,21 +110,21 @@ The two fixtures have 135 significant tokens each; deep nesting is the adversari
 
 | Workload | Strategy | Shallow copies / fuel / warm ms | Deep copies / fuel / warm ms | Deep/shallow copies |
 |---|---|---:|---:|---:|
-| pending | existing | 11,980 / 62,508 / 13.194 | 1,906,180 / 2,042,976 / 118.795 | 159.1× |
-| pending | tail-stack | 10,591 / 126,114 / 23.569 | 45,003 / 359,473 / 54.680 | 4.25× |
-| pending | small-flat | 11,980 / 67,526 / 14.500 | refused (`CAPACITY_EXCEEDED`) | — |
-| pending | vector32 | 53,905 / 346,367 / 50.116 | 115,879 / 873,133 / 116.026 | 2.15× |
-| index | existing | 3,975 / 18,449 / 5.526 | 823,045 / 879,603 / 34.915 | 207.1× |
-| index | tail-stack | 2,185 / 25,396 / 6.649 | 13,029 / 105,043 / 15.561 | 5.96× |
-| index | small-flat | 3,975 / 20,018 / 4.976 | refused (`CAPACITY_EXCEEDED`) | — |
-| index | vector32 | 5,201 / 113,427 / 20.924 | 64,896 / 474,379 / 68.644 | 12.48× |
-| append | existing | 16,290 / 23,243 / 1.535 | 206,403 / 230,912 / 6.659 | 12.67× |
-| append | builder | 180 / 4,595 / 0.889 | 642 / 16,145 / 3.894 | 3.57× |
-| append | tail-stack-reverse | 1,944 / 12,581 / 2.268 | 7,588 / 45,108 / 7.283 | 3.90× |
-| append | vector32 | 5,114 / 55,834 / 11.061 | 27,728 / 208,312 / 43.003 | 5.42× |
-| branch | existing | 2,425 / 7,327 / 2.320 | 32,731 / 50,041 / 5.458 | 13.50× |
-| branch | tail-stack | 1,917 / 12,637 / 3.092 | 9,049 / 47,251 / 7.662 | 4.72× |
-| branch | vector32 | 5,187 / 56,800 / 15.552 | 29,121 / 213,610 / 35.952 | 5.61× |
+| pending | existing | 11,980 / 62,508 / 14.705 | 1,906,180 / 2,042,976 / 122.158 | 159.11× |
+| pending | tail-stack | 10,591 / 126,114 / 24.909 | 45,003 / 359,473 / 62.728 | 4.25× |
+| pending | small-flat | 11,980 / 67,526 / 17.625 | refused (`CAPACITY_EXCEEDED`) | — |
+| pending | vector32 | 53,905 / 346,367 / 57.506 | 115,879 / 873,133 / 115.146 | 2.15× |
+| index | existing | 3,975 / 18,449 / 4.571 | 823,045 / 879,603 / 35.709 | 207.06× |
+| index | tail-stack | 3,010 / 26,821 / 7.431 | 17,829 / 110,648 / 16.967 | 5.92× |
+| index | small-flat | 3,975 / 20,018 / 4.771 | refused (`CAPACITY_EXCEEDED`) | — |
+| index | vector32 | 5,201 / 113,427 / 25.699 | 64,896 / 474,379 / 71.672 | 12.48× |
+| append | existing | 16,290 / 23,243 / 1.565 | 206,403 / 230,912 / 5.525 | 12.67× |
+| append | builder | 180 / 4,595 / 1.180 | 642 / 16,145 / 3.162 | 3.57× |
+| append | tail-stack-reverse | 1,944 / 12,581 / 2.283 | 7,588 / 45,108 / 9.662 | 3.90× |
+| append | vector32 | 5,114 / 55,834 / 10.665 | 27,728 / 208,312 / 37.584 | 5.42× |
+| branch | existing | 2,425 / 7,321 / 2.325 | 32,731 / 50,035 / 7.141 | 13.50× |
+| branch | tail-stack | 1,917 / 12,631 / 3.213 | 9,049 / 47,245 / 8.604 | 4.72× |
+| branch | vector32 | 5,187 / 56,794 / 17.605 | 29,121 / 213,604 / 34.015 | 5.61× |
 
 Full repeat-4/8/16/32 rows are in `collection-report.json`; they show the same pattern: existing copies grow with stack depth, tail-stack is competitive mainly at high depth, and vector32 path copy is too heavy for tiny/shallow collections.
 
@@ -129,18 +139,20 @@ Full repeat-4/8/16/32 rows are in `collection-report.json`; they show the same p
 - **Capacity:** `small-flat` accepts 64 elements and refuses 65 in pending, index, append, branch and bounds; pending deep and self index traces refuse with `CAPACITY_EXCEEDED`.
 - **Builder/reversal:** `builder` counts one output slot per element; tail-stack reverse still copies output slots and reports them.
 - **Pending domain:** `[8]` refuses `PENDING_PUSH_OUT_OF_RANGE`, `[0,0]` refuses `PENDING_UNDERFLOW`, and `[7]` is accepted with order `[2..8]` for all four strategies; JS `validatePendingOps` agrees and all fixture traces have `domainValid: true`.
+- **Index domain:** `[0,2]`, `[1]`, `[-1]`, `[0,1,3]` and non-integer depths refuse `INDEX_DEPTH_OUT_OF_RANGE` for all four strategies; `[0,1,2]` is valid and tail-stack copies 17; independent JS `expectedTailIndexCopies` matches all fixture rows including self 960,718 and deep 17,829.
+- **Branch domain:** `[2,3]`, `[0,1]`, negative/non-integer updates and invalid sizes refuse consistently; valid cases compute old/new sums from actual contents independently; `[5,5]` yields newSum 5,000,010; `refBranch` uses actual writes and sums.
 
 ## Findings (no adoption)
 
-1. **Append-only output should keep using the existing builder.** `collect_steps` on self used 30,081 copied slots, 752,120 fuel and 90,254 allocations at 121.6 ms warm; naive `concat` append exhausted 150M fuel before completing and would copy an estimated 452M slots; tail-stack reverse still copied 2.09M slots (the final flatten/reverse) and vector32 2.50M path slots. A reverse of a copying array is not a free builder.
-2. **Persistent tail stack is conditionally useful for deep LIFO stacks.** On equal-token deep pending it cut copied slots from 1,906,180 to 45,003 (42×), fuel from 2.04M to 0.36M and warm time from 118.8 ms to 54.7 ms; deep index copied slots fell from 823,045 to 13,029 (63×) and fuel from 879,603 to 105,043. But on self pending it had fewer copies (2.02M vs 11.77M) while **more** fuel (20.24M vs 19.70M), allocations (1.54M vs 0.46M) and warm time (2,455 ms vs 1,689 ms); on self index fuel was similar (6.53M vs 6.61M) and warm time was slower (837 ms vs 497 ms). Chunk-spine/record overhead and truncation pops are measured costs, not free structural sharing.
+1. **Append-only output should keep using the existing builder.** `collect_steps` on self used 30,081 copied slots, 752,120 fuel and 90,254 allocations at 114.3 ms warm; naive `concat` append exhausted 150M fuel before completing and would copy an estimated 452M slots; tail-stack reverse still copied 2.09M slots (the final flatten/reverse) and vector32 2.50M path slots. A reverse of a copying array is not a free builder.
+2. **Persistent tail stack is conditionally useful for deep LIFO stacks.** On equal-token deep pending it cut copied slots from 1,906,180 to 45,003 (42×), fuel from 2.04M to 0.36M and warm time from 122.2 ms to 62.7 ms; deep index copied slots fell from 823,045 to 17,829 (46×) and fuel from 879,603 to 110,648. But on self pending it had fewer copies (2.02M vs 11.77M) while **more** fuel (20.24M vs 19.70M), allocations (1.54M vs 0.46M) and warm time (2,735 ms vs 1,840 ms); on self index it had fewer copies (960,718 vs 4,117,421) but slightly more fuel (6.79M vs 6.61M) and slower warm time (882 ms vs 529 ms). Chunk-spine/record overhead, truncation pops and the slice copy in `ts_set_top` are measured costs, not free structural sharing.
 3. **Small flat lists win only where bounded.** For tiny lists and shallow stacks (`small-flat` matches `existing` copies/fuel with a capacity check), small-flat is the simplest choice; it is unsuitable for self pending (max depth 238), self index (max depth 118) and deep nesting (1,349 / 641) and refuses explicitly rather than silently degrading.
-4. **32-way vector is not warranted for these compiler stacks or append-only output.** It copies path nodes on every append (self pending 12.54M copies, 58.1M fuel, 7.46 s warm) and its fixed 4-level overhead dominates small/shallow lists. It reduced self branch copied slots (2.50M vs 19.28M) and fuel (10.89M vs 20.03M) versus existing, but warm time was worse (1,301 ms vs 766 ms). On repeat-32 branch it reduced copies (83,610 vs 193,623) but fuel (533,554 vs 235,709) and warm time (93.4 ms vs 18.4 ms) were worse. A future large random-access/update workload would need its own evidence before adopting a vector.
+4. **32-way vector is not warranted for these compiler stacks or append-only output.** It copies path nodes on every append (self pending 12.54M copies, 58.1M fuel, 7.66 s warm) and its fixed 4-level overhead dominates small/shallow lists. It reduced self branch copied slots (2.50M vs 19.28M) and fuel (10.89M vs 20.03M) versus existing, but warm time was worse (1,382 ms vs 775 ms). On repeat-32 branch it reduced copies (83,610 vs 193,623) but fuel (533,548 vs 235,703) and warm time (75.3 ms vs 19.5 ms) were worse. A future large random-access/update workload would need its own evidence before adopting a vector.
 5. **No adoption proposed.** The measured evidence supports keeping the accepted parser/index/resolver operations for now, reusing `collect_steps` builders for append-only output, and considering a bounded flat/specialised stack only in a separately reviewed change with a workload that justifies its overhead.
 
 ## Adversarial case
 
-`equal-token-deep` has the same 135 significant tokens as `equal-token-shallow` but 641 index depth and 1,349 pending depth. `small-flat` refuses it with `CAPACITY_EXCEEDED`; `existing` copies 1.91M pending slots / 823k index slots; `tail-stack` reduces those to 45k / 13k while vector32 copies 116k / 65k. Separately, naive append on self refuses `FUEL_EXHAUSTED` at 150,016,607 fuel, while builder completes with 752,120 fuel. Both are retained in the report and checks.
+`equal-token-deep` has the same 135 significant tokens as `equal-token-shallow` but 641 index depth and 1,349 pending depth. `small-flat` refuses it with `CAPACITY_EXCEEDED`; `existing` copies 1.91M pending slots / 823k index slots; `tail-stack` reduces those to 45k / 17,829 while vector32 copies 116k / 65k. Separately, naive append on self refuses `FUEL_EXHAUSTED` at 150,016,607 fuel, while builder completes with 752,120 fuel. Both are retained in the report and checks.
 
 ## Limitations
 
@@ -152,7 +164,7 @@ Full repeat-4/8/16/32 rows are in `collection-report.json`; they show the same p
 - Self naive append copied count is a formula estimate; the measured run refused at local fuel budget.
 - Cold timing is the first plan call in a fresh child after program compile; warm timing uses 2 measured samples for self and 3 for other fixtures; wall time is sensitive to JIT/GC/load.
 - Peak memory is not measured in this packet; no adoption or shared runtime change is proposed.
-- `collection-report.json` retains the valid-fixture measurements from the original replay path. The bounds repair adds validation to public pending handlers and pre-benchmark driver checks while benchmark children use prevalidated replay handlers, so valid rows remain comparable; future report regeneration includes domain metadata.
+- `collection-report.json` was regenerated after the bounds/copy repair; public pending/index/branch handlers validate domains, the benchmark driver validates before the child and prevalidated bench replay handlers exclude prevalidation from timed replay. Tail-stack index copy counts include the slice copy in `ts_set_top`. Valid rows remain comparable and the report includes domain metadata.
 
 ## Commands
 

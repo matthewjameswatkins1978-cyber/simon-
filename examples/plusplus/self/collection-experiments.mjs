@@ -16,6 +16,8 @@ import {
   collectionProgram,
   collectionLimits,
   handlerForStrategy,
+  validateBranchOps,
+  validateIndexDepths,
   validatePendingOps,
 } from "./collection-program.mjs";
 import { buildFixtureTraces, traceFormat } from "./collection-traces.mjs";
@@ -149,6 +151,12 @@ function measureCase(trace, workload, strategy, options) {
   if (workload === "pending") {
     const domain = validatePendingOps(ops);
     if (!domain.ok) throw Error("Pending trace violates supported domain before benchmark (" + fixtureId + "): " + domain.reason + " at step " + domain.index);
+  } else if (workload === "index") {
+    const domain = validateIndexDepths(ops);
+    if (!domain.ok) throw Error("Index trace violates supported domain before benchmark (" + fixtureId + "): " + domain.reason + " at step " + domain.index);
+  } else if (workload === "branch") {
+    const domain = validateBranchOps(ops);
+    if (!domain.ok) throw Error("Branch trace violates supported domain before benchmark (" + fixtureId + "): " + domain.reason + " at step " + domain.index);
   }
   const handlerStrategy = workload === "append" && strategy === "tail-stack-reverse" ? "tail-stack" : strategy;
   const result = runChildCase({ strategy: handlerStrategy, mode: workload, ops, detail: false, warmups, runs });
@@ -406,6 +414,8 @@ export function buildCollectionReport(options = {}) {
       selfWarmups,
       branchUpdates: "max(1, min(256, floor(nodes/32) or 1, nodes)); 0 for n=0",
       pendingTraceDomain: "integer push counts 0..7; initial depth 1; each step pops one; underflow or out-of-range refuses before replay",
+      indexTraceDomain: "integer depths starting at 0; each depth must be <= current stack size (increase by at most one, decrease freely); invalid refuses INDEX_DEPTH_OUT_OF_RANGE",
+      branchDomain: "integer size n >= 0 and integer updates u with 0 <= u <= n; invalid size refuses BRANCH_SIZE_INVALID, invalid updates refuses BRANCH_UPDATES_OUT_OF_RANGE",
     },
     methods: {
       cold: "First plan() call in a fresh Node child process after module import/program compile; no prior handler execution.",
@@ -414,7 +424,9 @@ export function buildCollectionReport(options = {}) {
       copiedBytes: "copiedBytesEstimate = copiedElements * 8 (assumed 8-byte reference slot); this is an estimate, not measured heap bytes.",
       fuelAllocations: "Fuel and allocations are measured by plan() metrics for the SIMON prototype evaluation, including prototype state-record updates and final summary export.",
       traces: "Pending traces are per-step push counts derived from an isolated instrumented copy of accepted parse.simon; index traces are accepted index node depths from parseSource(). Trace preparation is outside measured timings.",
-      pendingDomain: "All four pending strategies validate the trace domain (0..7 integer pushes, no underflow) before replay; the benchmark driver validates fixture pending traces before measurement. Invalid traces return ok:false with PENDING_PUSH_OUT_OF_RANGE or PENDING_UNDERFLOW; valid pending rows include this shared validation pass.",
+      pendingDomain: "All four public pending handlers validate the trace domain (0..7 integer pushes, no underflow) before replay; invalid traces return ok:false with PENDING_PUSH_OUT_OF_RANGE or PENDING_UNDERFLOW. The benchmark driver validates fixture pending traces before measurement and the child uses prevalidated bench replay handlers, so prevalidation is excluded from timed replay.",
+      indexDomain: "All four public index handlers validate depth sequences before replay; invalid depths return ok:false with INDEX_DEPTH_OUT_OF_RANGE. The benchmark driver validates fixture index traces before measurement and the child uses prevalidated bench replay handlers, so prevalidation is excluded from timed replay.",
+      branchDomain: "All four public branch handlers require integer size n >= 0 and integer updates 0 <= u <= n; invalid size returns BRANCH_SIZE_INVALID and invalid updates BRANCH_UPDATES_OUT_OF_RANGE. Valid updates use distinct indices and sum tracking; the benchmark driver validates branch traces before measurement and the child uses prevalidated bench replay handlers.",
       branchEstimate: "Branch rows include base construction and updates; no separate update-only timer is claimed.",
     },
     fixtureTraces: selected.map((t) => ({

@@ -5,7 +5,7 @@ import { checkPure, plan } from "../../../dist/src/runtime.js";
 import { STD_TEXT } from "../../../dist/src/stdlib/text.js";
 import { limits, source as parseSourceText, parseSource } from "./engine.mjs";
 import { profileCases, profileFixtureFormat } from "./profile-fixtures.mjs";
-import { validatePendingOps } from "./collection-program.mjs";
+import { validateIndexDepths, validatePendingOps } from "./collection-program.mjs";
 
 export const traceFormat = "pi-simon-008d-traces-v1";
 
@@ -103,10 +103,13 @@ export function pendingTraceMetadata(ops, parseOk) {
 export function indexTraceMetadata(depths) {
   let maxDepth = -1;
   for (const d of depths) if (d > maxDepth) maxDepth = d;
+  const domain = validateIndexDepths(depths);
   return {
     nodes: depths.length,
     maxDepth,
     finalStackSize: depths.length ? depths[depths.length - 1] + 1 : 0,
+    domainValid: domain.ok,
+    domainReason: domain.reason,
     sha256: sha256(JSON.stringify(depths)),
   };
 }
@@ -130,6 +133,7 @@ export function buildFixtureTraces() {
     const nodes = parsed.index.nodes;
     const depths = nodes.map((node) => node.depth);
     const index = indexTraceMetadata(depths);
+    if (!index.domainValid) throw Error("Index trace violates supported domain for " + fixture.id + ": " + index.domainReason);
     const tokens = parsed.tokens.length - 1;
     const events = parsed.events.length;
     result.push({
